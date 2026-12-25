@@ -73,18 +73,19 @@ const bear = (g, arm, leg) => { dot(g, 0, 0.14, 0.16, 0.2); for (const s of [-1,
 const ICONS = {
   jump: g => { g.translate(0, -0.03); bear(g, [0.36, -0.12], [0.21, 0.42]); line(g, 0.055, [-0.13, 0.6], [0.13, 0.6]); },
   dash: g => { g.save(); g.translate(0.1, 0.02); g.rotate(1.12); bear(g, [0.2, -0.42], [0.12, 0.47]); g.restore(); for (const [x, y, l] of [[-0.42, -0.24, 0.2], [-0.56, -0.05, 0.17]]) line(g, 0.06, [x, y], [x + l, y - l * 0.1]); },
+  crouch: g => { g.translate(0, 0.04); dot(g, 0, 0.2, 0.2, 0.19); for (const s of [-1, 1]) { dot(g, s * 0.16, 0.42, 0.115, 0.075); line(g, 0.1, [s * 0.18, 0.1], [s * 0.29, 0.3]); } cut(g, () => { dot(g, 0, -0.08, 0.3, 0.245); for (const s of [-1, 1]) dot(g, s * 0.2, -0.27, 0.12); }); dot(g, 0, -0.08, 0.262, 0.205); for (const s of [-1, 1]) { dot(g, s * 0.2, -0.27, 0.09); line(g, 0.06, [s * 0.42, 0.04], [s * 0.52, 0.16], [s * 0.62, 0.04]); } },
   glide: g => { g.translate(0, 0.04); line(g, 0.075, [0, 0.5], [0.02, 0.2], [0, -0.04]); for (let i = 0; i < 7; i++) { const a = Math.PI * (1.08 - i * 1.16 / 6), x = Math.cos(a) * 0.44, y = -0.04 - Math.sin(a) * 0.44; line(g, 0.048, [0, -0.04], [x, y]); dot(g, x, y, 0.082); } dot(g, 0, -0.04, 0.085); },
   hook: g => { dot(g, -0.1, 0.1, 0.34); line(g, 0.085, [0.16, -0.08], [0.36, -0.12], [0.3, -0.36], [0.48, -0.46]); cut(g, () => { g.lineWidth = 0.045; for (const [x, y, r, a, b] of [[-0.42, 0.42, 0.42, -1.45, -0.1], [-0.42, 0.42, 0.6, -1.4, -0.16], [0.26, 0.42, 0.42, -3.0, -1.9]]) { g.beginPath(); g.arc(x, y, r, a, b); g.stroke(); } }); },
   flip: g => { g.lineWidth = 0.075; g.beginPath(); g.arc(0, 0, 0.42, 0, TAU); g.stroke(); g.beginPath(); g.arc(0, 0, 0.42, -Math.PI / 2, Math.PI / 2); g.fill(); dot(g, -0.19, 0, 0.075); cut(g, () => dot(g, 0.19, 0, 0.075)); },
   pause: g => { for (const s of [-1, 1]) line(g, 0.17, [s * 0.17, -0.24], [s * 0.17, 0.24]); },
 };
-const LOOK = { jump: { c: '#b4513f', dir: 0.5 }, glide: { c: '#b4513f', dir: 0.9 }, dash: { c: '#3f7686', dir: -0.45, css: 34, n: 22 }, hook: { c: '#6d5580', css: 34, n: 22 }, flip: { c: '#6d5580', css: 34, n: 22, dir: 0.8 }, pause: { c: '#e6d6b4', t: '#6b4a3a', s: '#b98d5a', css: 24, n: 16, dir: 0 } };
+const LOOK = { jump: { c: '#b4513f', dir: 0.5 }, glide: { c: '#b4513f', dir: 0.9 }, dash: { c: '#3f7686', dir: -0.45, css: 34, n: 22 }, crouch: { c: '#7f8a4e', dir: 0.3, css: 31, n: 20 }, hook: { c: '#6d5580', css: 34, n: 22 }, flip: { c: '#6d5580', css: 34, n: 22, dir: 0.8 }, pause: { c: '#e6d6b4', t: '#6b4a3a', s: '#b98d5a', css: 24, n: 16, dir: 0 } };
 const made = {}, art = (k, px) => made[k + px] ??= k === 'hoop' ? hoop(px) : k === 'knob' ? patch(px, { c: '#ead9b6', t: '#b98d5a', css: 30, n: 18, tuft: '#b4513f' }) : patch(px, { ...LOOK[k], icon: ICONS[k] });
 
 /** 穿上：把画布塞进按钮里。返回换技能图案、提示里用的小图标 */
 export function dress() {
   const $ = i => document.getElementById(i), d = Math.min(3, Math.max(2, devicePixelRatio || 1)), put = (el, k, css) => { const c = art(k, Math.round(css * d)); el.append(c); return c; };
-  put($('stick'), 'hoop', 152); put($('stick').querySelector('i'), 'knob', 72); put($('tJump'), 'jump', 108); put($('tJump'), 'glide', 108).className = 'g'; put($('tDash'), 'dash', 82); put($('pauseB'), 'pause', 58); let cur = null; const mini = {}, sk = $('tSkill');
+  put($('stick'), 'hoop', 152); put($('stick').querySelector('i'), 'knob', 72); put($('tJump'), 'jump', 108); put($('tJump'), 'glide', 108).className = 'g'; put($('tDash'), 'dash', 82); put($('tCrouch'), 'crouch', 72); put($('pauseB'), 'pause', 58); let cur = null; const mini = {}, sk = $('tSkill');
   return {
     skill(k) { if (k === cur || !ICONS[k]) return; cur = k; sk.replaceChildren(); if (k !== 'glide') put(sk, k, 82); },
     icon(k) { if (k === 'skill') k = cur || 'hook'; if (!mini[k]) { const c = document.createElement('canvas'), s = c.width = c.height = 96; c.getContext('2d').drawImage(art(k, Math.round((k === 'jump' || k === 'glide' ? 108 : 82) * d)), 0, 0, s, s); mini[k] = `<img class="ic" alt="" src="${c.toDataURL()}">`; } return mini[k]; },

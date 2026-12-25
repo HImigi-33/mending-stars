@@ -75,21 +75,22 @@ export class Bear {
     // 手里捧的星光碎片
     this.shard = new THREE.Group(); const sg = new THREE.Mesh(starGeo(), new THREE.MeshBasicMaterial({ color: '#ffe27a' })); sg.scale.setScalar(0.34); this.shard.add(sg, halo('#ffd76a', 3.2, 0.7)); this.shard.position.y = 2.15; this.shard.visible = false; root.add(this.shard);
 
-    this.p = { pitch: 0, roll: 0, bob: 0, hx: 0, hy: 0, hz: 0, a0x: 0, a0z: 0, a1x: 0, a1z: 0, l0: 0, l1: 0, lz: 0, ty: 0 };
-    this.t = 0; this.run = 0; this.sv = 0; this.s = 1; this.flip = 0; this.flipT = 9; this.idle = 0; this.blink = 2; this.mode = 'play'; this.eyeS = 1; this.lookX = 0; this.pos = new THREE.Vector3(); this.first = true;
+    this.p = { pitch: 0, roll: 0, bob: 0, hx: 0, hy: 0, hz: 0, a0x: 0, a0z: 0, a1x: 0, a1z: 0, l0: 0, l1: 0, lz: 0, ty: 0, hd: 0, q: 1 };
+    this.t = 0; this.run = 0; this.sv = 0; this.s = 1; this.flip = 0; this.flipT = 9; this.flipD = 0.42; this.idle = 0; this.blink = 2; this.mode = 'play'; this.eyeS = 1; this.lookX = 0; this.pos = new THREE.Vector3(); this.first = true;
   }
 
   kick(v) { this.sv += v; }          // 给挤压弹簧一个冲量
   event(type, d) {
-    if (type === 'jump') this.kick(5.5); else if (type === 'jump2') { this.kick(4); this.flipT = 0; } else if (type === 'dash') this.kick(3); else if (type === 'grab') this.kick(2.4); else if (type === 'climb') this.kick(2); else if (type === 'up') this.kick(-3);
+    if (type === 'jump') this.kick(5.5); else if (type === 'jump2') { this.kick(4); this.flipT = 0; this.flipD = 0.42; } else if (type === 'dash') this.kick(3); else if (type === 'grab') this.kick(2.4); else if (type === 'climb') this.kick(2); else if (type === 'up') this.kick(-3);
     else if (type === 'land') this.kick(-Math.min(9, 1.5 + d.impact * 0.42)); else if (type === 'bounce') this.kick(9);
+    else if (type === 'crouch') this.kick(-3); else if (type === 'stand') this.kick(3.2); else if (type === 'curl') { this.kick(-2.5); this.flipT = 0; this.flipD = 0.22; } else if (type === 'drop') this.kick(4.5); else if (type === 'plop') this.kick(-9 - Math.min(4, d.h * 0.6));
   }
 
-  /** s: { x,y,z,yaw, vx,vy,vz, ground,glide,dive,slide,hook,inWind, floor } */
+  /** s: { x,y,z,yaw, vx,vy,vz, ground,glide,dive,slide,crouch,plop,arm,rest,hook,inWind, floor } */
   update(dt, s) {
-    this.t += dt; const t = this.t, p = this.p, sp = Math.hypot(s.vx, s.vz), g = { pitch: 0, roll: 0, bob: 0, hx: 0, hy: 0, hz: 0, a0x: 0, a0z: 0.28, a1x: 0, a1z: 0.28, l0: 0, l1: 0, lz: 0, ty: 0 };
+    this.t += dt; const t = this.t, p = this.p, sp = Math.hypot(s.vx, s.vz), g = { pitch: 0, roll: 0, bob: 0, hx: 0, hy: 0, hz: 0, a0x: 0, a0z: 0.28, a1x: 0, a1z: 0.28, l0: 0, l1: 0, lz: 0, ty: 0, hd: 0, q: 1 };
     this.pos.set(s.x, s.y, s.z); this.floorY = s.floor ?? -1e9; this.root.position.copy(this.pos); this.root.rotation.y = s.yaw; let rate = 14; this.lying = false;
-    let ey = 1; this.idle = s.ground && sp < 0.3 && this.mode === 'play' ? this.idle + dt : 0;
+    let ey = 1; this.idle = s.ground && sp < 0.3 && this.mode === 'play' && !s.crouch && !(s.rest > 0) ? this.idle + dt : 0;
     if (this.mode === 'sit') { g.bob = -0.17; g.l0 = g.l1 = -1.5; g.lz = 0.22; g.a0x = -0.5 + Math.sin(t * 1.3) * 0.05; g.a1x = -0.5; g.a0z = 0.3; g.a1z = 0.3; g.hx = -0.12 + Math.sin(t * 0.7) * 0.06; g.hy = Math.sin(t * 0.43) * 0.35; g.hz = Math.sin(t * 0.6) * 0.06; }
     else if (this.mode === 'cheer') { const j = Math.abs(Math.sin(t * 5)); g.bob = j * 0.28; g.a0x = g.a1x = -2.9; g.a0z = 0.35; g.a1z = 0.35; g.hx = -0.28; g.l0 = -0.25 * j; g.l1 = 0.25 * j; this.root.rotation.y += 0; rate = 18; }
     else if (s.hook) { const k = Math.max(-0.9, Math.min(0.9, s.swing || 0)); g.pitch = k; g.a1x = -3.05; g.a1z = 0.12; g.a0x = 0.35; g.a0z = 0.75; g.l0 = 0.35 + Math.sin(t * 6) * 0.12; g.l1 = -0.25 + Math.sin(t * 6 + 1) * 0.12; g.hx = -0.3; rate = 10; }
@@ -100,12 +101,20 @@ export class Bear {
       else { const k = (u - 0.5) / 0.5; g.pitch = 0.6 * (1 - k); g.a0x = g.a1x = -0.5 + k * 0.3; g.a0z = g.a1z = 0.5; g.l0 = -1.4 * (1 - k); g.l1 = 0.7 * (1 - k); g.hx = -0.25 * (1 - k); g.roll = 0.1 * (1 - k); }
     }
     else if (s.dive || s.slide > 0) { this.lying = true; const f = s.dive ? Math.max(-0.25, Math.min(0.45, -s.vy * 0.045)) : 0.08; g.pitch = 1.32 + f; g.a0x = g.a1x = -2.85; g.a0z = g.a1z = 0.32; g.l0 = 0.25 + Math.sin(t * 26) * 0.12; g.l1 = 0.25 - Math.sin(t * 26) * 0.12; g.lz = 0.14; g.hx = -0.75; g.bob = s.slide > 0 ? -0.24 : -0.06; rate = 24; }
+    else if (s.plop === 1) { g.bob = 0.2; g.l0 = g.l1 = -1.5; g.lz = 0.12; g.a0x = g.a1x = -1.15; g.a0z = g.a1z = 0; g.hx = 0.34; g.q = 0.9; ey = 0.12; rate = 30; } // 抱成一团，原地翻一圈
+    else if (s.plop === 2) { const w = Math.sin(t * 34) * 0.1; g.pitch = -0.16; g.bob = -0.04; g.l0 = -1.42 + w; g.l1 = -1.42 - w; g.lz = 0.34; g.a0x = -2.5 + w; g.a1x = -2.5 - w; g.a0z = g.a1z = 0.8; g.hx = 0.12; g.q = 1.08; ey = 0.12; rate = 32; } // 屁股朝下，手脚被风吹得往上翘
+    else if (s.rest > 0) { g.bob = -0.17; g.pitch = 0.06; g.l0 = g.l1 = -1.5; g.lz = 0.36; g.a0x = g.a1x = -0.35; g.a0z = g.a1z = 0.85; g.hx = 0.16; g.hd = 0.05; ey = 0.12; rate = 40; } // 一屁股坐稳
     else if (s.glide) { g.a1x = -3.05; g.a1z = 0.1; g.a0x = -0.5; g.a0z = 0.95; g.l0 = 0.3 + Math.sin(t * 3) * 0.2; g.l1 = 0.15 - Math.sin(t * 3) * 0.2; g.pitch = 0.1 + sp * 0.018; g.roll = Math.sin(t * 2.2) * 0.09; g.hx = -0.2; rate = 9; }
+    else if (s.crouch) { // 蹲着：屁股往下坐、膝盖分开、两手搭在膝上；挪步时左右一摇一摆
+      const k = Math.min(1, sp / 2.6); this.run += dt * (sp > 0.2 ? 5 + sp * 3 : 0); const a = Math.sin(this.run) * k, b = Math.sin(t * 2.6) * (1 - k);
+      g.bob = -0.17 + Math.abs(Math.cos(this.run)) * 0.03 * k + b * 0.006; g.pitch = 0.28; g.l0 = -0.95 + a * 0.4; g.l1 = -0.95 - a * 0.4; g.lz = 0.52; g.a0x = -0.8 - a * 0.2; g.a1x = -0.8 + a * 0.2; g.a0z = g.a1z = 0.5; g.hx = -0.27 + b * 0.02; g.hd = 0.1; g.q = 0.83; g.roll = a * 0.09; g.hz = -a * 0.06; rate = 20;
+    }
     else if (!s.ground) {
       const up = Math.max(-1, Math.min(1, s.vy / 9)); g.pitch = sp * 0.018 * (up > 0 ? 1 : 0.3);
       if (up > 0) { g.a0x = -1.2 - up * 1.5; g.a1x = -0.5 - up * 1.6; g.a0z = g.a1z = 0.5; g.l0 = -0.95 * up - 0.1; g.l1 = 0.65 * up; g.hx = -0.2; }
       else { const w = Math.sin(t * 22) * 0.18 * -up; g.a0x = -2.2 + w; g.a1x = -2.2 - w; g.a0z = g.a1z = 0.85; g.l0 = -0.35 + w; g.l1 = 0.1 - w; g.hx = 0.18; }
-      if (this.flipT < 0.42) { g.l0 = g.l1 = -1.3; g.a0x = g.a1x = -1.1; g.hx = 0.4; rate = 26; }
+      if (s.arm >= 0) { g.l0 = g.l1 = -1.2; g.a0x = g.a1x = -0.9; g.a0z = g.a1z = 0.2; g.hx = 0.25; rate = 22; } // 刚按下蹲键：先把腿收起来
+      if (this.flipT < this.flipD) { g.l0 = g.l1 = -1.3; g.a0x = g.a1x = -1.1; g.hx = 0.4; rate = 26; }
     } else if (sp > 0.4) {
       const k = Math.min(1, sp / 7.6); this.run += dt * (3.5 + sp * 1.9); const a = Math.sin(this.run), b = Math.abs(Math.cos(this.run));
       g.l0 = a * (0.45 + 0.6 * k); g.l1 = -a * (0.45 + 0.6 * k); g.a0x = -a * (0.35 + 0.65 * k); g.a1x = a * (0.35 + 0.65 * k); g.a0z = g.a1z = 0.3 + 0.18 * k; g.bob = b * 0.085 * k; g.pitch = 0.2 * k; g.roll = a * 0.055; g.hx = -0.13 * k; g.hz = -a * 0.05; g.ty = a * 0.14 * k; rate = 22;
@@ -119,12 +128,12 @@ export class Bear {
     if (sp <= 0.4 || !s.ground) this.stepped = false;
     const k = 1 - Math.exp(-rate * dt); for (const q in p) p[q] = lerp(p[q], g[q], k);
     // 空翻
-    this.flipT += dt; const f = Math.min(1, this.flipT / 0.42), fl = this.flipT < 0.42 ? (1 - (1 - f) ** 2.2) * Math.PI * 2 : 0;
+    this.flipT += dt; const f = Math.min(1, this.flipT / this.flipD), fl = this.flipT < this.flipD ? (1 - (1 - f) ** 2.2) * Math.PI * 2 : 0;
     this.spin.rotation.set(p.pitch + fl, 0, p.roll); this.spin.position.y = 0.72 + p.bob;
     // 挤压弹簧
-    const n = Math.max(1, Math.ceil(dt / 0.008)), h = dt / n; for (let i = 0; i < n; i++) { this.sv += (-320 * (this.s - 1) - 17 * this.sv) * h; this.s += this.sv * h; }
+    const n = Math.max(1, Math.ceil(dt / 0.008)), h = dt / n; for (let i = 0; i < n; i++) { this.sv += (-320 * (this.s - p.q) - 17 * this.sv) * h; this.s += this.sv * h; }
     this.s = Math.max(0.6, Math.min(1.35, this.s)); const w = 1 / Math.sqrt(this.s); this.squash.scale.set(w, this.s, w);
-    this.head.rotation.set(p.hx, p.hy, p.hz); this.torso.rotation.y = p.ty;
+    this.head.rotation.set(p.hx, p.hy, p.hz); this.head.position.y = 0.76 - p.hd; this.torso.rotation.y = p.ty;
     const [A, B] = this.arms, [C, D] = this.legs; const sp2 = (x, z) => { const q = Math.max(0, Math.min(1, (-x - 0.9) / 1.3)); return Math.max(z + 0.12, 0.98 * q * q * (3 - 2 * q)); }; /* 头很大，抬手时往两边张开，别插进脸里 */ A.rotation.set(p.a0x, 0, -sp2(p.a0x, p.a0z)); B.rotation.set(p.a1x, 0, sp2(p.a1x, p.a1z)); C.rotation.set(p.l0, 0, -p.lz); D.rotation.set(p.l1, 0, p.lz);
     const earLag = Math.max(-0.5, Math.min(0.5, s.vy * 0.03)); this.ears.forEach((e, i) => { e.rotation.x = lerp(e.rotation.x, -earLag, k); });
     this.blink -= dt; if (this.blink < 0) this.blink = 2 + Math.random() * 3; if (this.blink < 0.12) ey = 0.12; this.eyeS = lerp(this.eyeS, ey, 1 - Math.exp(-40 * dt)); this.eyes.forEach(e => e.scale.y = this.eyeS);
