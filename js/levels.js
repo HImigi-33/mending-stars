@@ -4,6 +4,7 @@ import * as THREE from './vendor/three.js';
 import { M, geo, halo, starGeo } from './art.js';
 import './props.js';
 import { L1 } from './level1.js';
+import { L2 } from './level2.js';
 
 export const INTRO = [
   '每天夜里，小满床头的星星灯都会亮起来，\n把噩梦挡在门外。',
@@ -17,61 +18,6 @@ export const ENDING = [
   '灯重新亮了。\n可小满翻了个身，伸手把它关掉了。',
   '「没关系呀。」小满抱紧 himigi，\n「天黑了，才看得见星星。」',
 ];
-
-const L2 = {
-  id: 1, name: '停摆钟楼', sub: '灯碎的那一刻，钟停在了三点零七分', skill: 'hook', skillName: '毛线钩索', skillKey: 'E 或 鼠标右键',
-  skillText: '靠近金色的圆环，按 E 甩出毛线荡过去。\n荡到高处按空格，松手飞出去。', seed: 23,
-  sky: { top: '#3b3f86', mid: '#c9707a', low: '#ffb566', sun: [-0.4, 0.2, -0.85], sunCol: '#ffb868', stars: 0.2, moon: 0, fog: '#c98a78', near: 30, far: 300, hemi: ['#e0b0d0', '#7a4a50', 0.55], dir: ['#ffb877', 4.6], rim: '#ffcf96', light: [-25, 27, 9], env: 1.0, expo: 2.0, rays: 0.6 },
-  sky2: { top: '#0e1444', mid: '#2c3f8c', low: '#8f78b8', sun: [0.12, 0.36, -0.9], sunCol: '#fff0c4', stars: 1, moon: 1, fog: '#54589a', near: 34, far: 320, hemi: ['#94a8f0', '#4a4070', 0.8], dir: ['#cdd8ff', 3.0], rim: '#cfdcff', light: [16, 32, 8], env: 1.5, expo: 1.75, rays: 0.25 },
-  pal: { grass: '#b9853c', soil: '#7d4c3c', quilt: 'quilt_toy', hill: '#f0d8c8', colors: ['#a8323e', '#1f6e70', '#d3922c', '#633c86', '#c25a30', '#2f5b92'], hills: ['#c9705f', '#9a5a90', '#6d5aa6'], trees: ['#a83c2e', '#c9752a', '#7c3860'], cloud: '#f3cbbd', tuft: 0.7 },
-  music: { root: 57, bpm: 104, mode: 1 },
-  hints: [[0, 0, -4.5, 4, 'hook', '跳起来按 <b>E</b>'], [0, 0, -31, 6, 'unhook', '荡起来按 <b>空格</b> 松手']],
-  build(L) {
-    L.spawn = { x: 0, y: 0, z: 3.5, yaw: Math.PI }; L.scenery(20, -290);
-    const book = (x, y, z, w, d, o) => { L.book(x, y, z, w, d, 1.6, o); L.book(x + 0.5, y - 1.6, z - 0.3, w + 0.8, d + 0.6, 1.3, { yaw: 0.06 }); L.book(x - 0.4, y - 2.9, z + 0.4, w - 0.6, d, 1.5, { yaw: -0.08 }); };
-    book(0, 0, 0, 13, 13, { c: '#1f6e70' }); L.gift(0, 0, -2, 'hook'); L.block(-4.6, 2, 3.6, 2, { ch: '棉' }); L.block(-4.4, 1.6, 1.4, 1.6, { ch: '跳' }); L.yarn(4.6, 0, 3.4, 1.1, '#a8323e'); L.post(5.6, 0, -5.4, 4.2); L.post(-5.6, 0, -5.4, 4.2); L.bunting([-5.6, 4.1, -5.4], [5.6, 4.1, -5.4], 9);
-    L.hook(0, 9, -14.6); L.btn(-5.5, 0, -0.6); L.btn(5.6, 0, 5.4);
-    book(0, 0, -29.5, 11, 10, { c: '#a8323e' }); L.check(-3.8, 0, -27); L.block(3.9, 1.8, -32.4, 1.8, { ch: '线' }); L.bunny(-3, -31.4, 3, -28, 0);
-    L.hook(0, 10, -42.6); L.hook(0, 12.4, -55); L.btn(4.7, 0, -26); L.btn(-4.6, 0, -33.6);
-    L.button(10, 7, -48, 1.7, { c: '#d3922c' }); L.star(10, 7, -48);
-    book(0, 3, -66.5, 11, 10, { c: '#633c86' }); L.check(-3.8, 3, -64); L.yarn(3.6, 3, -69, 0.9, '#d3922c');
-    // 齿轮段
-    L.gear(0, 3.6, -77.6, 4.5, 0.55, { c: '#d3922c' }); L.gear(6.4, 5.2, -84.8, 4, -0.7, { c: '#a8323e' }); L.gear(0, 7, -91.6, 4.2, 0.8, { c: '#1f6e70' }); L.ring(0, 3.6, -77.6, 3.1, 2); L.ring(6.4, 5.2, -84.8, 2.7, 2); L.btn(4.6, 3, -70.6); L.btn(0, 7, -91.6);
-    L.block(-1, 9.4, -99.4, 3.4, { ch: '上', cam: false, h: 1.4, c: '#c25a30', move: t => [0, Math.sin(t * 1.15) * 2.2, 0] }); L.block(-7.6, 9.6, -95.4, 2.6, { ch: '星', cam: false }); L.star(-7.6, 9.6, -95.4);
-    // 钟楼屋顶
-    const roof = (x, z, w, d) => L.wall(x, 12, z, w, d, 1.6, { c: '#a06a50', pat: 'plank', r: 0.15, cam: true, ao: 0 });
-    roof(0, -108.6, 22, 6.8); roof(-7.4, -115.5, 7.2, 7); roof(7.4, -115.5, 7.2, 7); roof(0, -130.2, 22, 22.4); roof(-7.4, -145.4, 7.2, 8); roof(7.4, -145.4, 7.2, 8); roof(0, -151.2, 22, 3.6);
-    L.check(-5, 12, -108); L.btn(9.6, 12, -106.8); L.btn(-9.6, 12, -118.2);
-    L.book(0, 12, -115.5, 7, 6.6, 0.8, { c: '#d3922c', crumble: 0.85, onFall: () => { L.fell = true; } });
-    const bait = new THREE.Group(); bait.add(halo('#ffcf5a', 6, 0.8), (() => { const s = new THREE.Mesh(starGeo(1, 0.5, 0.28, 0.12), new THREE.MeshBasicMaterial({ color: new THREE.Color(3.4, 2.5, 0.9) })); s.scale.setScalar(0.7); return s; })()); bait.position.set(0, 14, -117); L.root.add(bait); L.ents.push({ tick: dt => { bait.children[1].rotation.y += dt * 1.5; bait.visible = !L.fell; } });
-    // 钟面墙
-    L.wall(0, 34, -120.4, 24, 2.2, 22, { pat: 'quilt_toy', beam: 1 }); L.deco(0, 23, -119.1, k => {
-      const R = 8.4; k.add(L.disc(R, 0.7), 'felt', '#fff1d4', M(0, 0, 0, Math.PI / 2)); k.add(geo.torus(1, 0.075, 60, 10), 'metal', '#d9a94e', M(0, 0, 0.3, 0, 0, 0, R)); for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283; k.add(geo.cyl(16), 'plain', i % 3 ? '#a8323e' : '#1f6e70', M(Math.sin(a) * R * 0.8, Math.cos(a) * R * 0.8, 0.42, Math.PI / 2, 0, 0, i % 3 ? 0.32 : 0.6, 0.2, i % 3 ? 0.32 : 0.6)); }
-      const hand = (a, l, w, c) => k.add(geo.rbox(w, l, 0.18, 0.08, 2), 'metal', c, M(Math.sin(a) * l * 0.42, Math.cos(a) * l * 0.42, 0.55 + w * 0.2, 0, 0, -a)); hand((3 + 7 / 60) / 12 * 6.283, 4.6, 0.55, '#6a4a3a'); hand(7 / 60 * 6.283, 6.8, 0.38, '#6a4a3a'); k.add(geo.cyl(24), 'plain', '#d3922c', M(0, 0, 0.7, Math.PI / 2, 0, 0, 0.55, 0.3, 0.55)); }); L.wall(0, 36, -120.4, 27, 3.4, 2, { pat: 'wood', c: '#8a4a34', cam: false });
-    // 塔身与内部密室
-    L.wall(-10.6, 10.4, -129, 1.6, 48, 26, { pat: 'quilt_toy', beam: 1 }); L.wall(10.6, 10.4, -129, 1.6, 48, 26, { pat: 'quilt_toy', beam: 1 }); L.wall(0, 10.4, -105.8, 21, 1.6, 26, { pat: 'quilt_toy', beam: 1 }); L.wall(0, 10.4, -152.4, 21, 1.6, 26, { pat: 'quilt_toy', beam: 1 });
-    L.wall(0, -12, -129, 21, 48, 2.4, { pat: 'plank', c: '#8f6a50', cam: false, ao: 0 }); L.zone(0, -2, -129, 10, 12, 23, null); L.zones.at(-1).cave = true;
-    L.zone(0, -10.5, -116, 9, 1.8, 8, g => { g.checkpoint({ x: 0, y: -12, z: -112, yaw: Math.PI }); });
-    for (const [s, y, z, r, c, v] of [[-1, -3, -116, 3.6, '#d3922c', 0.4], [-1, 1.5, -123, 4.4, '#a8323e', -0.32], [1, -4, -122, 4.2, '#1f6e70', 0.35], [1, 2.4, -129.5, 3.8, '#d3922c', -0.4], [-1, -4.6, -133, 3.6, '#633c86', 0.42], [1, -3.2, -140, 4, '#c25a30', -0.36], [-1, 1.8, -141.6, 4.6, '#d3922c', 0.3]]) { const K = new L.KitClass(); L.drawGear(K, r, c); const g = K.build(), h = new THREE.Group(); g.rotation.z = -s * Math.PI / 2; h.add(g); h.position.set(s * 9.3, y, z); L.root.add(h); L.ents.push({ tick: dt => { h.rotation.x += v * dt; } }); }
-    for (const [x, z, c] of [[-7, -110, '#ffcf5a'], [7, -113, '#ff9ec4'], [-8, -124, '#5fd8d0'], [8, -128, '#ffcf5a'], [-8, -138, '#ff9ec4'], [7.6, -148, '#5fd8d0'], [-7, -149, '#ffcf5a']]) L.mushroom(x, -12, z, 1.3, c);
-    for (const s of [-1, 1]) L.bulbs([s * 9.4, 3, -108], [s * 9.4, 3, -150], 34, 2.6); L.bulbs([-9.4, 6, -120], [9.4, 6, -124], 16, 2.4); L.bulbs([-9.4, 6, -136], [9.4, 6, -132], 16, 2.4);
-    L.block(-3, -10.4, -123, 1.6, { ch: '梦', c: '#2f5b92' }); L.block(3.4, -9.8, -126.6, 2.2, { ch: '光', c: '#633c86' }); L.block(-1.4, -10.2, -130, 1.8, { ch: '星', c: '#c25a30' }); L.btn(-8.5, -12, -113); L.btn(8.6, -12, -121); L.btn(-1.4, -10.2, -130); L.btn(-8.6, -12, -141.6); L.btn(8.4, -12, -151); L.hook(5.4, -1, -133, 9); L.button(7.4, -4.6, -139.5, 1.5, { c: '#d99a34' }); L.star(7.4, -4.6, -139.5);
-    L.drum(0, -11.2, -145.4, 3, 45, { tube: 0.66 });
-    // 破顶而出：月夜
-    L.zone(0, 22, -146, 9, 8, 9, g => { g.setSky('sky2', 2.5); g.slow(0.32, 1.7); g.vista({ air: true, time: 3 }); });
-    L.cushion(0, 13, -158, 11, 9, { c: '#7f8aa0', h: 1.8, pat: 'knit' }); L.check(-3.8, 13, -156); L.btn(4.5, 13, -161.4); L.btn(-4.7, 13, -161);
-    const bal = (x, y, z, s, c) => L.balloon(x, y + s * 1.6 + 1.2, z, s, c); L.hook(0, 22.4, -170.4, 1.6); bal(0, 22.4, -170.4, 3.2, '#a8323e'); L.hook(5.5, 24.6, -183, 1.6); bal(5.5, 24.6, -183, 3, '#d3922c');
-    L.spool(8, 17.4, -196, 3.2, 3, { c: '#1f6e70' }); L.check(9.6, 17.4, -197.4); L.hook(3.6, 27.4, -207.6, 1.6); bal(3.6, 27.4, -207.6, 3.2, '#633c86'); L.hook(-4, 29.6, -220, 1.6); bal(-4, 29.6, -220, 3, '#c25a30'); L.btn(6.2, 17.4, -194.4);
-    L.spool(-7, 21.6, -234, 3.4, 3, { c: '#a8323e' }); L.check(-8.8, 21.6, -235.2); L.btn(-9.2, 21.6, -232.4);
-    // 会走的钟：站上指针转过去
-    L.gear(0, 21.6, -249, 2.6, 0.4, { c: '#d3922c' }); const arm = (len, off, c, y) => L.place(0, y, -249, { hx: 1.0, hz: len / 2, r: 0.5, h: 0.5 }, k => { k.add(geo.rbox(2, 0.5, len, 0.2, 3), 'wood', c, M(0, -0.25, 0), { ao: 0.2 }); k.add(starGeo(1, 0.5, 0.1, 0.05), 'plain', '#fff1d4', M(0, 0.0, len / 2 - 1, -Math.PI / 2, 0, 0, 0.6, 0.6, 0.15)); }, { move: t => { const a = t * 0.42 + off, R = len / 2 + 1.6; return [Math.sin(a) * R, 0, Math.cos(a) * R, a]; } }); arm(8.4, 0, '#a8323e', 21.7); arm(8.4, Math.PI, '#1f6e70', 21.7); arm(6, Math.PI / 2, '#633c86', 21.7); arm(6, -Math.PI / 2, '#2f5b92', 21.7); L.btn(0, 21.8, -249);
-    L.place(0, 22.6, -268.6, { hx: 7, hz: 7, r: 7, h: 1.4 }, k => { k.add(L.disc(7, 1.4, 0.5), 'felt', '#ffeaa8', M(0, -0.7, 0), { ao: 0.15 }); for (let i = 0; i < 9; i++) k.add(geo.cyl(20), 'felt', '#f7d57e', M(Math.cos(i * 2.4) * (1.6 + i * 0.5), 0.0, Math.sin(i * 2.4) * (1.6 + i * 0.5), 0, 0, 0, 0.4 + (i % 3) * 0.2, 0.05, 0.4 + (i % 3) * 0.2)); stitches12(k, L, 7); }); L.goal(0, 22.6, -270); L.btn(5, 22.6, -271.4); L.btn(-5.2, 22.6, -266);
-    for (const [x, y, z, k, s, c] of [[-22, 22, -30, 'star', 1.6, '#d99a34'], [26, 26, -64, 'cloud', 2.6, '#ffe2d6'], [-26, 30, -80, 'cloud', 3, '#ffe2d6'], [24, 36, -170, 'cloud', 3, '#c8cdf5'], [-26, 38, -190, 'star', 2, '#e6b451'], [-24, 34, -160, 'cloud', 2.6, '#c8cdf5'], [26, 40, -230, 'star', 1.8, '#e6b451'], [-26, 44, -262, 'cloud', 3.2, '#c8cdf5'], [22, 40, -290, 'star', 2.2, '#e6b451']]) L.hang(x, y, z, k, s, c);
-    for (const [x, y, z, s, c] of [[-24, 14, -46, 3.4, '#1f6e70'], [26, 12, -20, 3, '#d3922c'], [24, 26, -200, 3.4, '#a8323e'], [-28, 24, -212, 3, '#2f5b92'], [22, 30, -256, 3.6, '#633c86']]) L.balloon(x, y, z, s, c);
-    L.killY = z => z < -104 && z > -153 ? -24 : z < -153 ? -2 : -14;
-  },
-};
-function stitches12(k, L, r) { for (let i = 0; i < 44; i++) { const a = i / 44 * 6.283; k.add(geo.stitch(), 'thread', '#f4ead2', M(Math.cos(a) * (r - 0.6), 0.02, Math.sin(a) * (r - 0.6), 0, -a + Math.PI / 2, 0, 1.6)); } }
 
 const L3 = {
   id: 2, name: '翻面海', sub: '每一块布，都有另一面', skill: 'flip', skillName: '翻面', skillKey: 'E 或 鼠标右键',
