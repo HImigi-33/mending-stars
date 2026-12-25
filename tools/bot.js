@@ -6,7 +6,7 @@ import { ROUTES3 } from './routes3.js';
 const STEP = 1 / 120, G = 30, PI = Math.PI; export const ROUTES = [null, ROUTES2, ROUTES3];
 /**
  * 路线里每一步是一个对象：
- * {x,y,z,r}         走到、跳到这里站住；ph 是需要的正反面
+ * {x,y,z,r}         走到、跳到这里站住；ph 是需要的正反面，at(p) 说什么时候翻，now 是站着也翻，hop 是一上来就跳
  * {hook, rel}       甩上这只环，朝下一步荡，rel(L,p,h) 说什么时候松手（不写就是荡到高处）
  * {key}             扑它，直到 done（或 dead）
  * {mv, when, leap}  跳到会动的落脚处；{mv, until} 站在上面跟着走
@@ -22,7 +22,7 @@ export function run(idx, ch, o = {}) {
     const w = W[k], on = p.ground, inp = { x: 0, z: 0, jump: false, hold: p.vy > 0, dash: false, skill: false, target: null }; if (w.act) { w.act(L, g); k++; continue; }
     let tx = w.x, ty = w.y, tz = w.z, tg = null, mv = null, hk = null; if (w.key) { tg = w.key(L); tx = tg.x; ty = tg.y; tz = tg.z; } if (w.mv) { mv = w.mv(L); tx = mv.x + (w.dx || 0); ty = mv.y; tz = mv.z + (w.dz || 0); if (w.fix) [tx, ty, tz] = typeof w.fix === 'function' ? w.fix(L) : w.fix; if (p.ground === mv) L._last = mv; } if (w.hook) { hk = Array.isArray(w.hook) ? L.ents.find(q => q.g && Math.hypot(q.x - w.hook[0], q.y - w.hook[1], q.z - w.hook[2]) < 0.6) : w.hook(L); tx = hk.x; ty = hk.y; tz = hk.z; }
     const dx = tx - p.x, dz = tz - p.z, d = Math.hypot(dx, dz) || 1e-6; inp.x = dx / d; inp.z = dz / d; if (d < 1.2 && !tg && !hk) { const s = d < 0.25 ? 0 : d / 1.2; inp.x *= s; inp.z *= s; }
-    if (w.ph != null && g.phase !== w.ph && (w.now || !on || on.phase < 0 || d < (w.near ?? 0)) && p.vy <= 9) g.flipTo(w.ph);
+    if (w.ph != null && g.phase !== w.ph && (!w.at || w.at(p)) && (w.now || !on || on.phase < 0 || d < (w.near ?? 0)) && p.vy <= 9) g.flipTo(w.ph);
     let ok = false;
     if (hk) {
       if (p.hook === hk) {
@@ -40,7 +40,7 @@ export function run(idx, ch, o = {}) {
     } else if (!on && !p.hook) {
       if (p.vy > 0) inp.hold = true; const h = p.y - ty, need = d - (w.r || 1) * 0.8; if (hk) { if (p.vy < 0 && g.pickHook(inp.x, inp.z) !== hk && !(w.when && !w.when(L, p, hk))) { if (p.jumps > 0) inp.jump = true; else if (p.dashes > 0) inp.dash = true; } if (w.when && !w.when(L, p, hk)) { inp.x *= 0.2; inp.z *= 0.2; } } else if (p.vy < 1 && h < 14 && reach(h) < need) { if (p.jumps > 0) inp.jump = true; else if (p.dashes > 0 && d > 2.5) inp.dash = true; } if (tg && d < 3 && Math.abs(h) < 1 && p.dashes > 0 && !(tg.cool > -0.2)) inp.dash = true;
     }
-    tick(inp);
+    if (on && w.hop) { inp.jump = true; w.hop = 0; } if (inp.jump) inp.hold = true; tick(inp);
     if (tg) ok = tg.dead || tg.done; else if (hk) { /* 上面已经判断 */ } else if (w.until) ok = w.until(L, p, g) && (d < 1.6 || !!mv); else if (w.exit) ok = false; else if (w.drum) ok = p.vy > 14; else if (w.pass) ok = d < w.r; else ok = d < (w.r || 1.2) && p.ground && Math.abs(p.y - ty) < (mv ? 1.2 : 0.9) && (!mv || p.ground === mv);
     if (ok) { at.push(`${k}:${t.toFixed(1)}`); k++; stuck = 0; if (p.ground && !p.ground.ent && p.ground.phase < 0) cp = [k, p.x, p.y, p.z, g.phase]; }
     if (died || stuck > (w.t || 20)) { falls++; const f = q => q?.toFixed?.(1); log.push(`✗ 第${k}步 ${hk ? '环' : mv ? '动' : tg ? '扑' : ''}(${[tx, ty, tz].map(f)}) ${died ? '掉落' : '卡住'} 在 ${[p.x, p.y, p.z].map(f)} v ${[p.vx, p.vy, p.vz].map(f)} ${p.hook ? '挂着 ' + JSON.stringify(L._sw, (a, b) => typeof b === 'number' ? +b.toFixed(1) : b) : ''}${p.ledge ? '挂边' + p.ledge.c.y : ''}${p.ground ? '站' + f(p.ground.y) : ''} 面${g.phase}`); died = false; stuck = 0; if (falls > (o.falls ?? 0)) break; k = cp[0]; W.forEach(q => { q._on = false; }); p.spawn(cp[1], cp[2] + 0.05, cp[3], PI); L.respawned(); if (g.phase !== cp[4]) g.flipTo(cp[4]); }
