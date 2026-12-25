@@ -1,5 +1,5 @@
 // 第二、三关的试玩机器人：用真实物理一章一章走到底，钩环、机关和翻面都按玩家的方式去碰。第一关用 bot1.js。
-// 用法（控制台）：(await import('/tools/bot.js')).run(1, 0)   第一个数 1、2 是第二、三关，第二个数 0~5 是章节
+// 用法（控制台）：(await import('/tools/bot.js')).run(1, 0)   第一个数 1、2 是第二、三关，第二个数 0~5 是章节；第三个参数里 falls 是允许失误几次，trip 和 from 是从存档接着走
 import { BEAR } from '../js/art.js';
 import { ROUTES2 } from './routes2.js';
 import { ROUTES3 } from './routes3.js';
@@ -14,9 +14,9 @@ const STEP = 1 / 120, G = 30, PI = Math.PI; export const ROUTES = [null, ROUTES2
  * {until}           在原地等；{flip} 翻到这一面；{drum} 被弹起来；{exit} 走进门里；{act} 做一件事
  */
 export function run(idx, ch, o = {}) {
-  const g = window.__g, maxT = o.maxT || 420; g.debugGo(idx, 0, 0, 3.5, 0, ch); g.debugGo(idx, 0, 0, 3.5, 0, ch); g.state = 'bot'; const L = g.L, p = g.p, W = (o.route || ROUTES[idx][ch])(L), log = [], at = []; if (o.at) L.spawn = { ...L.spawn, x: o.at[0], y: o.at[1], z: o.at[2] }; g.place(L.spawn); if (ch === 0) { p.skill = null; if (L.giftE) L.giftE.open = false; }
-  let k = 0, t = 0, falls = 0, stuck = 0, won = false, died = false, n = 0; const old = {}, stub = (q, f) => { old[q] = g[q]; g[q] = f; }; stub('puff', () => { }); stub('die', () => { died = true; }); stub('win', () => { won = true; }); stub('panel', () => { }); stub('nextChapter', () => { won = true; }); stub('cine', a => { for (const q of [].concat(a)) q.fn?.(); }); stub('talk', () => { }); stub('keep', () => { }); stub('say', () => { }); stub('vista', () => { }); stub('setSky', () => { });
-  let cp = [0, L.spawn.x, L.spawn.y, L.spawn.z, 0]; const stood = L._stood = new Set(), tick = inp => { g.step(inp); t += STEP; stuck += STEP; BEAR.value.set(p.x, p.y, p.z); if ((n = (n + 1) % 2) === 0) L.update(STEP * 2, g.clock, 1); if (p.ground) stood.add(p.ground); o.watch?.(L, p, t); };
+  const g = window.__g, maxT = o.maxT || 420; if (o.trip) { g.load(idx, ch, JSON.parse(JSON.stringify(o.trip))); g.going = false; g.p.skill = g.L.def.skill; } else { g.ch = -1; g.debugGo(idx, 0, 0, 3.5, 0, ch); g.debugGo(idx, 0, 0, 3.5, 0, ch); } g.state = 'bot'; const L = g.L, p = g.p, W = (o.route || ROUTES[idx][ch])(L), log = [], at = []; if (o.at) L.spawn = { ...L.spawn, x: o.at[0], y: o.at[1], z: o.at[2] }; if (!o.trip) g.place(L.spawn); if (ch === 0 && !o.trip) { p.skill = null; if (L.giftE) L.giftE.open = false; }
+  let k = o.from || 0, t = 0, falls = 0, stuck = 0, won = false, died = false, n = 0; const old = {}, stub = (q, f) => { old[q] = g[q]; g[q] = f; }; stub('puff', () => { }); stub('die', () => { died = true; }); stub('win', () => { won = true; }); stub('panel', () => { }); stub('nextChapter', () => { won = true; }); stub('cine', a => { for (const q of [].concat(a)) q.fn?.(); }); stub('talk', () => { }); stub('keep', () => { }); stub('say', () => { }); stub('vista', () => { }); stub('setSky', () => { });
+  let cp = [k, g.p.x, g.p.y, g.p.z, g.phase]; const stood = L._stood = new Set(), tick = inp => { g.step(inp); t += STEP; stuck += STEP; BEAR.value.set(p.x, p.y, p.z); if ((n = (n + 1) % 2) === 0) L.update(STEP * 2, g.clock, 1); if (p.ground) stood.add(p.ground); L._k = k; o.watch?.(L, p, t, g); };
   const reach = (h, sp = Math.max(p.speed, 7)) => { const q = p.vy * p.vy + 2 * G * h; return q > 0 ? (p.vy + Math.sqrt(q)) / G * sp : -1; };
   while (t < maxT && !won && k < W.length) {
     const w = W[k], on = p.ground, inp = { x: 0, z: 0, jump: false, hold: p.vy > 0, dash: false, skill: false, target: null }; if (w.act) { w.act(L, g); k++; continue; }
