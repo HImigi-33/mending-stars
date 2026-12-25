@@ -13,7 +13,7 @@ const DUSK = { ...NOON, top: '#4c6a9c', mid: '#d2b7a6', low: '#ffc18a', sun: [0.
 const STORM = { ...NOON, top: '#39486f', mid: '#8b8aa4', low: '#e0a988', sun: [0.7, 0.16, -0.7], sunCol: '#ffb487', fog: '#9a93a6', near: 14, far: 200, hemi: ['#aeb6de', '#6d5c66', 1.05], dir: ['#ffc7a0', 4.6], rim: '#ffd9c4', light: [22, 22, 12], rays: 0.45 };
 
 /** 常用的小零件 */
-const parts = L => ({
+export const parts = L => ({
   reel: (x, y, z, r = 1.8, c) => L.spool(x, y, z, r, y - G, { c, cam: false }),
   post: (x, y, z, r = 1.7, c) => { const b = L.button(x, y, z, r, { c }); L.stem(x, y - 0.2, z); return b; },
   nook: (...p) => { for (const q of p) L.btn(...q); },

@@ -107,7 +107,7 @@ export class Level {
     e.pop = () => { e.open = true; c.on = false; }; this.ents.push(e); this.giftE = e;
   }
   hook(x, y, z, top = 30) {
-    const k = new Kit(); k.add(geo.torus(0.55, 0.13, 30, 10), 'metal', '#ffc94f', M(0, 0, 0)); k.add(geo.torus(0.2, 0.08, 18, 8), 'plain', '#e2493f', M(0, 0.7, 0)); if (top) k.add(geo.cyl(6), 'plain', '#fff0d0', M(0, 0.85 + top / 2, 0, 0, 0, 0, 0.045, top, 0.045)); const g = k.build(false), h = halo('#ffd05a', 3.4, 0.5); g.add(h); g.position.set(x, y, z); this.root.add(g); const e = { x, y, z, g, tick: () => { g.rotation.y = this.t * 0.8; const s = e.hot ? 1.3 + Math.sin(this.t * 9) * 0.1 : 1; g.children.forEach(q => { if (q !== h) q.scale.set(1, 1, 1); }); h.scale.setScalar(3.4 * s); h.material.opacity = e.hot ? 1 : 0.45; } }; this.ents.push(e); this.world.hooks.push(e);
+    const k = new Kit(); k.add(geo.torus(0.55, 0.13, 30, 10), 'metal', '#ffc94f', M(0, 0, 0)); k.add(geo.torus(0.2, 0.08, 18, 8), 'plain', '#e2493f', M(0, 0.7, 0)); if (top) k.add(geo.cyl(6), 'plain', '#fff0d0', M(0, 0.85 + top / 2, 0, 0, 0, 0, 0.045, top, 0.045)); const g = k.build(false), h = halo('#ffd05a', 3.4, 0.5); g.add(h); g.position.set(x, y, z); this.root.add(g); const e = { x, y, z, g, tick: () => { g.rotation.y = this.t * 0.8; const s = e.hot ? 1.3 + Math.sin(this.t * 9) * 0.1 : 1; g.children.forEach(q => { if (q !== h) q.scale.set(1, 1, 1); }); h.scale.setScalar(3.4 * s); h.material.opacity = e.hot ? 1 : 0.45; } }; this.ents.push(e); this.world.hooks.push(e); return e;
   }
   /** 上升气流 */
   wind(x, z, r, y0, y1, v = 9.5) {

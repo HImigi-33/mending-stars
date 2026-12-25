@@ -1,32 +1,50 @@
-// 试玩机器人：在浏览器里用真实物理逐平台跑关卡，验证每一关都走得通。
-// 用法（控制台）：(await import('/tools/bot.js')).run(1)   1、2 是第二、三关；第一关用 bot1.js
-const STEP = 1 / 120, G = 30;
-const P = (x, y, z, o = {}) => ({ x, y, z, r: 1.2, ...o });
-// 路线：{x,y,z,r 到达半径, c 移动平台取碰撞体, ph 需要的正反面, hook 钩环}
-export const ROUTES = [
-  null, // 第一关分成了六章，见 bot1.js
-  L => [P(0, 0, -.2, { r: .6 }), P(0, 0, -6), P(0, 9, -14.6, { hook: 1 }), P(0, 0, -29.5, { r: 4 }), P(0, 0, -34), P(0, 10, -42.6, { hook: 1 }), P(0, 12.4, -55, { hook: 1 }), P(0, 3, -66.5, { r: 4 }), P(0, 3, -71), P(0, 3.6, -77.6, { r: 1.8 }), P(6.4, 5.2, -84.8, { r: 1.6 }), P(0, 7, -91.6, { r: 1.6 }), P(-1, 9.4, -99.4, { mv: 1 }), P(0, 12, -108.5), P(0, 12, -115.5, { r: .6, wait: 1.2 }), P(0, -12, -116, { r: 3 }), P(0, -12, -121, { r: 1 }), P(6, -12, -133, { r: 1 }), P(6, -12, -141, { r: 1 }), P(0, -11.2, -145.4, { drum: 1 }), P(0, 13, -157, { r: 3 }), P(0, 13, -162), P(0, 22.4, -170.4, { hook: 1 }), P(5.5, 24.6, -183, { hook: 1 }), P(8, 17.4, -196, { r: 1.8 }), P(6.6, 17.4, -198.4, { r: .6 }), P(3.6, 27.4, -207.6, { hook: 1 }), P(-4, 29.6, -220, { hook: 1 }), P(-7, 21.6, -234, { r: 1.8 }), P(-5.6, 21.6, -236.6, { r: .6 }), P(0, 21.6, -249, { r: 1.4 }), P(0, 21.7, -258, { arm: 1, r: 1.6 }), P(0, 22.6, -267, { r: 2 }), P(0, 22.6, -270, { r: .4 })],
-  L => { const S = 0, N = 1, R = 6.3, w = [P(0, 0, -.2, { r: .6 }), P(0, 0, -6), P(0, .4, -11.4, { ph: N }), P(0, 1, -18.6), P(0, 1, -20.6, { r: .5 }), P(0, 1.5, -25.4, { ph: S }), P(0, 2, -31.6, { ph: N }), P(0, 2.5, -37.8, { ph: S }), P(0, 3, -47), P(0, 3, -49.6, { ph: N, r: .5 }), P(0, 3, -53.2, { ph: N, r: .5 }), P(0, 3, -53.6, { ph: S, r: .5 }), P(0, 3, -64, { ph: S }), P(0, 3, -73, { ph: S }), P(1.5, 3, -75.6, { ph: S, r: .6 })]; for (let i = 0; i < 8; i++) { const a = .35 + i * .86; w.push(P(Math.sin(a) * R, 4.8 + i * 2.05, -86 + Math.cos(a) * R, { ph: i % 2, r: .8 })); } w.push(P(0, 21.6, -84.4), P(2.2, 21.6, -86.4, { r: .6 }), P(0.6, 21.6, -88.6, { r: .6 })); [[-94.4, S], [-100.6, N], [-106.8, S], [-113, N]].forEach(([z, ph], i) => w.push(P(0, 21.6 + i * .4, z, { ph, mv: 1 }))); w.push(P(0, 23, -121), P(0, 23, -122, { road: 1 }), P(0, 23, -127.4, { r: .6 })); for (const r of L.road) w.push(P(r.x, r.y, r.z)); w.push(P(L.end.x, L.end.y, L.end.z + 4), P(L.end.x, L.end.y, L.end.z - .5, { r: .4 })); return w; },
-];
-export function run(i, maxT = 420) {
-  const g = window.__g; g.debugGo(i, 0, 0, 3.5); g.state = 'bot'; g.p.skill = null; const L = g.L, p = g.p, W = ROUTES[i](L), log = []; let k = 0, t = 0, falls = 0, stuck = 0, relAt = 0, skillLast = false, waitT = 0; const real = { fade: g.fade, puff: g.puff }; g.puff = () => { };
-  let n = 0, died = false; const die = g.die; g.die = () => { died = true; }; const say = g.say, panel = g.panel; g.panel = () => { }; let won = false; g.done = false; const win = g.win; g.win = () => { won = true; };
-  const col = w => w._c ??= L.world.colliders.filter(c => c.ent?.move && Math.abs(c.z - w.z) < 3 && Math.abs(c.ent.x - w.x) < 1)[0];
-  const cps = []; let ck = 0;
+// 第二、三关的试玩机器人：用真实物理一章一章走到底，钩环、机关和翻面都按玩家的方式去碰。第一关用 bot1.js。
+// 用法（控制台）：(await import('/tools/bot.js')).run(1, 0)   第一个数 1、2 是第二、三关，第二个数 0~5 是章节
+import { BEAR } from '../js/art.js';
+import { ROUTES2 } from './routes2.js';
+import { ROUTES3 } from './routes3.js';
+const STEP = 1 / 120, G = 30, PI = Math.PI; export const ROUTES = [null, ROUTES2, ROUTES3];
+/**
+ * 路线里每一步是一个对象：
+ * {x,y,z,r}         走到、跳到这里站住；ph 是需要的正反面
+ * {hook, rel}       甩上这只环，朝下一步荡，rel(L,p,h) 说什么时候松手（不写就是荡到高处）
+ * {key}             扑它，直到 done（或 dead）
+ * {mv, when, leap}  跳到会动的落脚处；{mv, until} 站在上面跟着走
+ * {mv, fix}         抽板这种来回缩的，朝它伸出来时的位置跳
+ * {until}           在原地等；{flip} 翻到这一面；{drum} 被弹起来；{exit} 走进门里；{act} 做一件事
+ */
+export function run(idx, ch, o = {}) {
+  const g = window.__g, maxT = o.maxT || 420; g.debugGo(idx, 0, 0, 3.5, 0, ch); g.debugGo(idx, 0, 0, 3.5, 0, ch); g.state = 'bot'; const L = g.L, p = g.p, W = (o.route || ROUTES[idx][ch])(L), log = [], at = []; if (o.at) L.spawn = { ...L.spawn, x: o.at[0], y: o.at[1], z: o.at[2] }; g.place(L.spawn); if (ch === 0) { p.skill = null; if (L.giftE) L.giftE.open = false; }
+  let k = 0, t = 0, falls = 0, stuck = 0, won = false, died = false, n = 0; const old = {}, stub = (q, f) => { old[q] = g[q]; g[q] = f; }; stub('puff', () => { }); stub('die', () => { died = true; }); stub('win', () => { won = true; }); stub('panel', () => { }); stub('nextChapter', () => { won = true; }); stub('cine', a => { for (const q of [].concat(a)) q.fn?.(); }); stub('talk', () => { }); stub('keep', () => { }); stub('say', () => { }); stub('vista', () => { }); stub('setSky', () => { });
+  let cp = [0, L.spawn.x, L.spawn.y, L.spawn.z, 0]; const stood = L._stood = new Set(), tick = inp => { g.step(inp); t += STEP; stuck += STEP; BEAR.value.set(p.x, p.y, p.z); if ((n = (n + 1) % 2) === 0) L.update(STEP * 2, g.clock, 1); if (p.ground) stood.add(p.ground); o.watch?.(L, p, t); };
+  const reach = (h, sp = Math.max(p.speed, 7)) => { const q = p.vy * p.vy + 2 * G * h; return q > 0 ? (p.vy + Math.sqrt(q)) / G * sp : -1; };
   while (t < maxT && !won && k < W.length) {
-    const w = W[k]; let tx = w.x, ty = w.y, tz = w.z; if (w.mv) { const c = col(w); tx = c.x; ty = c.y; tz = c.z; }
-    if (w.arm) { const arms = L.world.colliders.filter(c => c.ent?.move && c.hz > 2.9 && Math.abs(c.ent.z + 249) < .1 && c.hx === 1); const a = arms.reduce((b, c) => c.z < b.z ? c : b); tx = a.x + (a.x) * .55; tz = a.z + (a.z + 249) * .3; ty = a.y; }
-    const dx = tx - p.x, dz = tz - p.z, d = Math.hypot(dx, dz), on = p.ground; const inp = { x: dx / (d || 1), z: dz / (d || 1), jump: false, hold: true, dash: false, skill: false, target: null }; if (d < 1.2 && !w.hook) { const s = d / 1.2; inp.x *= s; inp.z *= s; }
-    if (w.ph != null && g.phase !== w.ph && (!on || on.phase < 0) && p.vy <= 9) g.flipTo(w.ph);
-    if (w.road && !g.L.goalOn) { waitT += STEP; if (g.lastRoad && waitT > .5) { g.flipTo(1); g.openRoad(); } }
-    if (w.hook) { const h = L.world.hooks.find(q => Math.abs(q.z - w.z) < .1 && Math.abs(q.x - w.x) < .1), hd = Math.hypot(h.x - p.x, h.y - p.y - 1.1, h.z - p.z); if (p.hook === h) { const nx = W[k + 1], ax = nx.x - h.x, az = nx.z - h.z, al = Math.hypot(ax, az); inp.x = ax / al; inp.z = az / al; const fw = ((p.x - h.x) * ax + (p.z - h.z) * az) / al, vf = (p.vx * ax + p.vz * az) / al; if (fw > 2.2 && p.vy > 1 && vf > 2) { inp.jump = true; k++; relAt = t; } } else if (!on && hd < 15.4 && p.vy < 6) { inp.skill = true; inp.target = h; } }
-    if (on) { const ahead = L.world.floor(p.x + inp.x * .75, p.z + inp.z * .75, p.y + .3, .05), gap = ahead < p.y - 1.4, up = ty > p.y + .3 && d < 5.2 && d > .8, blocked = t > 1 && p.speed < 1 && d > 1.6; const ready = w.mv ? d < 7 && Math.abs(tx) < 2.9 + Math.abs(p.x) : true;
-      if (gap && !ready) { inp.x = inp.z = 0; } else if ((gap && (ty > p.y - 6 || w.hook) && !(w.wait)) || up || blocked && t % .5 < STEP) { inp.jump = true; if (gap && ty < p.y - 6 && !w.hook) inp.jump = false; } }
-    else if (!p.hook && !w.hook) { const h = p.y - ty, disc = p.vy * p.vy + 2 * G * h, tf = disc > 0 ? (p.vy + Math.sqrt(disc)) / G : -1, reach = Math.max(p.speed, 7) * tf; const glide = p.skill === 'glide'; const need = d - (w.r || 1) * .8; if (p.vy < 1 && !w.wind && h < 9) { const short = glide && h > 0 ? 7.6 * h / 2.4 < need : (tf < 0 || reach < need); if (short) { if (p.jumps > 0) inp.jump = true; else if (p.dashes > 0 && d > 2.5) inp.dash = true; } } if (glide && d < 1.2 && !w.wind) inp.hold = false; if (w.wind && p.jumps > 0 && p.vy < 0 && !p.inWind && d > 3) inp.jump = true; }
-    const before = p.skill; g.step(inp); t += STEP; if ((n = (n + 1) % 2) === 0) L.update(STEP * 2, g.clock, 1); if (p.skill !== before) log.push(`得到能力 ${p.skill}`);
-    const okY = w.wind ? p.y > ty - 2.5 : w.drum ? p.vy > 30 : p.ground && Math.abs(p.y - ty) < .9; if (w.wait && k && p.ground && d < 1) { waitT += STEP; } const reach = w.hook ? false : w.wait ? L.fell : w.road ? g.L.goalOn : w.drum ? okY : (d < w.r && okY); stuck += STEP;
-    if (reach) { log.push(`${k}:${t.toFixed(1)}`); k++; stuck = 0; waitT = 0; if (p.ground && p.ground.phase < 0 && !p.ground.ent) { cps.push([k, p.x, p.y, p.z]); } }
-    if (died || stuck > 25) { falls++; log.push(`✗ 第${k}点(${w.x},${w.y},${w.z}) ${died ? '掉落' : '卡住'} 位置 ${p.x.toFixed(1)},${p.y.toFixed(1)},${p.z.toFixed(1)}`); died = false; stuck = 0; if (falls > 6) break; const c = cps.at(-1) || [0, 0, 0, 3]; k = c[0]; p.spawn(c[1], c[2] + .05, c[3], Math.PI); L.respawned(); }
+    const w = W[k], on = p.ground, inp = { x: 0, z: 0, jump: false, hold: p.vy > 0, dash: false, skill: false, target: null }; if (w.act) { w.act(L, g); k++; continue; }
+    let tx = w.x, ty = w.y, tz = w.z, tg = null, mv = null, hk = null; if (w.key) { tg = w.key(L); tx = tg.x; ty = tg.y; tz = tg.z; } if (w.mv) { mv = w.mv(L); tx = mv.x + (w.dx || 0); ty = mv.y; tz = mv.z + (w.dz || 0); if (w.fix) [tx, ty, tz] = typeof w.fix === 'function' ? w.fix(L) : w.fix; if (p.ground === mv) L._last = mv; } if (w.hook) { hk = Array.isArray(w.hook) ? L.ents.find(q => q.g && Math.hypot(q.x - w.hook[0], q.y - w.hook[1], q.z - w.hook[2]) < 0.6) : w.hook(L); tx = hk.x; ty = hk.y; tz = hk.z; }
+    const dx = tx - p.x, dz = tz - p.z, d = Math.hypot(dx, dz) || 1e-6; inp.x = dx / d; inp.z = dz / d; if (d < 1.2 && !tg && !hk) { const s = d < 0.25 ? 0 : d / 1.2; inp.x *= s; inp.z *= s; }
+    if (w.ph != null && g.phase !== w.ph && (w.now || !on || on.phase < 0 || d < (w.near ?? 0)) && p.vy <= 9) g.flipTo(w.ph);
+    let ok = false;
+    if (hk) {
+      if (p.hook === hk) {
+        const nx = W.slice(k + 1).find(q => q.x != null || q.hook || q.mv || q.key); let q = nx; if (w.to) q = { x: w.to[0], z: w.to[1] }; else if (nx.hook) q = Array.isArray(nx.hook) ? { x: nx.hook[0], z: nx.hook[2] } : nx.hook(L); else if (nx.mv) q = nx.mv(L); else if (nx.key) q = nx.key(L);
+        const ax = q.x - hk.x, az = q.z - hk.z, al = Math.hypot(ax, az) || 1; inp.x = ax / al; inp.z = az / al; const fw = ((p.x - hk.x) * ax + (p.z - hk.z) * az) / al, vf = (p.vx * ax + p.vz * az) / al, up = fw > (w.fw ?? 2.2) && p.vy > (w.vy ?? 1) && vf > 2; L._sw = { fw, vf, vy: p.vy }; if (w.still) inp.x = inp.z = 0; if (w.rel ? w.rel(L, p, hk, up) : up) { inp.jump = true; ok = true; }
+      } else if (w._on) { ok = true; } // 皮筋环会自己松手
+      else if (!on && p.vy < 6 && !p.ledge) { if (w.when && !w.when(L, p, hk)) { /* 等它转过来 */ } else if (g.pickHook(inp.x, inp.z) === hk) { inp.skill = true; inp.target = hk; w._on = w.auto; } }
+      if (on && w.when && !w.when(L, p, hk)) { inp.x = inp.z = 0; }
+    }
+    if (on && !(hk && p.hook)) {
+      const go = !mv || (w.when ? w.when(L, p, mv) : d < (w.leap || 7) && ty < p.y + 1.6 && ty > p.y - 4), ahead = L.world.floor(p.x + inp.x * 0.75, p.z + inp.z * 0.75, p.y + 0.3, 0.05), gap = ahead < p.y - 1.4, up = !hk && ty > p.y + 0.3 && d < 5.2 && d > 0.8, blocked = t > 1 && p.speed < 1 && d > 1.6 && Math.hypot(inp.x, inp.z) > 0.5;
+      if (tg && p.y > ty + 0.9 && d < 1.6) { inp.x = d > 0.05 ? -dx / d : 1; inp.z = d > 0.05 ? -dz / d : 0; } else if (w.until && d < 1.1 && !(mv && p.ground !== mv)) inp.x = inp.z = 0; else if (mv && on === mv) { if (w.until) inp.x = inp.z = 0; } else if (tg && tg.cool > -0.2) { inp.x *= d < 2 ? -1 : 0; inp.z *= d < 2 ? -1 : 0; } else if (tg && d < 3 && Math.abs(ty - p.y) < 1.2 && p.dashCd <= 0) inp.dash = true;
+      else if ((gap || w.wait) && !go || hk && w.when && !w.when(L, p, hk)) inp.x = inp.z = 0; else if (gap && (hk || ty > p.y - (w.deep ? 99 : 9)) || up && !tg && go || blocked && t % 0.5 < STEP) inp.jump = true;
+      if (hk && !gap && Math.hypot(tx - p.x, tz - p.z) < (w.leap || 5) && !(w.when && !w.when(L, p, hk))) inp.jump = true;
+    } else if (!on && !p.hook) {
+      if (p.vy > 0) inp.hold = true; const h = p.y - ty, need = d - (w.r || 1) * 0.8; if (hk) { if (p.vy < 0 && g.pickHook(inp.x, inp.z) !== hk && !(w.when && !w.when(L, p, hk))) { if (p.jumps > 0) inp.jump = true; else if (p.dashes > 0) inp.dash = true; } if (w.when && !w.when(L, p, hk)) { inp.x *= 0.2; inp.z *= 0.2; } } else if (p.vy < 1 && h < 14 && reach(h) < need) { if (p.jumps > 0) inp.jump = true; else if (p.dashes > 0 && d > 2.5) inp.dash = true; } if (tg && d < 3 && Math.abs(h) < 1 && p.dashes > 0 && !(tg.cool > -0.2)) inp.dash = true;
+    }
+    tick(inp);
+    if (tg) ok = tg.dead || tg.done; else if (hk) { /* 上面已经判断 */ } else if (w.until) ok = w.until(L, p, g) && (d < 1.6 || !!mv); else if (w.exit) ok = false; else if (w.drum) ok = p.vy > 14; else if (w.pass) ok = d < w.r; else ok = d < (w.r || 1.2) && p.ground && Math.abs(p.y - ty) < (mv ? 1.2 : 0.9) && (!mv || p.ground === mv);
+    if (ok) { at.push(`${k}:${t.toFixed(1)}`); k++; stuck = 0; if (p.ground && !p.ground.ent && p.ground.phase < 0) cp = [k, p.x, p.y, p.z, g.phase]; }
+    if (died || stuck > (w.t || 20)) { falls++; const f = q => q?.toFixed?.(1); log.push(`✗ 第${k}步 ${hk ? '环' : mv ? '动' : tg ? '扑' : ''}(${[tx, ty, tz].map(f)}) ${died ? '掉落' : '卡住'} 在 ${[p.x, p.y, p.z].map(f)} v ${[p.vx, p.vy, p.vz].map(f)} ${p.hook ? '挂着 ' + JSON.stringify(L._sw, (a, b) => typeof b === 'number' ? +b.toFixed(1) : b) : ''}${p.ledge ? '挂边' + p.ledge.c.y : ''}${p.ground ? '站' + f(p.ground.y) : ''} 面${g.phase}`); died = false; stuck = 0; if (falls > (o.falls ?? 0)) break; k = cp[0]; W.forEach(q => { q._on = false; }); p.spawn(cp[1], cp[2] + 0.05, cp[3], PI); L.respawned(); if (g.phase !== cp[4]) g.flipTo(cp[4]); }
   }
-  g.die = die; g.win = win; g.puff = real.puff; g.panel = panel; g.state = 'play'; g.input.enabled = true; return { 通关: won, 用时: +t.toFixed(1), 失误: falls, 纽扣: `${g.got.btn}/${L.totalButtons}`, 星星: g.got.stars, 停在: k + '/' + W.length, log: log.filter(s => /✗|能力/.test(s)) };
+  for (const q in old) g[q] = old[q]; g.state = 'play'; g.input.enabled = true; const miss = [...new Set(L.btns.filter(b => !b.w && b.fy != null).map(b => L.world.colliders.filter(c => { const lx = c.lx(b.x, b.z), lz = c.lz(b.x, b.z); return c.sdf(lx, lz) <= 0 && Math.abs(c.top(lx, lz) - b.fy) < 0.05; })).filter(cs => cs.length && !cs.some(c => stood.has(c))).map(cs => `${cs[0].x.toFixed(0)},${cs[0].y.toFixed(0)},${cs[0].z.toFixed(0)}`))];
+  return { 关: idx + 1, 章: ch + 1, 通关: won, 用时: +t.toFixed(1), 失误: falls, 纽扣: `${g.got.btn}/${L.totalButtons}`, 停在: k + '/' + W.length, 星星: g.got.stars.map(q => q ? 1 : 0).join(''), 没踩到的纽扣台: miss, log, at: at.join(' ') };
 }

@@ -1,6 +1,6 @@
 // 第一关的试玩机器人：用真实物理一章一章走到底，机关也都按玩家的方式去碰。
 // 用法（控制台）：(await import('/tools/bot1.js')).run(0)   0~5 是章节
-import { BEAR } from '/js/art.js';
+import { BEAR } from '../js/art.js';
 const STEP = 1 / 120, G = 30, PI = Math.PI;
 const P = (x, y, z, o = {}) => ({ x, y, z, r: 1.2, ...o });
 const W = (x, y, z, o = {}) => P(x, y, z, { wind: 1, r: 1.5, ...o });              // 乘上升风到 y
