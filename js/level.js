@@ -5,8 +5,8 @@ import { Kit, M, mat, tex, toon, geo, rrect, loft, stitches, rng, halo, starGeo,
 
 const WHITE = '#fff8ea', TAU = Math.PI * 2;
 export class Level {
-  constructor(def, scene) {
-    this.def = def; this.scene = scene; this.root = new THREE.Group(); scene.add(this.root);
+  constructor(def, scene, game) {
+    this.def = def; this.scene = scene; this.game = game; this.mech = []; this.root = new THREE.Group(); scene.add(this.root);
     this.world = new World(); this.chunks = new Map(); this.ents = []; this.zones = []; this.pickups = []; 
     this.spawn = { x: 0, y: 0, z: 0, yaw: Math.PI }; this.checks = []; this.rand = rng(def.seed || 7); this.stars = 0; this.totalButtons = 0; this.killY = () => -22; this.t = 0; this.pal = def.pal;
     this.KitClass = Kit; def.build(this); this.finish();
@@ -23,7 +23,7 @@ export class Level {
     const e = { c, g, holder, x, y, z, yaw, move: o.move, off: o.off || 0 }; this.ents.push(e); if (c) c.ent = e;
     if (o.move) e.fixed = t => { const m = o.move(t); c.set(x + m[0], y + m[1], z + m[2], yaw + (m[3] || 0)); };
     if (o.phase != null) this.ghost(e, col, o.phase);
-    if (o.crumble) this.crumble(e, o.crumble, o.onFall);
+    if (o.crumble) { e.regrow = o.regrow || 0; this.crumble(e, o.crumble, o.onFall); }
     if (o.bounce) { e.sq = 0; e.sv = 0; c.onLand = () => { e.sv = -9; }; e.tick = dt => { e.sv += (-260 * e.sq - 11 * e.sv) * dt; e.sq += e.sv * dt; g.scale.set(1 - e.sq * 0.3, 1 + e.sq, 1 - e.sq * 0.3); }; }
     e.sync = a => { if (!c) return; if (o.move) { holder.position.set(c.px + (c.x - c.px) * a, c.py + (c.y - c.py) * a, c.pz + (c.z - c.pz) * a); holder.rotation.y = c.pyaw + (c.yaw - c.pyaw) * a; } else if (e.shake || e.fallen) holder.position.set(x + (e.shake ? Math.sin(this.t * 70) * 0.05 : 0), c.y, z); };
     return c;
@@ -36,7 +36,7 @@ export class Level {
   }
   crumble(e, delay, onFall) {
     const { c, y } = e; e.timer = -1; c.onLand = () => { if (e.timer < 0 && !e.fallen) { e.timer = delay; e.shake = true; this.emit?.('crack', c); } };
-    e.fixed = (t, dt) => { if (e.timer > 0) { e.timer -= dt; if (e.timer <= 0) { e.shake = false; e.fallen = true; e.v = 0; onFall?.(); } } if (e.fallen) { e.v = Math.min(26, e.v + 24 * dt); c.y -= e.v * dt; if (c.y < y - 40) { c.on = false; e.holder.visible = false; } } };
+    e.fixed = (t, dt) => { if (e.timer > 0) { e.timer -= dt; if (e.timer <= 0) { e.shake = false; e.fallen = true; e.v = 0; onFall?.(); } } if (e.fallen) { e.v = Math.min(26, e.v + 24 * dt); c.y -= e.v * dt; if (c.y < y - 40) { c.on = false; e.holder.visible = false; } if (e.regrow && (e.gone = (e.gone || 0) + dt) > e.regrow) { e.gone = 0; e.reset(); } } };
     e.reset = () => { if (!e.fallen) return; e.fallen = false; e.shake = false; e.timer = -1; c.on = true; c.y = y; c.begin(); e.holder.visible = true; e.holder.position.y = y; };
   }
 
@@ -89,7 +89,7 @@ export class Level {
   windBtn(x, z, r, y0, y1, n = 3) { for (let i = 0; i < n; i++) { this.btn(x, y0, z); this.pickups.at(-1).w = { x, z, r: r * 0.55, y0, h: y1 - y0, o: i / n }; } }
   line(x0, y0, z0, x1, y1, z1, n, arc = 0) { for (let i = 0; i < n; i++) { const k = n > 1 ? i / (n - 1) : 0; this.btn(x0 + (x1 - x0) * k, y0 + (y1 - y0) * k + Math.sin(k * Math.PI) * arc, z0 + (z1 - z0) * k); } }
   ring(x, y, z, r, n) { for (let i = 0; i < n; i++) this.btn(x + Math.cos(i / n * TAU) * r, y, z + Math.sin(i / n * TAU) * r); }
-  star(x, y, z) { const g = new THREE.Group(), m = new THREE.Mesh(starGeo(), toon({ color: '#ffc531', emissive: '#ff9a1f', emissiveIntensity: 0.55, metalness: 0.7, roughness: 0.25 }, 0.8)); m.scale.setScalar(0.48); m.castShadow = true; g.add(m, halo('#ffd76a', 3, 0.55)); g.position.set(x, y + 1.1, z); this.root.add(g); this.pickups.push({ kind: 'star', x, y: y + 1.1, z, on: true, g, i: this.stars++ }); }
+  star(x, y, z, id) { const g = new THREE.Group(), m = new THREE.Mesh(starGeo(), toon({ color: '#ffc531', emissive: '#ff9a1f', emissiveIntensity: 0.55, metalness: 0.7, roughness: 0.25 }, 0.8)); m.scale.setScalar(0.48); m.castShadow = true; g.add(m, halo('#ffd76a', 3, 0.55)); g.position.set(x, y + 1.1, z); this.root.add(g); this.pickups.push({ kind: 'star', x, y: y + 1.1, z, on: true, g, i: id ?? this.stars++ }); }
   goal(x, y, z, o = {}) {
     this.goalPos = { x, y, z }; this.place(x, y, z, { hx: 1.1, hz: 1.1, r: 1.1, h: 0.4 }, k => { k.add(this.disc(1.5, 0.3), 'felt', '#fff1cf', M(0, -0.2, 0)); k.add(this.disc(1.15, 0.3), 'felt', '#f7b84a', M(0, -0.12, 0)); for (let i = 0; i < 10; i++) { const a = i / 10 * TAU; k.add(geo.stitch(), 'plain', '#fff', M(Math.cos(a) * 0.95, 0.035, Math.sin(a) * 0.95, 0, -a + Math.PI / 2, 0)); } });
     const g = new THREE.Group(), s = new THREE.Mesh(starGeo(1, 0.5, 0.28, 0.12), new THREE.MeshBasicMaterial({ color: new THREE.Color(3.4, 2.5, 0.9) })); s.scale.setScalar(0.85); g.add(s, halo('#ffcf5a', 8, 0.75), halo('#fff3c4', 3.4, 0.9)); const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 1.5, 42, 24, 1, true), new THREE.MeshBasicMaterial({ color: '#ffe59a', transparent: true, opacity: 0.2, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: false })); beam.position.y = 19; g.add(beam); const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: glintTex(), color: new THREE.Color(4.2, 3.3, 1.9), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); g.add(gl); this.glint = gl; g.position.set(x, y + 2, z); this.root.add(g); this.goalG = g; this.goalOn = true;
@@ -111,11 +111,11 @@ export class Level {
   }
   /** 上升气流 */
   wind(x, z, r, y0, y1, v = 9.5) {
-    this.world.winds.push({ x, z, r, y0, y1, v }); const h = y1 - y0, m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { uTime: TIME }, vertexShader: 'varying vec2 u; void main(){u=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: `varying vec2 u; uniform float uTime; void main(){ float s=sin((u.x*3.+u.y*${(h / 9).toFixed(2)}-uTime*.55)*6.283); float a=smoothstep(.86,1.,s)*.55+.07; a*=smoothstep(0.,.12,u.y)*(1.-smoothstep(.75,1.,u.y)); gl_FragColor=vec4(1.,1.,.94,a);
+    const W = { x, z, r, y0, y1, v, k: 1 }; this.world.winds.push(W); const h = y1 - y0, uK = { value: 1 }, m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { uTime: TIME, uK }, vertexShader: 'varying vec2 u; void main(){u=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: `varying vec2 u; uniform float uTime,uK; void main(){ float s=sin((u.x*3.+u.y*${(h / 9).toFixed(2)}-uTime*.55)*6.283); float a=smoothstep(.86,1.,s)*.55+.07; a*=smoothstep(0.,.12,u.y)*(1.-smoothstep(.75,1.,u.y)); gl_FragColor=vec4(1.,1.,.94,a*uK);
       #include <colorspace_fragment>
       }` });
-    for (const q of [1, 0.6]) { const c = new THREE.Mesh(new THREE.CylinderGeometry(r * q * 1.15, r * q * 0.85, h, 28, 1, true), m); c.position.set(x, (y0 + y1) / 2, z); c.renderOrder = 3; this.root.add(c); }
-    const n = 26, sd = new THREE.InstancedMesh(this.seedGeo(), this.seedMat(), n), mm = new THREE.Matrix4(), ee = new THREE.Euler(), eq = new THREE.Quaternion(), ep = new THREE.Vector3(), es = new THREE.Vector3(0.55, 0.55, 0.55); sd.frustumCulled = false; this.root.add(sd); this.ents.push({ tick: () => { for (let i = 0; i < n; i++) { const k = (i / n + this.t * 0.13) % 1, a = i * 2.4 + this.t * 1.3, q = r * (0.35 + 0.6 * ((i * 0.37) % 1)); mm.compose(ep.set(x + Math.cos(a) * q, y0 + k * h, z + Math.sin(a) * q), eq.setFromEuler(ee.set(Math.sin(this.t * 1.1 + i) * 0.45, a, Math.cos(this.t * 0.9 + i * 2) * 0.45)), es); sd.setMatrixAt(i, mm); } sd.instanceMatrix.needsUpdate = true; } });
+    const cy = []; for (const q of [1, 0.6]) { const c = new THREE.Mesh(new THREE.CylinderGeometry(r * q * 1.15, r * q * 0.85, h, 28, 1, true), m); cy.push(c); c.position.set(x, (y0 + y1) / 2, z); c.renderOrder = 3; this.root.add(c); }
+    const n = 26, sd = new THREE.InstancedMesh(this.seedGeo(), this.seedMat(), n), mm = new THREE.Matrix4(), ee = new THREE.Euler(), eq = new THREE.Quaternion(), ep = new THREE.Vector3(), es = new THREE.Vector3(0.55, 0.55, 0.55); sd.frustumCulled = false; this.root.add(sd); this.ents.push({ tick: () => { const on = W.k > 0.03 && Math.hypot(BEAR.value.x - x, BEAR.value.z - z) < 150; sd.visible = cy[0].visible = cy[1].visible = on; uK.value = W.k; if (!on) return; es.setScalar(0.55 * Math.min(1, W.k * 1.5)); for (let i = 0; i < n; i++) { const k = (i / n + this.t * 0.13) % 1, a = i * 2.4 + this.t * 1.3, q = r * (0.35 + 0.6 * ((i * 0.37) % 1)); mm.compose(ep.set(x + Math.cos(a) * q, y0 + k * h, z + Math.sin(a) * q), eq.setFromEuler(ee.set(Math.sin(this.t * 1.1 + i) * 0.45, a, Math.cos(this.t * 0.9 + i * 2) * 0.45)), es); sd.setMatrixAt(i, mm); } sd.instanceMatrix.needsUpdate = true; } }); return W;
   }
   /** 灰毛球：踩扁它，或者被它撞开 */
   bunny(x0, z0, x1, z1, y, sp = 2.2) {
@@ -144,7 +144,7 @@ export class Level {
 
   // ---------- 更新 ----------
   begin() { for (const c of this.world.colliders) if (c.ent) c.begin(); }
-  fixed(t, dt) { for (const e of this.ents) e.fixed?.(t + e.off, dt); }
+  fixed(t, dt) { for (const e of this.ents) e.fixed?.(t + (e.off || 0), dt); }
   update(dt, t, alpha) {
     this.t = t; for (const e of this.ents) { e.sync?.(alpha); e.tick?.(dt); }
     const m = this._m ??= new THREE.Matrix4(), q = this._q ??= new THREE.Quaternion(), u = this._u ??= new THREE.Vector3(0, 1, 0), p = this._p ??= new THREE.Vector3(), s = this._s ??= new THREE.Vector3();
@@ -158,6 +158,9 @@ export class Level {
   }
   /** 翻面：平台按离玩家的距离依次变化，像一圈波纹 */
   setPhase(ph, x, z) { this.world.phase = ph; for (const e of this.ents) if (e.phase != null) e.wait = x == null ? 0 : Math.min(0.5, Math.hypot(e.x - x, e.z - z) / 90); }
+  /** 机关状态：扑散的灰团、转过的风扇……存档用 */
+  snapshot() { return this.mech.map(m => m.get()); }
+  restore(a) { a?.forEach((q, i) => { if (q) this.mech[i]?.set(q); }); }
   respawned() { for (const e of this.ents) e.reset?.(); }
   dispose() { this.scene.remove(this.root); this.root.traverse(o => { if (o.isMesh && o.geometry && !o.geometry.userData.keep) o.geometry.dispose(); }); }
 }

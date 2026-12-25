@@ -19,10 +19,11 @@
   <nav><button id="start" class="felt coral">开始冒险</button><button id="cont" class="felt sky">选择关卡</button><button id="howto" class="felt plum">怎么操作</button></nav>
 </section>
 
-<section id="levels" class="over" hidden><h2>去哪一片梦？</h2><div id="cards"></div><button id="lvBack" class="felt plum">返回</button></section>
+<section id="levels" class="over" hidden><h2 id="lvT">去哪一片梦？</h2><div id="cards"></div><button id="lvBack" class="felt plum">返回</button></section>
 
 <section id="help" class="over" hidden><h2>怎么操作</h2>
-  <dl><dt>移动</dt><dd><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dd><dt>转镜头</dt><dd>移动鼠标（先点一下画面）</dd><dt>跳跃</dt><dd><kbd>空格</kbd>按住跳得更高，空中再按一次是二段跳</dd><dt>飞扑</dt><dd><kbd>Shift</kbd>或鼠标左键，落地前能用一次</dd><dt>攀爬</dt><dd>朝边缘跳，会自己抓住；继续往前就翻上去，往回拉松手</dd><dt>关卡能力</dt><dd><kbd>E</kbd>或鼠标右键（蒲公英伞是空中按住空格）</dd><dt>暂停</dt><dd><kbd>Esc</kbd>或<kbd>P</kbd></dd><dt>手柄</dt><dd>A 跳，X 飞扑，Y 能力，右摇杆转镜头</dd></dl>
+  <dl class="tch"><dt>移动</dt><dd>按住屏幕左边拖动，推得越远走得越快</dd><dt>转镜头</dt><dd>在右边空白处滑动</dd><dt data-ic="jump">跳跃</dt><dd>按住跳得更高，空中再按一次是二段跳</dd><dt data-ic="dash">飞扑</dt><dd>往前扑一下，落地前能用一次</dd><dt>攀爬</dt><dd>朝边缘跳，会自己抓住；继续往前就翻上去</dd><dt data-ic="glide">蒲公英伞</dt><dd>第一关里，在空中按住跳</dd></dl>
+  <dl class="kbm"><dt>移动</dt><dd><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dd><dt>转镜头</dt><dd>移动鼠标（先点一下画面）</dd><dt>跳跃</dt><dd><kbd>空格</kbd>按住跳得更高，空中再按一次是二段跳</dd><dt>飞扑</dt><dd><kbd>Shift</kbd>或鼠标左键，落地前能用一次</dd><dt>攀爬</dt><dd>朝边缘跳，会自己抓住；继续往前就翻上去，往回拉松手</dd><dt>关卡能力</dt><dd><kbd>E</kbd>或鼠标右键（蒲公英伞是空中按住空格）</dd><dt>暂停</dt><dd><kbd>Esc</kbd>或<kbd>P</kbd></dd><dt>手柄</dt><dd>A 跳，X 飞扑，Y 能力，右摇杆转镜头</dd></dl>
   <button id="helpBack" class="felt plum">知道了</button></section>
 
 <section id="story" hidden><p id="storyText"></p><footer><span id="storyDots"></span><span>点一下继续</span><button id="skip">跳过</button></footer></section>
@@ -34,8 +35,9 @@
   <div id="skill" hidden><span></span><div><b id="skN"></b><small id="skK"></small></div></div>
   <div id="cap"><b id="capT"></b><p id="capS"></p></div>
   <div id="card"><span></span><div><small>获得本关能力</small><b id="cdN"></b><p id="cdT"></p></div></div>
+  <div id="talk"><b id="tkN"></b><p id="tkT"></p></div>
   <div id="hint"></div>
-  <div id="touchUI"><div id="stick"><i></i></div><button id="tSkill" hidden></button><button id="tDash">扑</button><button id="tJump">跳</button></div>
+  <div id="touchUI"><div id="stickZ"></div><div id="stick"><i></i></div><button id="tSkill" aria-label="关卡能力" hidden></button><button id="tDash" aria-label="飞扑"></button><button id="tJump" aria-label="跳"></button></div>
 </section>
 
 <section id="pause" class="over" hidden><h2>歇一会儿</h2><p id="pName"></p>

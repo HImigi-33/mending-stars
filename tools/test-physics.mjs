@@ -64,4 +64,13 @@ const range = (dj, dash) => { // 能跳多远
   r = jumpAt(box(3.6, { bounce: 20 })); assert.ok(!r.grabbed); r = jumpAt(box(3.6, { phase: 1 })); assert.ok(!r.grabbed); console.log('  ✓ 弹跳鼓和翻面后不存在的布不能抓');
   r = jumpAt(box(3.6), { tick: (c, i) => { c.begin(); c.set(Math.sin(i / 40) * 1.5, 3.6 + Math.sin(i / 60) * 0.3, 4); } }); assert.ok(r.up === 1 && r.p.ground && Math.abs(r.p.y - r.p.ground.y) < 0.05); console.log('  ✓ 移动平台也能抓住并翻上去');
 }
+{ // 风：伞的滑翔距离、横风、逆风、托举，还有扑开灰团和线轮
+  const fly = (gust, o = {}) => { const [w, p] = mk(); if (gust) w.gusts.push({ x: 0, z: 0, y: 1.8, dx: 0, dz: 1, hw: 4, hh: 6, len: 60, v: 9, k: 1, ...gust }); p.skill = 'glide'; p.spawn(0, 0, 0.5, 0); settle(p); p.step(STEP, inp({ z: 1, jump: true, hold: true })); let j = true, t = 0, top = 0; while (!p.ground && t < 9) { const d = j && p.vy < 0.2; if (d) j = false; p.step(STEP, inp({ z: 1, hold: o.umbrella ?? true, jump: d })); t += STEP; top = Math.max(top, p.y); } return { d: p.z - 0.5, p, top }; };
+  const free = fly(null).d, tail = fly({}).d, headU = fly({ v: -9 }).d, up = fly({ slope: 0.2, lift: true });
+  console.log(`  ✓ 滑翔距离：无风 ${free.toFixed(1)} / 顺风 ${tail.toFixed(1)} / 逆风撑伞 ${headU.toFixed(1)}`); assert.ok(free > 18 && free < 27 && tail > 45 && headU < 9);
+  { const [w, p] = mk(); w.gusts.push({ x: 0, z: 30, y: 1.8, dx: 0, dz: -1, hw: 4, hh: 6, len: 60, v: 8, k: 1 }); p.skill = null; p.spawn(0, 0, -10, 0); for (let i = 0; i < 120; i++) p.step(STEP, inp({ z: 1 })); const v = p.speed; near(v, 5.2, 0.2, '顶风走路会变慢'); for (let i = 0; i < 60; i++) p.step(STEP, inp()); const z = p.z; for (let i = 0; i < 120; i++) p.step(STEP, inp()); near(p.z, z, 0.01, '风里站着不动不会被吹走'); }
+  assert.ok(up.top > 10); console.log('  ✓ 向上斜的风道能把伞托起来', up.top.toFixed(1));
+  const c = new Collider({ y: 1.6, h: 1.6, z: 4, hx: 1, hz: 1, r: 1 }); let n = 0; c.hit = () => { n++; c.on = false; return 'pass'; }; { const [, p] = mk(c); settle(p); for (let i = 0; i < 90; i++) p.step(STEP, inp({ z: 1 })); assert.ok(p.z < 3 && n === 0); p.step(STEP, inp({ z: 1, dash: true })); for (let i = 0; i < 60; i++) p.step(STEP, inp({ z: 1 })); assert.ok(n === 1 && p.z > 4); console.log('  ✓ 灰团走路推不动，飞扑才会散开'); }
+  const k = new Collider({ y: 1.6, h: 1.6, z: 4, hx: 1, hz: 1, r: 1 }); let m = 0; k.hit = () => { m++; return 'bounce'; }; { const [, p] = mk(k); settle(p); for (let i = 0; i < 60; i++) p.step(STEP, inp({ z: 1 })); p.step(STEP, inp({ z: 1, dash: true })); for (let i = 0; i < 80; i++) p.step(STEP, inp()); assert.ok(m === 1 && p.z < 3 && p.ground); console.log('  ✓ 扑线轮只触发一次，并被弹回来'); }
+}
 console.log('全部通过');

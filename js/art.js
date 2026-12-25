@@ -75,12 +75,12 @@ function detTex(k) { return dets[k] ??= (() => { const t = DET[k](), a = t.norma
 export function fabric(det, scale = 6, spec = 0.1) { const f = s => { if (det) { s.uniforms.tDet = { value: detTex(det) }; s.fragmentShader = 'uniform sampler2D tDet;\n' + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>\n vec3 dt=texture2D(tDet,vMapUv*${scale.toFixed(3)}).xyz; diffuseColor.rgb*=.76+.4*dt.z;`).replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n normal=normalize(normal+(tbn[0]*(dt.x-.5)+tbn[1]*(dt.y-.5))*1.5);'); } s.fragmentShader = s.fragmentShader.replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>\n material.specularColor*=${spec.toFixed(2)}; material.specularF90=${spec.toFixed(2)}; material.specularColorBlended=material.specularColor;`); }; f.key = 'fab' + det + scale.toFixed(2) + spec; return f; }
 
 // ---------- 材质 ----------
-export const RIM = { value: new THREE.Color('#fff2d8') }, TIME = { value: 0 }, BEAR = { value: new THREE.Vector3(0, -99, 0) };
+export const RIM = { value: new THREE.Color('#fff2d8') }, TIME = { value: 0 }, BEAR = { value: new THREE.Vector3(0, -99, 0) }, WIND = { value: 1 };
 const NOISE = 'float hs3(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);} float ns3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(hs3(i),hs3(i+vec3(1,0,0)),f.x),mix(hs3(i+vec3(0,1,0)),hs3(i+vec3(1,1,0)),f.x),f.y),mix(mix(hs3(i+vec3(0,0,1)),hs3(i+vec3(1,0,1)),f.x),mix(hs3(i+vec3(0,1,1)),hs3(i+vec3(1,1,1)),f.x),f.y),f.z);}';
 /** 给所有材质加：大尺度色差（避免塑料感）+ 边缘绒毛受光 */
 export function rimPatch(m, amount = 0.5, extra) {
   m.onBeforeCompile = s => {
-    s.uniforms.uRim = RIM; s.uniforms.uTime = TIME; s.uniforms.uBear3 = BEAR;
+    s.uniforms.uRim = RIM; s.uniforms.uTime = TIME; s.uniforms.uBear3 = BEAR; s.uniforms.uWind = WIND;
     s.vertexShader = 'varying vec3 vQ;\n' + s.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
       { vec4 q=vec4(transformed,1.);
       #ifdef USE_INSTANCING

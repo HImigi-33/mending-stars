@@ -71,7 +71,17 @@ export class Collider {
 }
 
 export class World {
-  constructor() { this.colliders = []; this.winds = []; this.hooks = []; this.phase = 0; }
+  constructor() { this.colliders = []; this.winds = []; this.gusts = []; this.hooks = []; this.phase = 0; }
+  /** 横着吹的风：把 (x,y,z) 处所有气流加起来。k 是强度，y 是风道中线，lift 表示能把伞托在中线上 */
+  blow(x, y, z, o) {
+    o.x = o.z = o.k = 0; o.lift = false; let lk = 0;
+    for (const g of this.gusts) {
+      if (!(g.k > 0.01)) continue; const dx = x - g.x, dz = z - g.z, a = dx * g.dx + dz * g.dz; if (a < 0 || a > g.len || Math.abs(dx * g.dz - dz * g.dx) > g.hw) continue;
+      const c = g.y + a * (g.slope || 0); if (y < c - g.hh * (g.lift ? 1.5 : 1) || y > c + g.hh) continue; if (g.shade && g.shade.some(s => s.a > 0 && a > s.a && a < s.a + s.len && Math.abs(dx * g.dz - dz * g.dx - s.c) < s.hw && y < s.y)) continue; const f = g.k * Math.min(1, (g.len - a) / 2 + 0.2);
+      o.x += g.dx * g.v * f; o.z += g.dz * g.v * f; if (f > o.k) o.k = f; if (g.lift && f > lk) { lk = f; o.y = c; o.lift = true; }
+    }
+    return o;
+  }
   solid(c) { return c.on && (c.phase < 0 || c.phase === this.phase); }
   /** 脚下最近的地面高度（用来画落点影子） */
   floor(x, z, y, pad = 0) {
@@ -106,7 +116,7 @@ export class World {
 export class Player {
   constructor(world) {
     this.world = world; this.events = []; this.skill = null;
-    this.d = { x: 0, y: 0, z: 0, yaw: 0 };
+    this.d = { x: 0, y: 0, z: 0, yaw: 0 }; this.b = { x: 0, z: 0, k: 0, y: 0, lift: false };
     this.spawn(0, 0, 0, Math.PI);
   }
   spawn(x, y, z, yaw) {
@@ -116,14 +126,14 @@ export class Player {
     this.jumps = 1; this.dashes = 1; this.dashCd = 0;
     this.dive = false; this.slide = 0; this.rising = false; this.cut = false;
     this.glide = false; this.hook = null; this.rope = 0; this.lock = 0; this.apex = y;
-    this.inWind = false; this.cx = this.cz = 0; this.dashT = 0; this.dashEnd = 0; this.ledge = null; this.grabCd = 0;
+    this.inWind = false; this.cx = this.cz = this.gx = this.gz = 0; this.b.k = 0; this.dashT = 0; this.dashEnd = 0; this.ledge = null; this.grabCd = 0;
   }
   emit(type, data) { this.events.push({ type, ...data }); }
   get speed() { return Math.hypot(this.vx, this.vz); }
 
   leave() { // 离地：把平台速度并入自身（惯性）
     if (!this.ground) return;
-    this.vx += this.pvx; this.vz += this.pvz; this.vy += Math.max(0, this.pvy); this.cx = this.pvx; this.cz = this.pvz;
+    this.vx += this.pvx; this.vz += this.pvz; this.vy += Math.max(0, this.pvy); this.cx = this.pvx; this.cz = this.pvz; this.gx = this.gz = 0;
     this.ground = null;
   }
   refresh() { this.jumps = 1; this.dashes = 1; }
@@ -148,6 +158,13 @@ export class Player {
       }
     }
 
+    // —— 横风：撑着伞会被整个带走，收起伞只是轻轻推一下；离开风道后慢慢散掉 ——
+    const B = w.blow(this.x, this.y + 0.7, this.z, this.b);
+    if (!this.ground && !this.hook) {
+      const f = this.glide ? 1 : 0.3, k = Math.min(1, dt * (B.k > 0.01 ? this.glide ? 4.5 : 3 : 1.6)), ax = (B.x * f - this.gx) * k, az = (B.z * f - this.gz) * k;
+      this.gx += ax; this.gz += az; this.vx += ax; this.vz += az; this.cx += ax; this.cz += az;
+    }
+
     // —— 水平控制 ——
     if (this.hook) { this.vx += ix * 15 * dt; this.vz += iz * 15 * dt; }
     else if (this.ground) {
@@ -157,7 +174,7 @@ export class Player {
         this.vx = this.vx * k + ix * 12 * dt; this.vz = this.vz * k + iz * 12 * dt;
         if (s < 5) this.slide = 0;
       } else {
-        const tx = ix * T.run, tz = iz * T.run, dx = tx - this.vx, dz = tz - this.vz, dl = Math.hypot(dx, dz);
+        const tx = ix * T.run + B.x * 0.3 * mag, tz = iz * T.run + B.z * 0.3 * mag, dx = tx - this.vx, dz = tz - this.vz, dl = Math.hypot(dx, dz);
         const a = mag < 0.05 ? T.groundStop : (this.vx * ix + this.vz * iz < 0 ? T.groundTurn : T.groundAcc);
         const k = dl > 0 ? Math.min(1, a * dt / dl) : 0;
         this.vx += dx * k; this.vz += dz * k;
@@ -213,7 +230,7 @@ export class Player {
     if (this.skill === 'hook' && inp.skill) {
       if (this.hook && !inp.target) this.release(false);
       else if (inp.target) {
-        const h = inp.target; this.leave(); this.cx = this.cz = 0; this.hook = h; this.dive = false; this.slide = 0; this.glide = false;
+        const h = inp.target; this.leave(); this.cx = this.cz = this.gx = this.gz = 0; this.hook = h; this.dive = false; this.slide = 0; this.glide = false;
         const L = Math.hypot(h.x - this.x, h.y - this.y - 1.1, h.z - this.z);
         this.rope = L; this.ropeGoal = clamp(L * 0.82, 4, 7.5); this.hookT = 0;
         const hx = h.x - this.x, hz = h.z - this.z, hl = Math.hypot(hx, hz) || 1;
@@ -232,11 +249,12 @@ export class Player {
       }
       this.vy -= grav * dt;
       if (this.skill === 'glide' && inp.hold && !this.hook && (this.vy < 0.5 || this.windT > 0)) {
-        this.glide = true; this.dive = false;
+        this.glide = true; this.dive = false; this.cut = false; this.rising = false;
         let lift = 0;
-        for (const q of w.winds) if (this.y > q.y0 && this.y < q.y1 && Math.hypot(this.x - q.x, this.z - q.z) < q.r) lift = Math.max(lift, q.v * Math.min(1, (q.y1 - this.y) / 3 + 0.12));
+        for (const q of w.winds) if ((q.k ?? 1) > 0.05 && this.y > q.y0 && this.y < q.y1 && Math.hypot(this.x - q.x, this.z - q.z) < q.r) lift = Math.max(lift, q.v * (q.k ?? 1) * Math.min(1, (q.y1 - this.y) / 3 + 0.12));
         if (lift > 0) { this.inWind = true; this.windT = 0.25; this.vy += (T.gravity + 26) * dt; if (this.vy > lift) this.vy = Math.max(lift, this.vy - 60 * dt); this.jumps = 1; this.dashes = 1; }
-        else { this.windT -= dt; if (this.vy < -T.glideFall) this.vy = Math.min(-T.glideFall, this.vy + 75 * dt); }
+        else if (B.lift && B.k > 0.15) { this.inWind = true; this.windT = 0.25; const t = clamp((B.y - 0.7 - this.y) * 1.5, -2.6, 6.5); this.vy += T.gravity * dt; this.vy += (t - this.vy) * Math.min(1, dt * 5 * B.k); this.jumps = 1; this.dashes = 1; }
+        else { const F = T.glideFall * (1 - 0.72 * Math.min(1, B.k)); this.windT -= dt; if (this.vy < -F) this.vy = Math.min(-F, this.vy + 75 * dt); }
       } else this.windT = 0;
       if (this.vy < -T.fallMax) this.vy = -T.fallMax;
     }
@@ -261,7 +279,7 @@ export class Player {
   grab(ux, uz) {
     const T = TUNE, w = this.world; let best = null, bs = 1e9;
     for (const c of w.colliders) {
-      if (!w.solid(c) || c.bounce || c.noGrab || Math.min(c.hx, c.hz) < 0.45) continue;
+      if (!w.solid(c) || c.bounce || c.noGrab || c.hit || Math.min(c.hx, c.hz) < 0.45) continue;
       const dx = this.x - c.x, dz = this.z - c.z, br = c.br + T.radius + T.reach; if (dx * dx + dz * dz > br * br) continue;
       const lx = c.lx(this.x, this.z), lz = c.lz(this.x, this.z), d = c.sdf(lx, lz); if (d < -0.1 || d > T.radius + T.reach) continue;
       const [nx, nz] = c.side(lx, lz), wx = c.c * nx + c.s * nz, wz = -c.s * nx + c.c * nz; if (-(ux * wx + uz * wz) < 0.5) continue;
@@ -270,7 +288,7 @@ export class Player {
       if (c.sdf(tx, tz) > -0.12 || !this.clear(c.x + c.c * tx + c.s * tz, top, c.z - c.s * tx + c.c * tz, c)) continue;
       if (d < bs) { bs = d; best = { c, ex, ez, nx, nz, t: 0, u: 0, up: rise < T.hangY - 0.12, y0: this.y - c.y, d0: Math.max(d, 0), T: rise < T.hangY - 0.12 ? 0.16 + rise * 0.22 : T.climbT, away: 0 }; }
     }
-    if (!best) return; this.ledge = best; this.vx = this.vy = this.vz = 0; this.cx = this.cz = 0; this.dive = false; this.slide = 0; this.glide = false; this.rising = false; this.dashT = 0; this.refresh(); this.emit(best.up ? 'climb' : 'grab');
+    if (!best) return; this.ledge = best; this.vx = this.vy = this.vz = 0; this.cx = this.cz = this.gx = this.gz = 0; this.dive = false; this.slide = 0; this.glide = false; this.rising = false; this.dashT = 0; this.refresh(); this.emit(best.up ? 'climb' : 'grab');
   }
   drop(cd = 0.35) { this.ledge = null; this.grabCd = cd; this.coyote = 0; }
   /** 挂着 → 继续往前推（或按跳）就翻上去；往回拉就松手；挂着往外跳可以蹬墙跳开 */
@@ -322,6 +340,7 @@ export class Player {
       if (d >= R) continue;
       const top = c.top(lx, lz), bot = c.y - c.h;
       if (this.y >= top - T.step - Math.max(0, (c.y - c.py) - this.vy * dt) || this.y + H <= bot) continue;
+      if (c.hit && this.dive && this.strike(c, lx, lz)) continue;
       const into = this.y + H - bot;
       if (this.vy > 0 && d < -0.22 && into < 0.4 + this.vy * dt) { this.y = bot - H; this.vy = 0; this.rising = false; this.emit('bonk'); continue; }
       // 侧面：沿最近的边推出去，只去掉朝墙的速度
@@ -337,9 +356,13 @@ export class Player {
       const ddx = this.x - c.x, ddz = this.z - c.z, br = c.br + R;
       if (ddx * ddx + ddz * ddz > br * br) continue;
       const lx = c.lx(this.x, this.z), lz = c.lz(this.x, this.z);
-      if (c.sdf(lx, lz) > foot) continue;
+      if (c.sdf(lx, lz) > foot || !c.on) continue;
       const t = c.top(lx, lz), up = T.step + Math.max(0, (c.y - c.py) - this.vy * dt), down = was ? 0.28 : 0;
       if (this.y <= t + down && this.y >= t - up && t > by) { best = c; by = t; }
+    }
+    if (best && best.hit && this.dive && !was) { if (this.strike(best, best.lx(this.x, this.z), best.lz(this.x, this.z))) return; }
+    if (best && best.soft && !was) { // 灰团站不住人，会把人颠到旁边去
+      const dx = this.x - best.x, dz = this.z - best.z, d = Math.hypot(dx, dz), a = d > 0.05 ? Math.atan2(dx, dz) : this.yaw; this.y = by; this.vx = Math.sin(a) * 4.6; this.vz = Math.cos(a) * 4.6; this.vy = 8; this.cx = this.cz = this.gx = this.gz = 0; this.lock = 0.18; this.refresh(); this.glide = false; this.rising = false; this.ground = null; this.emit('knock', { c: best }); return;
     }
     if (best) {
       if (best.bounce) {
@@ -353,13 +376,19 @@ export class Player {
         const d = best.delta(this.x, this.z, this.d);
         this.pvx = d.x / dt; this.pvy = d.y / dt; this.pvz = d.z / dt;
         this.vx -= this.pvx; this.vz -= this.pvz;
-        if (this.dive) { this.slide = 0.13; this.dive = false; } this.cx = this.cz = 0;
+        if (this.dive) { this.slide = 0.13; this.dive = false; } this.cx = this.cz = this.gx = this.gz = 0;
         if (this.hook) { this.hook = null; this.emit('unhook'); }
         this.emit('land', { impact, c: best });
       }
       if (best !== was) best.onLand?.(this);
       this.ground = best; this.vy = 0; this.refresh();
     } else if (was) { this.leave(); if (this.slide > 0) { this.slide = 0; } }
+  }
+
+  /** 飞扑撞上能撞的东西。灰团会散开让路（返回 true），线轮会把人弹回来 */
+  strike(c, lx, lz) {
+    const r = c.hit(this); if (r === 'pass') { this.emit('smash', { c }); return true; } if (r !== 'bounce') return false;
+    const [nx, nz] = c.side(lx, lz), wx = c.c * nx + c.s * nz, wz = -c.s * nx + c.c * nz; this.dive = false; this.dashT = 0; this.dashEnd = 0; this.vx = wx * 4.2; this.vz = wz * 4.2; this.vy = 6; this.lock = 0.16; this.refresh(); this.dashCd = 0.3; this.x += wx * 0.12; this.z += wz * 0.12; this.emit('knock', { c }); return true;
   }
 
   /** 布的正反面翻转后，如果身体卡进刚变实的平台，就轻轻托到上面 */

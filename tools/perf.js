@@ -1,7 +1,7 @@
 // 性能剖析：在浏览器控制台里 (await import('/tools/perf.js')).run()
 const W = ms => new Promise(r => setTimeout(r, ms)), raf = () => new Promise(requestAnimationFrame), r2 = x => +x.toFixed(2);
 const stat = a => { a = [...a].sort((x, y) => x - y); return { 平均: r2(a.reduce((x, y) => x + y, 0) / a.length), 中位: r2(a[a.length >> 1]), p99: r2(a[Math.floor(a.length * .99)]), 最大: r2(a.at(-1)) }; };
-export const SPOTS = { 第一关起点: [0, 0, .1, 3.5], 第一关布崖: [0, 0, 7.1, -98], 第二关齿轮: [1, 0, 3.1, -68], 第三关起点: [2, 0, .1, 3.5] };
+export const SPOTS = { 第一关起点: [0, 0, .1, 3.5], 第一关风车坡: [0, 2, -5.9, -160], 第二关齿轮: [1, 0, 3.1, -68], 第三关起点: [2, 0, .1, 3.5] };
 /** 每个渲染步骤的 GPU 毫秒（硬件计时器） */
 export async function gpu(frames = 30) {
   const g = window.__g, P = g.post, R = g.r, gl = R.getContext(), X = gl.getExtension('EXT_disjoint_timer_query_webgl2'); if (!X) return '没有 GPU 计时器';

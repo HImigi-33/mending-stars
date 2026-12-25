@@ -37,6 +37,8 @@ export class Sound {
   pad(ds, t, len) { const c = this.ctx, f = c.createBiquadFilter(), g = c.createGain(); f.type = 'lowpass'; f.frequency.value = 900 - this.night * 300; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.045 + this.layer * 0.02, t + len * 0.3); g.gain.linearRampToValueAtTime(0, t + len * 1.15); f.connect(g); g.connect(this.music); for (const d of ds) for (const k of [-5, 5]) { const o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.value = this.deg(d, 0); o.detune.value = k; o.connect(f); o.start(t); o.stop(t + len * 1.2); } }
   hit(t, freq, len, v, out = this.sfx, type = 'bandpass', to) { const c = this.ctx, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = this.noise; s.loop = true; f.type = type; f.Q.value = 1.2; f.frequency.setValueAtTime(freq, t); if (to) f.frequency.exponentialRampToValueAtTime(to, t + len); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + len); s.connect(f); f.connect(g); g.connect(out); s.start(t, Math.random() * 0.5); s.stop(t + len + 0.02); }
   sweep(a, b, len, v, type = 'sine') { const c = this.ctx, t = c.currentTime, o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.setValueAtTime(a, t); o.frequency.exponentialRampToValueAtTime(b, t + len); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + len * 1.25); o.connect(g); g.connect(this.sfx); o.start(t); o.stop(t + len * 1.3); }
+  /** 耳边的风声，v 0~1 */
+  air(v) { const c = this.ctx; if (!c) return; if (!this.airG) { const s = c.createBufferSource(), f = this.airF = c.createBiquadFilter(), g = this.airG = c.createGain(); s.buffer = this.noise; s.loop = true; f.type = 'bandpass'; f.Q.value = 0.7; f.frequency.value = 400; g.gain.value = 0; s.connect(f); f.connect(g); g.connect(this.sfx); s.start(); } this.airG.gain.setTargetAtTime(v * 0.16, c.currentTime, 0.25); this.airF.frequency.setTargetAtTime(320 + v * 520, c.currentTime, 0.3); }
   play(n, a = 1) {
     const c = this.ctx; if (!c || c.state !== 'running') return; const t = c.currentTime, S = this.sfx, box = (f, d, v = 0.25) => this.box(f, t + d, v, S);
     switch (n) {
@@ -63,6 +65,17 @@ export class Sound {
       case 'vista': [0, 7, 12, 16, 19, 24, 28].forEach((d, i) => box(261.6 * 2 ** (d / 12), i * 0.12, 0.24)); this.hit(t, 1200, 1.5, 0.14, S, 'bandpass', 6000); break;
       case 'win': [0, 4, 7, 12, 7, 12, 16, 19, 24].forEach((d, i) => box(392 * 2 ** (d / 12), i * 0.13, 0.28)); break;
       case 'ui': box(880, 0, 0.12); break;
+      case 'poof': this.hit(t, 700, 0.35, 0.5, S, 'bandpass', 220); this.sweep(300, 90, 0.2, 0.2, 'triangle'); [7, 12].forEach((d, i) => box(587 * 2 ** (d / 12), 0.06 + i * 0.07, 0.14)); break;
+      case 'whoosh': this.hit(t, 300, 0.9, 0.4, S, 'bandpass', 2400); break;
+      case 'crank': for (let i = 0; i < 5; i++) this.hit(t + i * 0.055, 1500 - i * 120, 0.03, 0.3); this.sweep(260, 200, 0.12, 0.2, 'triangle'); break;
+      case 'knock': this.hit(t, 320, 0.09, 0.5, S, 'lowpass'); break;
+      case 'creak': this.sweep(170, 230, 0.35, 0.09, 'triangle'); break;
+      case 'wind': for (let i = 0; i < 7; i++) this.hit(t + i * 0.05, 900 + i * 160, 0.03, 0.22); break;
+      case 'tick': this.hit(t, 2600, 0.03, 0.16); break;
+      case 'zip': this.hit(t, 700, 0.6, 0.3, S, 'bandpass', 3600); for (let i = 0; i < 12; i++) this.hit(t + i * 0.045, 1800 + i * 130, 0.02, 0.14); break;
+      case 'mill': this.sweep(70, 120, 1.4, 0.3, 'triangle'); this.hit(t + 0.5, 240, 1.8, 0.5, S, 'bandpass', 1900); [0, 7, 12, 16, 19, 24].forEach((d, i) => box(293.7 * 2 ** (d / 12), 0.8 + i * 0.13, 0.22)); break;
+      case 'coo1': case 'coo2': { const f = n === 'coo1' ? 330 : 262; [1, 2.01].forEach((q, i) => { const o = c.createOscillator(), g = c.createGain(); o.type = i ? 'sine' : 'triangle'; o.frequency.setValueAtTime(f * q * 1.03, t); o.frequency.exponentialRampToValueAtTime(f * q, t + 0.12); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(i ? 0.04 : 0.15, t + 0.05); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.62); o.connect(g); g.connect(S); o.start(t); o.stop(t + 0.65); }); break; }
+      case 'coo': [[659, 0], [523, 0.19]].forEach(([f, d]) => { const o = c.createOscillator(), g = c.createGain(); o.frequency.setValueAtTime(f * 1.03, t + d); o.frequency.exponentialRampToValueAtTime(f, t + d + 0.12); g.gain.setValueAtTime(0, t + d); g.gain.linearRampToValueAtTime(0.16, t + d + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.2); o.connect(g); g.connect(S); o.start(t + d); o.stop(t + d + 0.22); }); break;
       case 'page': this.hit(t, 1800, 0.15, 0.14, S, 'bandpass', 900); box(659, 0.02, 0.09); break;
     }
   }
