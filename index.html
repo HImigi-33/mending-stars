@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>补星记</title>
+<meta name="claude:search" content="补星记：一款 3D 卡通平台跳跃闯关游戏。玩家扮演布偶小熊 himigi，在布料和针线做成的梦境里跑、二段跳、飞扑，每关开头获得一种专属能力（蒲公英滑翔、毛线钩索、昼夜翻面），共三关。画面像手工微缩模型：毛绒小熊、百衲布岛、毛线、纽扣和积木。支持键鼠、手柄和触屏。A plush teddy bear 3D platformer with a handcrafted miniature look.">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="c" aria-label="游戏画面"></canvas>
+<div id="wave"></div>
+<div id="load">正在铺开布料…</div>
+
+<section id="title" hidden>
+  <div class="logo"><h1>补星记</h1><p>布偶熊 himigi 的梦中冒险</p></div>
+  <nav><button id="start" class="felt coral">开始冒险</button><button id="cont" class="felt sky">选择关卡</button><button id="howto" class="felt plum">怎么操作</button></nav>
+</section>
+
+<section id="levels" class="over" hidden><h2>去哪一片梦？</h2><div id="cards"></div><button id="lvBack" class="felt plum">返回</button></section>
+
+<section id="help" class="over" hidden><h2>怎么操作</h2>
+  <dl><dt>移动</dt><dd><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dd><dt>转镜头</dt><dd>移动鼠标（先点一下画面）</dd><dt>跳跃</dt><dd><kbd>空格</kbd>按住跳得更高，空中再按一次是二段跳</dd><dt>飞扑</dt><dd><kbd>Shift</kbd>或鼠标左键，落地前能用一次</dd><dt>关卡能力</dt><dd><kbd>E</kbd>或鼠标右键（蒲公英伞是空中按住空格）</dd><dt>暂停</dt><dd><kbd>Esc</kbd>或<kbd>P</kbd></dd><dt>手柄</dt><dd>A 跳，X 飞扑，Y 能力，右摇杆转镜头</dd></dl>
+  <button id="helpBack" class="felt plum">知道了</button></section>
+
+<section id="story" hidden><p id="storyText"></p><footer><span id="storyDots"></span><span>点一下继续</span><button id="skip">跳过</button></footer></section>
+
+<section id="hud" hidden>
+  <div class="bar t"></div><div class="bar b"></div>
+  <div class="tl"><div class="chip"><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="14" fill="#ff7a6b"/><circle cx="16" cy="16" r="10" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="2"/><g fill="#6a2436"><circle cx="12.6" cy="12.6" r="2"/><circle cx="19.4" cy="12.6" r="2"/><circle cx="12.6" cy="19.4" r="2"/><circle cx="19.4" cy="19.4" r="2"/></g></svg><b id="nBtn">0</b><small id="nTot"></small></div><div id="stars" class="st"></div></div>
+  <button id="pauseB" aria-label="暂停"><i></i><i></i></button>
+  <div id="skill" hidden><span></span><div><b id="skN"></b><small id="skK"></small></div></div>
+  <div id="cap"><b id="capT"></b><p id="capS"></p></div>
+  <div id="card"><span></span><div><small>获得本关能力</small><b id="cdN"></b><p id="cdT"></p></div></div>
+  <div id="hint"></div>
+  <div id="touchUI"><div id="stick"><i></i></div><button id="tSkill" hidden></button><button id="tDash">扑</button><button id="tJump">跳</button></div>
+</section>
+
+<section id="pause" class="over" hidden><h2>歇一会儿</h2><p id="pName"></p>
+  <div class="set"><label for="vM">音乐</label><input id="vM" type="range" min="0" max="1" step=".05"><label for="vS">音效</label><input id="vS" type="range" min="0" max="1" step=".05"><label for="vC">镜头速度</label><input id="vC" type="range" min=".3" max="2.5" step=".1"><label for="vQ">画质</label><select id="vQ"><option value="auto">自动</option><option value="high">高</option><option value="mid">中</option><option value="low">低</option></select><label for="vF">帧率</label><select id="vF"><option value="auto">自动（平稳优先）</option><option value="60">60 帧（省电）</option><option value="max">不限</option></select><label for="vM2">显示帧率</label><input id="vM2" type="checkbox"></div>
+  <nav><button id="resume" class="felt coral">继续</button><button id="retry" class="felt sky">重新开始这关</button><button id="home" class="felt plum">回到标题</button></nav></section>
+
+<section id="clear" class="over" hidden><h2 id="clT"></h2><div id="clS" class="st big"></div>
+  <dl><dt>纽扣</dt><dd id="clB"></dd><dt>用时</dt><dd id="clM"></dd><dt>掉下去</dt><dd id="clF"></dd></dl>
+  <nav><button id="next" class="felt coral"></button><button id="again" class="felt sky">再玩一次</button></nav></section>
+<div id="meter" hidden></div>
+<div id="fade"></div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

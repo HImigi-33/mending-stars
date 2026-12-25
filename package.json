@@ -1,0 +1,16 @@
+{
+  "name": "mending-stars",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "补星记：布偶熊 himigi 的 3D 平台跳跃 demo",
+  "scripts": {
+    "dev": "node tools/serve.mjs",
+    "build": "node tools/build.mjs",
+    "test": "node tools/test-physics.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "three": "^0.188.0"
+  }
+}
