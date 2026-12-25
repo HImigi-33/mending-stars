@@ -67,3 +67,5 @@ select{font:inherit;min-height:44px;border-radius:12px;border:0;padding:0 14px;b
 
 #meter{position:fixed;left:50%;top:max(6px,env(safe-area-inset-top));transform:translateX(-50%);z-index:5;pointer-events:none;color:#fff;font-size:18px;-webkit-text-stroke:4px var(--ink);paint-order:stroke fill}
 .set input[type=checkbox]{width:26px;height:26px;accent-color:var(--coral);justify-self:start}
+
+#stars i.pop{animation:starpop .9s cubic-bezier(.2,1.6,.4,1)}@keyframes starpop{0%{transform:scale(3) rotate(-40deg)}100%{transform:none}}

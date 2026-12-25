@@ -29,18 +29,18 @@ let FIB; function fibre(u, v, k = 1) { // 羊毛毡纤维（画出来的卷曲�
 /** 平纹织布：返回高度 0..1 */
 function weave(u, v, f) { const x = u * f, y = v * f, over = (Math.floor(x) + Math.floor(y)) & 1, a = fr(x), b = fr(y); const wx = Math.sin(a * Math.PI), wy = Math.sin(b * Math.PI); return over ? wx * (0.55 + 0.45 * wy) : wy * (0.55 + 0.45 * wx) * 0.86; }
 const G = (o, k) => { o.r *= k; o.g *= k; o.b *= k; };
-const cloth = (n, f, print) => bake(n, 5, (u, v, o) => { const w = weave(u, v, f), z = fbm(u, v, 5, 4, 3); o.h = w * 0.16 + z * 0.5; o.q = 0.93; print?.(u, v, o); G(o, 0.74 + w * 0.24 + (z - 0.5) * 0.16); });
+const cloth = (n, f, print) => bake(n, 5, (u, v, o) => { const z = fbm(u, v, 4, 5, 3); o.h = z * 0.62; o.q = 0.96; const j = 0.006; print?.(u + (noise(u, v, 64, 64, 11) - 0.5) * j, v + (noise(u, v, 64, 64, 12) - 0.5) * j, o); G(o, 0.93 + (z - 0.5) * 0.1); });
 const TEX = {}; const def = (name, size, make, props = {}) => { TEX[name] = { size, make, props }; };
-def('felt', 1.6, () => bake(512, 5, (u, v, o) => { const f = fibre(u, v), z = fbm(u, v, 6, 4, 1); o.h = f * 0.42 + z * 0.5; o.q = 0.97; G(o, 0.66 + f * 0.36 + (z - 0.5) * 0.24); }), { fuzz: 0.9 });
-def('plain', 1.2, () => bake(256, 3, (u, v, o) => { const z = fbm(u, v, 8, 4, 2); o.h = z * 0.35; o.q = 0.5 + z * 0.2; G(o, 0.92 + z * 0.1); }), { fuzz: 0.15 });
-def('button', 1.5, () => bake(512, 2, (u, v, o) => { const z = fbm(u, v, 3, 5, 4), s = Math.sin((u * 3 + z * 3.2) * 6.283) * 0.5 + 0.5; o.h = fbm(u, v, 40, 2, 5) * 0.12; o.q = 0.2 + fbm(u, v, 12, 3, 6) * 0.2; G(o, 0.82 + s * 0.2); }), { fuzz: 0.1, env: 1.15 });
+def('felt', 1.6, () => bake(512, 5, (u, v, o) => { const f = fibre(u, v), z = fbm(u, v, 6, 4, 1); o.h = f * 0.16 + z * 0.42; o.q = 1; G(o, 0.86 + f * 0.14 + (z - 0.5) * 0.12); }), { fuzz: 0.7, det: 'felt', spec: 0.1 });
+def('plain', 1.2, () => bake(256, 3, (u, v, o) => { const z = fbm(u, v, 8, 4, 2); o.h = z * 0.35; o.q = 0.62 + z * 0.2; G(o, 0.92 + z * 0.1); }), { fuzz: 0.15, spec: 0.5 });
+def('button', 1.5, () => bake(512, 2, (u, v, o) => { const z = fbm(u, v, 3, 5, 4), s = Math.sin((u * 3 + z * 3.2) * 6.283) * 0.5 + 0.5; o.h = fbm(u, v, 40, 2, 5) * 0.12; o.q = 0.34 + fbm(u, v, 12, 3, 6) * 0.22; G(o, 0.74 + s * 0.26); }), { fuzz: 0.1, env: 0.8, spec: 0.9 });
 def('knit', 1.1, () => bake(512, 9, (u, v, o) => { const cx = u * 8, cy = v * 10, a = fr(cx) - 0.5, s = a < 0 ? -1 : 1, y = fr(cy + Math.abs(a) * 1.5), d = Math.abs(Math.abs(a) - 0.25) / 0.25, body = Math.sqrt(sat(1 - d * d)), t = Math.sin((y * 3 + a * s * 6) * 6.283) * 0.5 + 0.5; const e = Math.sin(y * Math.PI); o.h = body * (0.6 + e * 0.5) + t * 0.09 + fibre(u, v, 2) * 0.1; o.q = 0.95; G(o, 0.42 + body * 0.46 + e * 0.12 + t * 0.06); }), { fuzz: 1 });
-def('dots', 1.8, () => cloth(512, 72, (u, v, o) => { const y = v * 6, x = u * 6 + (Math.floor(y) & 1) * 0.5, d = Math.hypot(fr(x) - 0.5, fr(y) - 0.5); if (d < 0.24) { o.r = 255; o.g = 250; o.b = 236; } else { o.r = 214; o.g = 206; o.b = 212; } }), { fuzz: 0.5 });
-def('stripe', 1.8, () => cloth(512, 72, (u, v, o) => { const s = fr(u * 5); if (s < 0.42) G(o, 0.72); else if (s > 0.68 && s < 0.74) G(o, 0.6); }), { fuzz: 0.5 });
-def('plaid', 1.8, () => cloth(512, 72, (u, v, o) => { const a = fr(u * 3), b = fr(v * 3); G(o, (a < 0.4 ? 0.76 : 1) * (b < 0.4 ? 0.76 : 1)); if ((a > 0.66 && a < 0.7) || (b > 0.66 && b < 0.7)) { o.r = 250; o.g = 240; o.b = 220; } }), { fuzz: 0.5 });
+def('dots', 1.8, () => cloth(512, 72, (u, v, o) => { const y = v * 8, x = u * 8 + (Math.floor(y) & 1) * 0.5, d = Math.hypot(fr(x) - 0.5, fr(y) - 0.5), k = ss(0.2, 0.165, d); o.r = 212 + 43 * k; o.g = 206 + 48 * k; o.b = 208 + 36 * k; }), { det: 'weave', spec: 0.1, fuzz: 0.5 });
+def('stripe', 1.8, () => cloth(512, 72, (u, v, o) => { const s = fr(u * 7); if (s < 0.42) G(o, 0.8); else if (s > 0.68 && s < 0.74) { o.r = 246; o.g = 236; o.b = 214; } }), { fuzz: 0.45, det: 'weave', spec: 0.1 });
+def('plaid', 1.8, () => cloth(512, 72, (u, v, o) => { const a = fr(u * 4), b = fr(v * 4); G(o, (a < 0.4 ? 0.8 : 1) * (b < 0.4 ? 0.8 : 1)); if ((a > 0.66 && a < 0.7) || (b > 0.66 && b < 0.7)) { o.r = 246; o.g = 236; o.b = 214; } }), { fuzz: 0.45, det: 'weave', spec: 0.1 });
 def('burlap', 1.4, () => bake(512, 8, (u, v, o) => { const w = weave(u + (noise(u, v, 8) - 0.5) * 0.02, v + (noise(u, v, 8, 8, 4) - 0.5) * 0.02, 34), z = fbm(u, v, 5, 4, 8); o.h = w * 0.6 + z * 0.3; o.q = 0.98; G(o, 0.45 + w * 0.42 + z * 0.16); }), { fuzz: 0.6 });
 const woodPx = (planks) => (u, v, o) => { let pl = 0, gap = 1; if (planks) { const x = u * planks; pl = Math.floor(x); const a = fr(x); gap = ss(0, 0.035, a) * ss(0, 0.035, 1 - a); } const off = LAT[pl * 31 + 7], vv = fr(v + off), wob = fbm(u, vv, 3, 3, pl + 2, 1), ring = fr((u * (planks || 1) * 2.2 + wob * 3.4 + off * 5)), g = Math.pow(Math.abs(ring - 0.5) * 2, 1.6), fine = noise(u, vv, 160, 6, 9), pore = ss(0.7, 0.95, noise(u, vv, 210, 9, 12)), scr = ss(0.8, 0.98, noise(u, vv, 5, 90, 22)) * 0.2; o.h = gap * 1.1 + g * 0.1 + fine * 0.12 - pore * 0.16 + fbm(u, v, 8, 3, 5) * 0.22; o.q = 0.52 + g * 0.16 + fine * 0.12 + pore * 0.1; const k = (0.68 + g * 0.17 + fine * 0.12 - pore * 0.13 + scr * 0.4) * (0.42 + gap * 0.58) * (0.9 + off * 0.2); o.r = 255 * Math.min(1, k * 1.05); o.g = 247 * k; o.b = 232 * k * 0.96; };
-def('wood', 2.2, () => bake(512, 6, woodPx(0)), { fuzz: 0.12 }); def('plank', 4, () => bake(1024, 7, woodPx(5)), { fuzz: 0.12 });
+def('wood', 2.2, () => bake(512, 6, woodPx(0)), { fuzz: 0.12, spec: 0.55 }); def('plank', 4, () => bake(1024, 7, woodPx(5)), { fuzz: 0.12, spec: 0.4 });
 def('bark', 1.4, () => bake(512, 12, (u, v, o) => { const r = Math.abs(fbm(u, v, 7, 4, 3, 2) - 0.5) * 2, c = ss(0.02, 0.28, r); o.h = c * 0.9 + fbm(u, v, 24, 3, 6) * 0.35; o.q = 0.95; G(o, 0.36 + c * 0.5 + fbm(u, v, 24, 2, 6) * 0.2); }), { fuzz: 0.25 });
 def('card', 2, () => bake(512, 5, (u, v, o) => { const s = Math.sin(v * 44 * 6.283) * 0.5 + 0.5, z = fbm(u, v, 10, 4, 6); o.h = s * 0.3 + z * 0.3; o.q = 0.95; G(o, 0.78 + s * 0.1 + z * 0.14); }), { fuzz: 0.2 });
 def('paper', 0.9, () => bake(256, 5, (u, v, o) => { const s = noise(0.5, v, 1, 90, 3); o.h = s * 0.8; o.q = 0.95; o.b = 236; G(o, 0.66 + s * 0.34); }), {});
@@ -64,10 +64,15 @@ for (const [k, cols] of Object.entries(QUILTS)) def('quilt_' + k, 8, () => {
   return bake(1024, 9, (u, v, o) => {
     const x = u * m, y = v * m, t = P[Math.floor(y) * m + Math.floor(x)], a = fr(x), b = fr(y), e = Math.min(a, 1 - a, b, 1 - b), w = weave(u, v, 200), z = fbm(u, v, 5, 4, 3), wr = noise(u, v, 60, 60, 4); let c = t.c, k = 1;
     if (t.p === 0) { const q = Math.hypot(fr(a * 5 + (Math.floor(b * 5) & 1) * 0.5) - 0.5, fr(b * 5) - 0.5); if (q < 0.2) k = 1.5; } else if (t.p === 1) k = fr(a * 7) < 0.3 ? 1.32 : 1; else if (t.p === 2) k = (fr(a * 4) < 0.4 ? 0.8 : 1) * (fr(b * 4) < 0.4 ? 0.8 : 1) * 1.12; else if (t.p === 3) { const q = Math.atan2(fr(a * 3) - 0.5, fr(b * 3) - 0.5), l = Math.hypot(fr(a * 3) - 0.5, fr(b * 3) - 0.5); if (l < 0.22 + 0.13 * Math.cos(q * 5)) k = l < 0.08 ? 0.7 : 1.42; } else if (t.p === 4) k = fr((a + b) * 5) < 0.24 ? 0.74 : 1.04;
-    const st = Math.abs(e - 0.045) < 0.011 && fr((Math.abs(a - 0.5) > Math.abs(b - 0.5) ? b : a) * 13) < 0.6; const seam = ss(0, 0.028, e), puff = Math.pow(Math.sin(a * Math.PI) * Math.sin(b * Math.PI), 0.42);
+    const st = Math.abs(e - 0.04) < 0.0062 && fr((Math.abs(a - 0.5) > Math.abs(b - 0.5) ? b : a) * 19) < 0.62; const seam = ss(0, 0.028, e), puff = Math.pow(Math.sin(a * Math.PI) * Math.sin(b * Math.PI), 0.42);
     o.h = puff * 4.2 + seam * 0.5 + w * 0.12 + z * 0.65 + (wr - 0.5) * 0.5 * (1 - ss(0.05, 0.3, e)) + (st ? 0.35 : 0); o.q = 0.93; k *= (0.72 + w * 0.2 + z * 0.22) * (0.38 + seam * 0.62) * (0.72 + puff * 0.34); if (st) { o.r = 240; o.g = 228; o.b = 204; } else { o.r = Math.min(255, c[0] * k * 1.12); o.g = Math.min(255, c[1] * k * 1.12); o.b = Math.min(255, c[2] * k * 1.12); }
   });
-}, { fuzz: 0.5 });
+}, { fuzz: 0.45, det: 'weave', spec: 0.1 });
+// 织纹 / 毡毛细节：离近了才看得见，远了自然融掉
+const DET = { weave: () => bake(256, 3.2, (u, v, o) => { const w = weave(u, v, 16); o.h = w + noise(u, v, 60, 60, 2) * 0.35; G(o, 0.2 + w * 0.62 + noise(u, v, 90, 90, 4) * 0.18); }), felt: () => bake(512, 2.6, (u, v, o) => { const f = fibre(u, v), g = fibre(v + 0.37, u + 0.11); o.h = f * 0.6 + g * 0.4; G(o, 0.2 + (f * 0.6 + g * 0.4) * 0.7); }) }, dets = {};
+function detTex(k) { return dets[k] ??= (() => { const t = DET[k](), a = t.normalMap.image.data, c = t.map.image.data; for (let i = 0; i < a.length; i += 4) a[i + 2] = c[i]; t.normalMap.needsUpdate = true; t.map.dispose(); t.roughnessMap.dispose(); return t.normalMap; })(); }
+/** 布料：去掉边缘那层塑料反光，叠上细织纹 */
+export function fabric(det, scale = 6, spec = 0.1) { const f = s => { if (det) { s.uniforms.tDet = { value: detTex(det) }; s.fragmentShader = 'uniform sampler2D tDet;\n' + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>\n vec3 dt=texture2D(tDet,vMapUv*${scale.toFixed(3)}).xyz; diffuseColor.rgb*=.76+.4*dt.z;`).replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n normal=normalize(normal+(tbn[0]*(dt.x-.5)+tbn[1]*(dt.y-.5))*1.5);'); } s.fragmentShader = s.fragmentShader.replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>\n material.specularColor*=${spec.toFixed(2)}; material.specularF90=${spec.toFixed(2)}; material.specularColorBlended=material.specularColor;`); }; f.key = 'fab' + det + scale.toFixed(2) + spec; return f; }
 
 // ---------- 材质 ----------
 export const RIM = { value: new THREE.Color('#fff2d8') }, TIME = { value: 0 }, BEAR = { value: new THREE.Vector3(0, -99, 0) };
@@ -83,14 +88,14 @@ export function rimPatch(m, amount = 0.5, extra) {
       #endif
       vQ=q.xyz; }`);
     s.fragmentShader = 'uniform vec3 uRim; varying vec3 vQ;\n' + NOISE + '\n' + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
-      { float a=ns3(vQ*.33), b=ns3(vQ*1.7+9.); diffuseColor.rgb*=.8+.3*a+.14*b; diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.09,1.,.88),b*.6); }`)
+      { float a=ns3(vQ*.33), b=ns3(vQ*1.7+9.); diffuseColor.rgb*=.9+.16*a+.05*b; diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.05,1.,.93),a*.6); }`)
       .replace('#include <opaque_fragment>', `{ float f=1.-saturate(dot(normalize(vViewPosition),normal)); outgoingLight+=uRim*diffuseColor.rgb*pow(f,2.6)*${amount.toFixed(2)}*(.35+.65*saturate(normal.y*.5+.6)); }
       #include <opaque_fragment>`);
     extra?.(s);
   };
   m.customProgramCacheKey = () => 'pbr' + amount + (extra ? extra.key : ''); return m;
 }
-export const toon = (o = {}, rim = 0.5, extra) => rimPatch(new THREE.MeshStandardMaterial({ roughness: 0.82, metalness: 0, ...o }), rim, extra);
+export const toon = (o = {}, rim = 0.5, extra = (o.metalness > 0.3 ? null : fabric(null, 1, 0.35))) => rimPatch(new THREE.MeshStandardMaterial({ roughness: 0.82, metalness: 0, ...o }), rim, extra);
 
 const mats = {}, texs = {}; export const tex = name => texs[name] ??= TEX[name].make();
 export function mat(name) {
@@ -101,7 +106,7 @@ export function mat(name) {
   else if (name.startsWith('ch:')) {
     const t = texOf(canvas(256, (g, n) => { g.clearRect(0, 0, n, n); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `900 ${name.length > 4 ? 120 : 184}px "Microsoft YaHei","PingFang SC","Noto Sans SC",sans-serif`; g.fillText(name.slice(3), n / 2, n / 2 + 10); }));
     m = toon({ map: t, transparent: true, vertexColors: true, polygonOffset: true, polygonOffsetFactor: -2, depthWrite: false, roughness: 0.6 });
-  } else { const d = TEX[name] || TEX.felt, t = tex(TEX[name] ? name : 'felt'), p = d.props; m = toon({ ...t, vertexColors: true, roughness: 1, metalness: p.metal || 0, envMapIntensity: p.env || 1 }, p.fuzz ?? 0.4); if (name === 'leaf') m.side = THREE.DoubleSide; }
+  } else { const d = TEX[name] || TEX.felt, t = tex(TEX[name] ? name : 'felt'), p = d.props; m = toon({ ...t, vertexColors: true, roughness: 1, metalness: p.metal || 0, envMapIntensity: p.env || 1 }, p.fuzz ?? 0.4, p.metal ? null : fabric(p.det, (d.size || 1) / (p.det === 'felt' ? 0.5 : 0.2), p.spec ?? 0.15)); if (name === 'leaf') m.side = THREE.DoubleSide; }
   return mats[name] = m;
 }
 
@@ -146,7 +151,7 @@ export const geo = {
   cyl: (n = 24) => once('cy' + n, () => new THREE.CylinderGeometry(1, 1, 1, n)),
   cone: (n = 16) => once('co' + n, () => new THREE.ConeGeometry(1, 1, n, 3)),
   box: () => once('bx', () => new THREE.BoxGeometry(1, 1, 1)),
-  stitch: () => once('st', () => new THREE.CapsuleGeometry(0.035, 0.2, 2, 5).rotateZ(Math.PI / 2)),
+  stitch: () => once('st', () => new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[-0.115, -0.03, 0], [-0.075, 0.008, 0], [0, 0.02, 0], [0.075, 0.008, 0], [0.115, -0.03, 0]].map(p => new THREE.Vector3(...p))), 6, 0.021, 6)),
   plane: () => once('pl', () => new THREE.PlaneGeometry(1, 1)),
   rbox: (w, h, d, r = 0.2, s = 3) => new THREE.RoundedBoxGeometry(w, h, d, s, Math.min(r, w / 2 - 0.01, h / 2 - 0.01, d / 2 - 0.01)),
   torus: (R, r, a = 28, b = 8) => once(`to${R}|${r}|${a}`, () => new THREE.TorusGeometry(R, r, b, a)),
@@ -200,7 +205,11 @@ export function furry(g, color, { len = 0.05, den = 46, n = 9, under } = {}) {
   G.add(base, f); return G;
 }
 
+/** 脚下的落点影：中间实、边缘软 */
+export function dropTex() { return once('droptex', () => texOf(canvas(128, (g, n) => { const q = g.createRadialGradient(n / 2, n / 2, 0, n / 2, n / 2, n / 2); q.addColorStop(0, 'rgba(255,255,255,.95)'); q.addColorStop(0.5, 'rgba(255,255,255,.8)'); q.addColorStop(0.78, 'rgba(255,255,255,.28)'); q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.fillRect(0, 0, n, n); }))); }
 export function glowTex() { return once('glowtex', () => texOf(canvas(128, (g, n) => { const q = g.createRadialGradient(n / 2, n / 2, 0, n / 2, n / 2, n / 2); q.addColorStop(0, 'rgba(255,255,255,1)'); q.addColorStop(0.25, 'rgba(255,255,255,.45)'); q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.fillRect(0, 0, n, n); }))); }
+/** 四芒星光 */
+export function glintTex() { return once('glint', () => texOf(canvas(256, (g, n) => { const d = g.createImageData(n, n); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const a = Math.abs(x - n / 2) / (n / 2), b = Math.abs(y - n / 2) / (n / 2), r = Math.hypot(a, b), f = Math.max(0, 1 - r), v = Math.min(1, (0.0035 / (a * b * 1.6 + 0.0028)) * f * f * 0.75 + Math.exp(-r * r * 90) + Math.exp(-r * r * 12) * 0.16 * f), i = (y * n + x) * 4; d.data[i] = d.data[i + 1] = d.data[i + 2] = 255; d.data[i + 3] = v * 255; } g.putImageData(d, 0, 0); }))); }
 export function halo(color, size, op = 0.8) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color, transparent: true, opacity: op * 0.55, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); s.material.onBeforeCompile = q => { q.vertexShader = q.vertexShader.replace('#include <fog_vertex>', '#include <fog_vertex>\n { float o=length(modelMatrix[0].xyz)*.42; vec4 e=projectionMatrix*vec4(mvPosition.xyz*(1.-min(.8,o/max(.1,-mvPosition.z))),1.); gl_Position.z=e.z/e.w*gl_Position.w; }'); }; s.material.customProgramCacheKey = () => 'softhalo'; s.scale.setScalar(size); return s; }
 export function starGeo(R = 1, r = 0.55, depth = 0.3, puff = 0.14) { return once(`star${R}${r}${depth}`, () => { const s = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2 + Math.PI / 2, q = i % 2 ? r : R; i ? s.lineTo(Math.cos(a) * q, Math.sin(a) * q) : s.moveTo(Math.cos(a) * q, Math.sin(a) * q); } s.closePath(); const g = new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: true, bevelSize: puff, bevelThickness: puff, bevelSegments: 4 }); g.center(); return g; }); }
 
@@ -238,16 +247,17 @@ function plushMat(color, mark, len, N) {
   m.onBeforeCompile = s => {
     c.set(s); s.uniforms.uRim = RIM;
     s.vertexShader = 'varying float vH; varying vec3 vP0;\n' + s.vertexShader.replace('#include <begin_vertex>', `float h=float(gl_InstanceID)/${(N - 1).toFixed(1)}; vH=h; vP0=position; vec3 nn=normalize(normal); vec3 sw=vec3(0.,-1.,0.); sw-=nn*dot(sw,nn);
-      vec3 transformed=position+(nn*h+sw*h*h*.7)*${len.toFixed(4)};`);
+      vec3 cr=cross(nn,sw); float wv=sin(position.x*13.+position.y*9.)*.5+sin(position.z*17.-position.y*11.)*.4; vec3 transformed=position+(nn*(.62*h+.1*h*h)+(sw+cr*wv*.45)*h*1.25)*${len.toFixed(4)};`);
     s.fragmentShader = 'varying float vH; varying vec3 vP0; uniform vec3 uRim;\n' + c.u + NOISE + '\n' + s.fragmentShader
       .replace('#include <color_fragment>', `#include <color_fragment>
-        vec3 wp=vP0+(vec3(ns3(vP0*46.),ns3(vP0*46.+31.),ns3(vP0*46.+67.))-.5)*.026; vec3 q=mat3(.36,.48,-.8,-.8,.6,0.,.48,.64,.6)*wp*150.; float near=1.-smoothstep(.45,1.3,length(fwidth(q))); vec3 id=floor(q); float rnd=hs3(id); float d=length(fract(q)-.5);
-        if(vH>0.){ if(vH>mix(.55,.35+.65*rnd,near)||d>mix(1.,mix(.8,.3,vH),near)) discard; }
-        vec3 g3=mat3(.36,.48,-.8,-.8,.6,0.,.48,.64,.6)*wp; float st=ns3(g3*48.)*.6+ns3(g3*95.+7.)*.4, cl=ns3(vP0*7.); diffuseColor.rgb=(mk(vP0)?uC2:uC1)*mix(1.,mix(.74,1.1,vH),near)*(.93+.14*st*near+.07*(1.-near))*(.965+.07*cl);`)
+        vec3 wp=vP0+(vec3(ns3(vP0*31.),ns3(vP0*31.+31.),ns3(vP0*31.+67.))-.5)*.02; vec3 q=mat3(.36,.48,-.8,-.8,.6,0.,.48,.64,.6)*wp*185.; float near=1.-smoothstep(.75,2.3,1.5*min(length(dFdx(q)),length(dFdy(q)))); vec3 id=floor(q); float rnd=hs3(id); float d=length(fract(q)-.5);
+        if(vH>0.){ if(vH>mix(.5,.3+.7*rnd,near)||d>mix(1.,mix(.74,.24,vH),near)) discard; }
+        float cl=ns3(vP0*5.); vec3 fc=mk(vP0)?uC2:uC1; float sh=mix(.9,mix(.66,1.2,vH)*(.84+.32*rnd),near); diffuseColor.rgb=mix(fc*vec3(.8,.72,.66),fc*vec3(1.05,1.,.93),clamp(sh,0.,1.))*sh*(.97+.06*cl); vec3 tilt=(vec3(hs3(id+3.),hs3(id+17.),hs3(id+29.))-.5)*.55*near;`)
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n normal=normalize(normal+tilt);').replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n material.specularColor*=.12; material.specularF90=.1; material.specularColorBlended=material.specularColor;')
       .replace('#include <opaque_fragment>', `{ float r=1.-saturate(dot(normalize(vViewPosition),normal)); outgoingLight+=uRim*diffuseColor.rgb*pow(r,2.6)*.4; }\n#include <opaque_fragment>`);
   };
   m.customProgramCacheKey = () => key; return plushMats[key] = m;
 }
-export function plush(g, color, { mark, len = 0.014, n = 9 } = {}) {
+export function plush(g, color, { mark, len = 0.021, n = 12 } = {}) {
   const f = new THREE.InstancedMesh(g, plushMat(color, mark, len, n), n), I = new THREE.Matrix4(); for (let i = 0; i < n; i++) f.setMatrixAt(i, I); f.frustumCulled = false; f.receiveShadow = true; f.castShadow = true; return f;
 }

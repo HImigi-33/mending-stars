@@ -5,11 +5,11 @@ export const SPOTS = { 第一关起点: [0, 0, .1, 3.5], 第一关布崖: [0, 0,
 /** 每个渲染步骤的 GPU 毫秒（硬件计时器） */
 export async function gpu(frames = 30) {
   const g = window.__g, P = g.post, R = g.r, gl = R.getContext(), X = gl.getExtension('EXT_disjoint_timer_query_webgl2'); if (!X) return '没有 GPU 计时器';
-  const names = new Map([['ao', '环境遮蔽'], ['aoB', '遮蔽模糊'], ['dof', '景深'], ['down', '泛光下采样'], ['up', '泛光上采样'], ['ray', '体积光'], ['out', '合成调色']].map(([k, n]) => [P[k], n])); const Q = [], T = {}; let on = false;
+  const names = new Map([['ao', '环境遮蔽'], ['aoB', '遮蔽模糊'], ['dof', '景深'], ['down', '泛光下采样'], ['up', '泛光上采样'], ['ray', '体积光'], ['out', '合成调色'], ['aa', '抗锯齿']].map(([k, n]) => [P[k], n])); const Q = [], T = {}; let on = false;
   const time = (n, f) => { if (on) return f(); const q = gl.createQuery(); gl.beginQuery(X.TIME_ELAPSED_EXT, q); on = true; const v = f(); gl.endQuery(X.TIME_ELAPSED_EXT); on = false; Q.push([n, q]); return v; };
   const pass = P.pass, render = R.render, st = g.state; g.state = 'x'; P.pass = function (m, ...a) { return time(names.get(m) || '其他', () => pass.call(this, m, ...a)); }; let sh = true; R.render = function (s, c) { return s === g.scene ? time(sh ? '场景+阴影' : '场景(无阴影更新)', () => render.call(this, s, c)) : render.call(this, s, c); };
   const read = async () => { for (const [n, q] of Q.splice(0)) { let k = 0; while (!gl.getQueryParameter(q, gl.QUERY_RESULT_AVAILABLE) && k++ < 200) await W(2); (T[n] ??= []).push(gl.getQueryParameter(q, gl.QUERY_RESULT) / 1e6); gl.deleteQuery(q); } };
-  const fr = g.frame; g.frame = () => { }; for (let i = 0; i < frames; i++) { sh = i % 2 === 0; R.shadowMap.autoUpdate = sh; g.draw3d(); await read(); } R.shadowMap.autoUpdate = true; g.frame = fr; P.pass = pass; delete P.pass; R.render = render; g.state = st;
+  const fr = g.frame; g.frame = () => { }; for (let i = 0; i < frames; i++) { sh = i % 2 === 0; P.skip = true; P.nf = sh ? 1 : 0; g.draw3d(); await read(); } g.frame = fr; P.pass = pass; delete P.pass; R.render = render; g.state = st;
   const o = {}, n2 = { 场景: 1 }; let sum = 0; for (const k in T) { const s = [...T[k]].sort((a, b) => a - b), per = s[s.length >> 1] * (k.startsWith('场景') ? 1 : T[k].length / frames); o[k] = r2(per); if (k !== '场景(无阴影更新)') sum += per; } o.阴影 = r2(o['场景+阴影'] - o['场景(无阴影更新)']); o.合计 = r2(sum); return o;
 }
 /** 真实帧循环里的 CPU 时间与尖峰 */

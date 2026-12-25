@@ -7,13 +7,16 @@ export const STEP = 1 / 120;
 
 export const TUNE = {
   gravity: 30,
-  run: 8.2,
+  run: 7.6,
   jumpH: 2.55,        // 一段跳高度（米）
   jump2H: 2.05,       // 二段跳再升高度
-  groundAcc: 62, groundTurn: 95, groundStop: 58,
-  airAcc: 36, airDrag: 5,
-  dashV: 16.5, dashUp: 5.2,
-  slideStop: 17,
+  groundAcc: 80, groundTurn: 130, groundStop: 90,   // 松手约 0.3 米就站住
+  airAcc: 42, airSide: 24, airStop: 15,             // 空中：转向时压掉侧滑；松手会收住
+  airDrag: 5,                                       // 超过跑速的部分（荡钩索）慢慢衰减
+  dashV: 14.5, dashT: 0.17, dashUp: 2.6, dashG: 0.35, dashStop: 55, // 短促一扑，约 4 米，之后回到跑速
+  slideStop: 45,
+  grabLo: 0.34, grabHi: 1.4, reach: 0.24,           // 脚底到平台边缘的高度差在这个范围内就够得着
+  hangY: 1.0, hangR: 0.6, inset: 0.42, hangT: 0.1, climbT: 0.4,
   coyote: 0.1, buffer: 0.13,
   cutGravity: 1.9,    // 提前松开跳跃键时，上升段重力倍率（小跳）
   fallMax: 30,
@@ -41,6 +44,11 @@ export class Collider {
   }
   lx(wx, wz) { return this.c * (wx - this.x) - this.s * (wz - this.z); }
   lz(wx, wz) { return this.s * (wx - this.x) + this.c * (wz - this.z); }
+  /** 局部坐标里离哪条边最近，返回朝外的法线 */
+  side(lx, lz) {
+    const qx = Math.abs(lx) - this.hx + this.r, qz = Math.abs(lz) - this.hz + this.r, sx = lx < 0 ? -1 : 1, sz = lz < 0 ? -1 : 1, ox = Math.max(qx, 0), oz = Math.max(qz, 0), ol = Math.hypot(ox, oz);
+    return ol > 1e-6 ? [ox / ol * sx, oz / ol * sz] : qx > qz ? [sx, 0] : [0, sz];
+  }
   sdf(lx, lz) {
     const qx = Math.abs(lx) - this.hx + this.r, qz = Math.abs(lz) - this.hz + this.r;
     return Math.hypot(Math.max(qx, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qz), 0) - this.r;
@@ -108,25 +116,26 @@ export class Player {
     this.jumps = 1; this.dashes = 1; this.dashCd = 0;
     this.dive = false; this.slide = 0; this.rising = false; this.cut = false;
     this.glide = false; this.hook = null; this.rope = 0; this.lock = 0; this.apex = y;
-    this.inWind = false;
+    this.inWind = false; this.cx = this.cz = 0; this.dashT = 0; this.dashEnd = 0; this.ledge = null; this.grabCd = 0;
   }
   emit(type, data) { this.events.push({ type, ...data }); }
   get speed() { return Math.hypot(this.vx, this.vz); }
 
   leave() { // 离地：把平台速度并入自身（惯性）
     if (!this.ground) return;
-    this.vx += this.pvx; this.vz += this.pvz; this.vy += Math.max(0, this.pvy);
+    this.vx += this.pvx; this.vz += this.pvz; this.vy += Math.max(0, this.pvy); this.cx = this.pvx; this.cz = this.pvz;
     this.ground = null;
   }
   refresh() { this.jumps = 1; this.dashes = 1; }
 
   step(dt, inp) {
     const T = TUNE, w = this.world;
-    this.dashCd -= dt; this.lock -= dt;
+    this.dashCd -= dt; this.lock -= dt; this.grabCd -= dt;
     this.buf = inp.jump ? T.buffer : this.buf - dt;
     let ix = inp.x, iz = inp.z;
     if (this.lock > 0) { ix *= 0.05; iz *= 0.05; }
     const mag = Math.min(1, Math.hypot(ix, iz));
+    if (this.ledge && this.onLedge(dt, inp, ix, iz, mag)) return;
 
     // —— 随平台移动 ——
     const g = this.ground;
@@ -154,15 +163,18 @@ export class Player {
         this.vx += dx * k; this.vz += dz * k;
       }
     } else {
-      const before = this.speed;
-      if (mag > 0.05) {
-        const a = this.dive ? T.airAcc * 0.45 : T.airAcc;
-        this.vx += ix * a * dt; this.vz += iz * a * dt;
-        const cap = Math.max(T.run * mag, before > T.run ? before - T.airDrag * dt : before), s = this.speed;
-        if (s > cap) { this.vx *= cap / s; this.vz *= cap / s; }
-      } else if (before > 0) {
-        const k = Math.max(0, before - T.airDrag * dt) / before; this.vx *= k; this.vz *= k;
+      // 都相对“起跳时带走的平台速度”来算，这样从移动平台上原地跳还会落回原处
+      let rx = this.vx - this.cx, rz = this.vz - this.cz; const before = Math.hypot(rx, rz); this.dashT -= dt;
+      if (this.dive && this.dashT > 0) { /* 扑出去的一瞬间方向不变 */ }
+      else {
+        const over = this.dive && before > this.dashEnd ? T.dashStop : T.airDrag;
+        if (mag > 0.05) {
+          const ux = ix / mag, uz = iz / mag, a = this.dive ? T.airAcc * 0.6 : T.airAcc, al = rx * ux + rz * uz; let sx = rx - ux * al, sz = rz - uz * al; const sl = Math.hypot(sx, sz), k = sl > 0 ? Math.max(0, sl - T.airSide * dt) / sl : 0;
+          rx = ux * al + sx * k + ix * a * dt; rz = uz * al + sz * k + iz * a * dt;
+          const cap = Math.max(T.run * mag, before > T.run ? before - over * dt : before), s = Math.hypot(rx, rz); if (s > cap) { rx *= cap / s; rz *= cap / s; }
+        } else if (before > 0) { const k = Math.max(0, before - (before > T.run * 1.1 ? over : T.airStop) * dt) / before; rx *= k; rz *= k; }
       }
+      this.vx = rx + this.cx; this.vz = rz + this.cz;
     }
     if (mag > 0.05 && !this.dive && this.slide <= 0) {
       const want = Math.atan2(ix, iz); let e = want - this.yaw; e = Math.atan2(Math.sin(e), Math.cos(e));
@@ -179,9 +191,9 @@ export class Player {
         this.buf = 0; this.coyote = 0; this.jumps = 1; this.rising = true; this.cut = false; this.dive = false; this.slide = 0;
         this.emit('jump');
       } else if (this.jumps > 0 && inp.jump) {
-        this.jumps--; this.buf = 0; this.vy = vFor(T.jump2H); this.rising = true; this.cut = false; this.dive = false; this.glide = false;
+        this.jumps--; this.buf = 0; this.vy = vFor(T.jump2H); this.rising = true; this.cut = false; this.dive = false; this.glide = false; if (!(this.dashEnd > T.run)) this.dashEnd = T.run;
         if (mag > 0.3) { // 二段跳可以在空中改一次方向
-          const s = Math.max(this.speed, T.run * 0.75 * mag); this.vx = this.vx * 0.35 + ix / mag * s * 0.65; this.vz = this.vz * 0.35 + iz / mag * s * 0.65;
+          const s = Math.max(Math.min(this.speed, Math.max(T.run, this.dashEnd)), T.run * 0.75 * mag); this.vx = this.vx * 0.35 + ix / mag * s * 0.65; this.vz = this.vz * 0.35 + iz / mag * s * 0.65;
         }
         this.emit('jump2');
       }
@@ -192,8 +204,8 @@ export class Player {
       let dx = Math.sin(this.yaw), dz = Math.cos(this.yaw);
       if (mag > 0.2) { dx = ix / mag; dz = iz / mag; }
       this.leave();
-      const along = this.vx * dx + this.vz * dz, v = clamp(along + 5, T.dashV, 19);
-      this.vx = dx * v; this.vz = dz * v; this.vy = T.dashUp; this.yaw = Math.atan2(dx, dz);
+      const along = (this.vx - this.cx) * dx + (this.vz - this.cz) * dz, v = Math.max(T.dashV, Math.min(along, 17)); this.dashT = T.dashT; this.dashEnd = Math.max(T.run, Math.min(along * 0.92, 16));
+      this.vx = dx * v + this.cx; this.vz = dz * v + this.cz; this.vy = T.dashUp; this.yaw = Math.atan2(dx, dz);
       this.dashes--; this.dashCd = 0.35; this.dive = true; this.rising = false; this.coyote = 0; this.slide = 0; this.glide = false;
       this.emit('dash');
     }
@@ -201,7 +213,7 @@ export class Player {
     if (this.skill === 'hook' && inp.skill) {
       if (this.hook && !inp.target) this.release(false);
       else if (inp.target) {
-        const h = inp.target; this.leave(); this.hook = h; this.dive = false; this.slide = 0; this.glide = false;
+        const h = inp.target; this.leave(); this.cx = this.cz = 0; this.hook = h; this.dive = false; this.slide = 0; this.glide = false;
         const L = Math.hypot(h.x - this.x, h.y - this.y - 1.1, h.z - this.z);
         this.rope = L; this.ropeGoal = clamp(L * 0.82, 4, 7.5); this.hookT = 0;
         const hx = h.x - this.x, hz = h.z - this.z, hl = Math.hypot(hx, hz) || 1;
@@ -213,7 +225,7 @@ export class Player {
     // —— 重力 ——
     this.glide = false; this.inWind = false;
     if (!this.ground) {
-      let grav = T.gravity;
+      let grav = this.dive && this.dashT > 0 ? T.gravity * T.dashG : T.gravity;
       if (this.rising) {
         if (!inp.hold) this.cut = true;
         if (this.vy <= 0) this.rising = false; else if (this.cut) grav *= T.cutGravity;
@@ -233,7 +245,52 @@ export class Player {
     this.x += this.vx * dt; this.z += this.vz * dt; this.y += this.vy * dt;
     if (this.hook) this.swing(dt);
     this.collide(dt);
+    if (!this.ground && !this.hook && !this.inWind && this.lock <= 0 && this.grabCd <= 0 && this.vy <= 2 && mag > 0.3) this.grab(ix / mag, iz / mag);
     if (this.ground) { this.air = 0; this.apex = this.y; } else { this.air += dt; this.apex = Math.max(this.apex, this.y); }
+  }
+
+  // ---------- 抓边与攀爬 ----------
+  /** 身体在 (x,y,z) 会不会卡进别的东西 */
+  clear(x, y, z, skip) {
+    const T = TUNE; for (const c of this.world.colliders) {
+      if (c === skip || !this.world.solid(c)) continue; const dx = x - c.x, dz = z - c.z, br = c.br + T.radius; if (dx * dx + dz * dz > br * br) continue;
+      const lx = c.lx(x, z), lz = c.lz(x, z); if (c.sdf(lx, lz) < T.radius * 0.7 && y + 0.36 < c.top(lx, lz) && y + T.height * 0.9 > c.y - c.h) return false;
+    } return true;
+  }
+  /** 朝着平台跳、差一点没上去时，伸手抓住边缘 */
+  grab(ux, uz) {
+    const T = TUNE, w = this.world; let best = null, bs = 1e9;
+    for (const c of w.colliders) {
+      if (!w.solid(c) || c.bounce || c.noGrab || Math.min(c.hx, c.hz) < 0.45) continue;
+      const dx = this.x - c.x, dz = this.z - c.z, br = c.br + T.radius + T.reach; if (dx * dx + dz * dz > br * br) continue;
+      const lx = c.lx(this.x, this.z), lz = c.lz(this.x, this.z), d = c.sdf(lx, lz); if (d < -0.1 || d > T.radius + T.reach) continue;
+      const [nx, nz] = c.side(lx, lz), wx = c.c * nx + c.s * nz, wz = -c.s * nx + c.c * nz; if (-(ux * wx + uz * wz) < 0.5) continue;
+      const ex = lx - nx * d, ez = lz - nz * d, tx = ex - nx * T.inset, tz = ez - nz * T.inset, top = c.top(tx, tz), rise = top - this.y;
+      if (rise < T.grabLo || rise > T.grabHi || (this.vy > 0 && this.vy * this.vy / (2 * T.gravity) > rise)) continue; // 自己跳得上去就不抢
+      if (c.sdf(tx, tz) > -0.12 || !this.clear(c.x + c.c * tx + c.s * tz, top, c.z - c.s * tx + c.c * tz, c)) continue;
+      if (d < bs) { bs = d; best = { c, ex, ez, nx, nz, t: 0, u: 0, up: rise < T.hangY - 0.12, y0: this.y - c.y, d0: Math.max(d, 0), T: rise < T.hangY - 0.12 ? 0.16 + rise * 0.22 : T.climbT, away: 0 }; }
+    }
+    if (!best) return; this.ledge = best; this.vx = this.vy = this.vz = 0; this.cx = this.cz = 0; this.dive = false; this.slide = 0; this.glide = false; this.rising = false; this.dashT = 0; this.refresh(); this.emit(best.up ? 'climb' : 'grab');
+  }
+  drop(cd = 0.35) { this.ledge = null; this.grabCd = cd; this.coyote = 0; }
+  /** 挂着 → 继续往前推（或按跳）就翻上去；往回拉就松手；挂着往外跳可以蹬墙跳开 */
+  onLedge(dt, inp, ix, iz, mag) {
+    const T = TUNE, L = this.ledge, c = L.c; if (!this.world.solid(c)) { this.drop(); return false; }
+    if (inp.skill && inp.target && this.skill === 'hook') { this.drop(); return false; }
+    const wx = c.c * L.nx + c.s * L.nz, wz = -c.s * L.nx + c.c * L.nz, X = c.x + c.c * L.ex + c.s * L.ez, Z = c.z - c.s * L.ex + c.c * L.ez, into = -(ix * wx + iz * wz); L.t += dt; this.air += dt;
+    const e = Math.atan2(-wx, -wz) - this.yaw; this.yaw += Math.atan2(Math.sin(e), Math.cos(e)) * Math.min(1, dt * 20);
+    const top = c.top(L.ex - L.nx * T.inset, L.ez - L.nz * T.inset);
+    if (!L.up) {
+      const k = Math.min(1, L.t / 0.09), s = k * k * (3 - 2 * k), y1 = top - T.hangY, y0 = L.y0 + c.y, r = L.d0 + (T.hangR - L.d0) * s; this.x = X + wx * r; this.z = Z + wz * r; this.y = y0 + (y1 - y0) * s;
+      if (inp.jump && into < -0.35) { this.drop(0.25); this.buf = 0; this.vx = wx * T.run * 0.85; this.vz = wz * T.run * 0.85; this.vy = vFor(T.jump2H); this.rising = true; this.cut = false; this.emit('jump'); return true; }
+      L.away = into < -0.5 ? L.away + dt : 0; if (L.away > 0.1) { this.drop(); return true; }
+      if (L.t >= T.hangT && (inp.jump || this.buf > 0 || into > 0.35)) { this.buf = 0; L.up = true; L.u = 0; L.y0 = this.y - c.y; L.d0 = T.hangR; this.emit('climb'); }
+      return true;
+    }
+    L.u = Math.min(1, L.u + dt / L.T); const u = L.u, h = Math.min(1, u / 0.66), v = Math.max(0, (u - 0.38) / 0.62), sy = 1 - (1 - h) ** 2, sr = v * v * (3 - 2 * v), y0 = L.y0 + c.y, r = L.d0 + (-T.inset - L.d0) * sr;
+    this.x = X + wx * r; this.z = Z + wz * r; this.y = y0 + (top - y0) * sy;
+    if (u >= 1) { this.ledge = null; this.grabCd = 0.1; this.y = top; this.ground = c; this.pvx = this.pvy = this.pvz = 0; const f = Math.max(0, into) * T.run * 0.7; this.vx = -wx * f; this.vz = -wz * f; this.air = 0; this.apex = this.y; this.emit('up'); c.onLand?.(this); }
+    return true;
   }
 
   swing(dt) { // 单摆：只约束绳长，去掉沿绳向外的速度分量
@@ -268,9 +325,7 @@ export class Player {
       const into = this.y + H - bot;
       if (this.vy > 0 && d < -0.22 && into < 0.4 + this.vy * dt) { this.y = bot - H; this.vy = 0; this.rising = false; this.emit('bonk'); continue; }
       // 侧面：沿最近的边推出去，只去掉朝墙的速度
-      const qx = Math.abs(lx) - c.hx + c.r, qz = Math.abs(lz) - c.hz + c.r, sx = lx < 0 ? -1 : 1, sz = lz < 0 ? -1 : 1;
-      let nx, nz; const ox = Math.max(qx, 0), oz = Math.max(qz, 0), ol = Math.hypot(ox, oz);
-      if (ol > 1e-6) { nx = ox / ol * sx; nz = oz / ol * sz; } else if (qx > qz) { nx = sx; nz = 0; } else { nx = 0; nz = sz; }
+      const [nx, nz] = c.side(lx, lz);
       const wx = c.c * nx + c.s * nz, wz = -c.s * nx + c.c * nz;
       this.x += wx * (R - d); this.z += wz * (R - d);
       const vn = this.vx * wx + this.vz * wz; if (vn < 0) { this.vx -= vn * wx; this.vz -= vn * wz; }
@@ -298,7 +353,7 @@ export class Player {
         const d = best.delta(this.x, this.z, this.d);
         this.pvx = d.x / dt; this.pvy = d.y / dt; this.pvz = d.z / dt;
         this.vx -= this.pvx; this.vz -= this.pvz;
-        if (this.dive) { this.slide = 0.42; this.dive = false; }
+        if (this.dive) { this.slide = 0.13; this.dive = false; } this.cx = this.cz = 0;
         if (this.hook) { this.hook = null; this.emit('unhook'); }
         this.emit('land', { impact, c: best });
       }

@@ -27,7 +27,7 @@ const range = (dj, dash) => { // 能跳多远
 {
   const [r1] = range(false, false), [r2, h2] = range(true, false), [r3] = range(true, true);
   console.log(`  ✓ 跳跃距离：单跳 ${r1.toFixed(1)} / 二段 ${r2.toFixed(1)} / 二段+飞扑 ${r3.toFixed(1)}；二段最高 ${h2.toFixed(2)}`);
-  assert.ok(r1 > 6 && r2 > 10 && r3 > 15 && h2 > 4.4);
+  assert.ok(r1 > 6 && r2 > 9.8 && r3 > 12.5 && r3 < 14.5 && h2 > 4.4);
 }
 { // 惯性：从移动平台起跳会带走平台速度
   const c = new Collider({ y: 5, hx: 2, hz: 2 }), [, p] = mk(c); p.spawn(0, 5, 0, 0);
@@ -47,5 +47,21 @@ const range = (dj, dash) => { // 能跳多远
   p.step(STEP, inp({ skill: true, target: h })); for (let i = 0; i < 240; i++) p.step(STEP, inp());
   const E = () => TUNE.gravity * p.y + (p.vx ** 2 + p.vy ** 2 + p.vz ** 2) / 2, e0 = E(); for (let i = 0; i < 1200; i++) p.step(STEP, inp());
   assert.ok(E() <= e0 + 2); near(Math.hypot(p.x, p.y + 1.1 - 20, p.z), p.rope, 0.05, '摆动时绳长恒定');
+}
+{ // 不打滑：松手站得住，冲刺是短短一扑
+  const [, p] = mk(); for (let i = 0; i < 120; i++) p.step(STEP, inp({ z: 1 })); let z0 = p.z; for (let i = 0; i < 60; i++) p.step(STEP, inp()); near(p.z - z0, 0.33, 0.08, '松手后刹车距离');
+  const dash = air => { const [, q] = mk(); settle(q); if (air) { q.step(STEP, inp({ jump: true, hold: true })); while (q.vy > 0) q.step(STEP, inp({ hold: true })); } const a = q.z; q.step(STEP, inp({ z: 1, dash: true })); for (let i = 0; i < 4 || !q.ground; i++) q.step(STEP, inp()); for (let i = 0; i < 60; i++) q.step(STEP, inp()); return q.z - a; };
+  near(dash(false), 4.2, 0.7, '原地冲刺总距离'); near(dash(true), 5.2, 1.2, '跳到最高点再冲刺的总距离');
+  const [, r] = mk(); for (let i = 0; i < 120; i++) r.step(STEP, inp({ z: 1 })); r.step(STEP, inp({ z: 1, jump: true, hold: true })); for (let i = 0; i < 20; i++) r.step(STEP, inp({ z: 1, hold: true })); z0 = r.z; while (!r.ground) r.step(STEP, inp({ hold: true })); assert.ok(r.z - z0 < 2.6); console.log('  ✓ 空中松手能收住', (r.z - z0).toFixed(2));
+}
+{ // 攀爬
+  const jumpAt = (c, o = {}) => { const [w, p] = mk(c, ...(o.more || [])); p.spawn(0, 0, 0, 0); settle(p); let grabbed = 0, up = 0; p.step(STEP, inp({ z: 1, jump: true, hold: true })); for (let i = 0; i < 400; i++) { if (o.tick) o.tick(c, i, w); const g = p.ledge; p.step(STEP, inp({ z: g && o.hold ? 0 : g && o.back ? -1 : 1, hold: true })); for (const e of p.events) { if (e.type === 'grab') grabbed++; if (e.type === 'up') { up++; } } p.events.length = 0; if (up) break; } return { p, grabbed, up, w }; };
+  const box = (h, o) => new Collider({ y: h, h, z: 4, hx: 3, hz: 2, ...o });
+  let r = jumpAt(box(3.6)); assert.ok(r.up === 1 && Math.abs(r.p.y - 3.6) < 1e-6 && r.p.ground); console.log('  ✓ 单跳够不着的 3.6 米台子，抓边翻上去');
+  r = jumpAt(box(5)); assert.ok(!r.up && r.p.y < 0.1); console.log('  ✓ 5 米的墙单跳抓不到');
+  r = jumpAt(box(3.6), { hold: true }); assert.ok(r.p.ledge && !r.up); console.log('  ✓ 松开方向就挂着不动'); r = jumpAt(box(3.6), { back: true }); assert.ok(!r.up && !r.p.ledge || r.p.z < 2); console.log('  ✓ 往回拉会松手');
+  r = jumpAt(box(3.6), { more: [new Collider({ y: 9, h: 5.2, z: 4, hx: 3, hz: 2 })] }); assert.ok(!r.up && !r.grabbed); console.log('  ✓ 上面塞不下就不会抓');
+  r = jumpAt(box(3.6, { bounce: 20 })); assert.ok(!r.grabbed); r = jumpAt(box(3.6, { phase: 1 })); assert.ok(!r.grabbed); console.log('  ✓ 弹跳鼓和翻面后不存在的布不能抓');
+  r = jumpAt(box(3.6), { tick: (c, i) => { c.begin(); c.set(Math.sin(i / 40) * 1.5, 3.6 + Math.sin(i / 60) * 0.3, 4); } }); assert.ok(r.up === 1 && r.p.ground && Math.abs(r.p.y - r.p.ground.y) < 0.05); console.log('  ✓ 移动平台也能抓住并翻上去');
 }
 console.log('全部通过');

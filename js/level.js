@@ -1,7 +1,7 @@
 // 关卡搭建器：每个构件同时生成碰撞体和模型。坐标 y 一律指「能站的顶面」。
 import * as THREE from './vendor/three.js';
 import { Collider, World } from './physics.js';
-import { Kit, M, mat, tex, toon, geo, rrect, loft, stitches, rng, halo, starGeo, furry, TIME, glowTex } from './art.js';
+import { Kit, M, mat, tex, toon, geo, rrect, loft, stitches, rng, halo, starGeo, furry, TIME, glowTex, glintTex, BEAR } from './art.js';
 
 const WHITE = '#fff8ea', TAU = Math.PI * 2;
 export class Level {
@@ -80,18 +80,20 @@ export class Level {
   /** 布帘瀑布：小熊靠近时会被拨开 */
   ribbons(x, y, z, w, h) {
     const n = 11, u = this.ribbonU = { value: new THREE.Vector3(0, -99, 0) }, cs = ['#3f8ca6', '#7ab5bd', '#eadfc4', '#2c6f90'];
-    const ex = s => { s.uniforms.uBear = u; s.vertexShader = 'uniform float uTime; uniform vec3 uBear;\n' + s.vertexShader.replace('#include <begin_vertex>', `vec3 transformed=position; { float k=clamp((${(y).toFixed(1)}-(modelMatrix*vec4(position,1.)).y)/${h.toFixed(1)},0.,1.); vec3 w=(modelMatrix*vec4(position,1.)).xyz; transformed.z+=sin(uTime*2.+w.x*2.3+w.y*.9)*.16*k; vec2 d=vec2((modelMatrix*vec4(0.,0.,0.,1.)).x-uBear.x, w.z-uBear.z); float f=smoothstep(2.6,.3,length(d))*k; transformed.x+=(d.x>=0.?1.:-1.)*f*1.15; transformed.z-=f*.7; }`); }; ex.key = 'rib';
+    const ex = s => { s.uniforms.uBear = u; s.vertexShader = 'uniform float uTime; uniform vec3 uBear;\n' + s.vertexShader.replace('#include <begin_vertex>', `vec3 transformed=position; { float k=clamp((${(y).toFixed(1)}-(modelMatrix*vec4(position,1.)).y)/${h.toFixed(1)},0.,1.); vec3 w=(modelMatrix*vec4(position,1.)).xyz; transformed.z+=(sin(uTime*2.+w.x*2.3+w.y*.9)*.2+.34+.22*sin(uTime*.7+w.x*.4))*k; vec2 d=vec2((modelMatrix*vec4(0.,0.,0.,1.)).x-uBear.x, w.z-uBear.z); float f=smoothstep(2.6,.3,length(d))*k; transformed.x+=(d.x>=0.?1.:-1.)*f*1.15; transformed.z-=f*.7; }`); }; ex.key = 'rib';
     for (let i = 0; i < n; i++) { const g = new THREE.PlaneGeometry(w / n * 1.25, h, 2, 16), m = new THREE.Mesh(g, toon({ color: cs[i % 4], ...tex('stripe'), roughness: 1, side: THREE.DoubleSide }, 0.4, ex)); m.position.set(x - w / 2 + (i + 0.5) * w / n, y - h / 2, z + (i % 2) * 0.12); m.castShadow = true; m.receiveShadow = true; this.root.add(m); }
   }
   // ---------- 互动物 ----------
-  btn(x, y, z) { this.pickups.push({ kind: 'btn', x, y: y + 0.75, z, on: true, i: this.totalButtons++ }); }
+  btn(x, y, z) { this.pickups.push({ kind: 'btn', x, y: y + 0.75, z, on: true, k: 0, i: this.totalButtons++ }); }
+  /** 被上升气流卷着转的纽扣：不用说明，看一眼就知道风能托起东西 */
+  windBtn(x, z, r, y0, y1, n = 3) { for (let i = 0; i < n; i++) { this.btn(x, y0, z); this.pickups.at(-1).w = { x, z, r: r * 0.55, y0, h: y1 - y0, o: i / n }; } }
   line(x0, y0, z0, x1, y1, z1, n, arc = 0) { for (let i = 0; i < n; i++) { const k = n > 1 ? i / (n - 1) : 0; this.btn(x0 + (x1 - x0) * k, y0 + (y1 - y0) * k + Math.sin(k * Math.PI) * arc, z0 + (z1 - z0) * k); } }
   ring(x, y, z, r, n) { for (let i = 0; i < n; i++) this.btn(x + Math.cos(i / n * TAU) * r, y, z + Math.sin(i / n * TAU) * r); }
   star(x, y, z) { const g = new THREE.Group(), m = new THREE.Mesh(starGeo(), toon({ color: '#ffc531', emissive: '#ff9a1f', emissiveIntensity: 0.55, metalness: 0.7, roughness: 0.25 }, 0.8)); m.scale.setScalar(0.48); m.castShadow = true; g.add(m, halo('#ffd76a', 3, 0.55)); g.position.set(x, y + 1.1, z); this.root.add(g); this.pickups.push({ kind: 'star', x, y: y + 1.1, z, on: true, g, i: this.stars++ }); }
   goal(x, y, z, o = {}) {
     this.goalPos = { x, y, z }; this.place(x, y, z, { hx: 1.1, hz: 1.1, r: 1.1, h: 0.4 }, k => { k.add(this.disc(1.5, 0.3), 'felt', '#fff1cf', M(0, -0.2, 0)); k.add(this.disc(1.15, 0.3), 'felt', '#f7b84a', M(0, -0.12, 0)); for (let i = 0; i < 10; i++) { const a = i / 10 * TAU; k.add(geo.stitch(), 'plain', '#fff', M(Math.cos(a) * 0.95, 0.035, Math.sin(a) * 0.95, 0, -a + Math.PI / 2, 0)); } });
-    const g = new THREE.Group(), s = new THREE.Mesh(starGeo(1, 0.5, 0.28, 0.12), new THREE.MeshBasicMaterial({ color: new THREE.Color(3.4, 2.5, 0.9) })); s.scale.setScalar(0.85); g.add(s, halo('#ffcf5a', 8, 0.75), halo('#fff3c4', 3.4, 0.9)); const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 1.5, 42, 24, 1, true), new THREE.MeshBasicMaterial({ color: '#ffe59a', transparent: true, opacity: 0.2, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: false })); beam.position.y = 19; g.add(beam); g.position.set(x, y + 2, z); this.root.add(g); this.goalG = g; this.goalOn = true;
-    this.ents.push({ tick: () => { s.rotation.y = this.t * 1.4; g.position.y = y + 2 + Math.sin(this.t * 2) * 0.15; g.visible = this.goalOn; } });
+    const g = new THREE.Group(), s = new THREE.Mesh(starGeo(1, 0.5, 0.28, 0.12), new THREE.MeshBasicMaterial({ color: new THREE.Color(3.4, 2.5, 0.9) })); s.scale.setScalar(0.85); g.add(s, halo('#ffcf5a', 8, 0.75), halo('#fff3c4', 3.4, 0.9)); const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 1.5, 42, 24, 1, true), new THREE.MeshBasicMaterial({ color: '#ffe59a', transparent: true, opacity: 0.2, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: false })); beam.position.y = 19; g.add(beam); const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: glintTex(), color: new THREE.Color(4.2, 3.3, 1.9), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); g.add(gl); this.glint = gl; g.position.set(x, y + 2, z); this.root.add(g); this.goalG = g; this.goalOn = true;
+    this.ents.push({ tick: () => { s.rotation.y = this.t * 1.4; g.position.y = y + 2 + Math.sin(this.t * 2) * 0.15; g.visible = this.goalOn; const d = Math.hypot(BEAR.value.x - x, BEAR.value.z - z), k = Math.min(1, Math.max(0, (d - 14) / 50)); gl.scale.setScalar((2 + Math.min(d, 260) * 0.17) * k * (1 + Math.sin(this.t * 1.7) * 0.07 + Math.sin(this.t * 4.3) * 0.04)); gl.material.opacity = 0.95 * k; beam.material.opacity = 0.2 + 0.16 * k; beam.scale.x = beam.scale.z = 1 + k * 0.8; } });
   }
   /** 小夜灯存档点 */
   check(x, y, z, yaw = Math.PI) {
@@ -100,7 +102,7 @@ export class Level {
   }
   /** 开局礼物盒：给出本关专属能力 */
   gift(x, y, z, skill) {
-    const k = new Kit(); k.add(geo.rbox(1.5, 1.05, 1.5, 0.12), 'dots', '#c9443c', M(0, 0.53, 0), { ao: 0.2 }); for (const a of [0, Math.PI / 2]) k.add(geo.rbox(0.32, 1.08, 1.54, 0.04, 1), 'felt', '#e6b451', M(0, 0.53, 0, 0, a, 0)); const g = k.build(), L = new Kit(); L.add(geo.rbox(1.68, 0.34, 1.68, 0.1), 'dots', '#c9443c', M(0, 0.12, 0)); for (const a of [0, Math.PI / 2]) L.add(geo.rbox(0.34, 0.37, 1.72, 0.05, 1), 'felt', '#e6b451', M(0, 0.12, 0, 0, a, 0)); for (const s of [-1, 1]) L.add(geo.torus(0.27, 0.1, 20, 8), 'felt', '#e6b451', M(s * 0.3, 0.45, 0, 0, 0.3, s * 0.35, 1, 0.75, 1)); L.add(geo.sphere(1), 'felt', '#ffd05a', M(0, 0.36, 0, 0, 0, 0, 0.15)); const lid = L.build(); lid.position.y = 1.02; g.add(lid); const h = halo('#ffe08a', 4, 0.5); h.position.y = 1.4; g.add(h); g.position.set(x, y, z); this.root.add(g);
+    const k = new Kit(); k.add(geo.rbox(1.5, 1.05, 1.5, 0.12), 'dots', '#c9443c', M(0, 0.53, 0), { ao: 0.2 }); for (const a of [0, Math.PI / 2]) k.add(geo.rbox(0.32, 1.08, 1.54, 0.04, 1), 'felt', '#d9a848', M(0, 0.53, 0, 0, a, 0)); const g = k.build(), L = new Kit(); L.add(geo.rbox(1.68, 0.34, 1.68, 0.1), 'dots', '#c9443c', M(0, 0.12, 0)); for (const a of [0, Math.PI / 2]) L.add(geo.rbox(0.34, 0.37, 1.72, 0.05, 1), 'felt', '#d9a848', M(0, 0.12, 0, 0, a, 0)); for (const s of [-1, 1]) { L.add(this.band([[0, 0.34, 0], [s * 0.22, 0.56, 0], [s * 0.56, 0.72, 0.03], [s * 0.72, 0.56, 0.05], [s * 0.5, 0.4, 0.04], [s * 0.2, 0.35, 0.02], [0, 0.33, 0]], 0.3), 'felt', '#d9a848', M(0, 0, 0, 0, s * 0.18, 0)); L.add(this.band([[0, 0.33, 0], [s * 0.26, 0.36, 0.1], [s * 0.5, 0.32, 0.2], [s * 0.78, 0.33, 0.3]], 0.26), 'felt', '#c99a3e', M(0, 0, 0, 0, -s * 0.5, 0)); } L.add(geo.rbox(0.26, 0.2, 0.32, 0.08, 3), 'felt', '#d9a848', M(0, 0.37, 0)); const lid = L.build(); lid.position.y = 1.02; g.add(lid); const h = halo('#ffe08a', 4, 0.5); h.position.y = 1.4; g.add(h); g.position.set(x, y, z); this.root.add(g);
     const c = new Collider({ x, y: y + 1.1, z, hx: 0.75, hz: 0.75, h: 1.1, r: 0.15 }); this.world.colliders.push(c); const e = { x, y, z, skill, open: false, tick: dt => { if (!e.open) { lid.position.y = 1.02 + Math.abs(Math.sin(this.t * 4)) * 0.07; lid.rotation.z = Math.sin(this.t * 8) * 0.03; } else { e.a = (e.a || 0) + dt; lid.position.y += (6 - e.a * 16) * dt; lid.position.x += 1.8 * dt; lid.rotation.z -= 5 * dt; h.material.opacity = Math.max(0, 0.9 - e.a); if (e.a > 1.4) { g.visible = false; } } } };
     e.pop = () => { e.open = true; c.on = false; }; this.ents.push(e); this.giftE = e;
   }
@@ -113,7 +115,7 @@ export class Level {
       #include <colorspace_fragment>
       }` });
     for (const q of [1, 0.6]) { const c = new THREE.Mesh(new THREE.CylinderGeometry(r * q * 1.15, r * q * 0.85, h, 28, 1, true), m); c.position.set(x, (y0 + y1) / 2, z); c.renderOrder = 3; this.root.add(c); }
-    const n = 26, sd = new THREE.InstancedMesh(geo.sphere(1), toon({ color: '#ffffff', emissive: '#ffffff', emissiveIntensity: 0.35 }), n), mm = new THREE.Matrix4(); sd.frustumCulled = false; this.root.add(sd); this.ents.push({ tick: () => { for (let i = 0; i < n; i++) { const k = (i / n + this.t * 0.13) % 1, a = i * 2.4 + this.t * 1.3, q = r * (0.35 + 0.6 * ((i * 0.37) % 1)); mm.makeScale(0.13, 0.08, 0.13).setPosition(x + Math.cos(a) * q, y0 + k * h, z + Math.sin(a) * q); sd.setMatrixAt(i, mm); } sd.instanceMatrix.needsUpdate = true; } });
+    const n = 26, sd = new THREE.InstancedMesh(this.seedGeo(), this.seedMat(), n), mm = new THREE.Matrix4(), ee = new THREE.Euler(), eq = new THREE.Quaternion(), ep = new THREE.Vector3(), es = new THREE.Vector3(0.55, 0.55, 0.55); sd.frustumCulled = false; this.root.add(sd); this.ents.push({ tick: () => { for (let i = 0; i < n; i++) { const k = (i / n + this.t * 0.13) % 1, a = i * 2.4 + this.t * 1.3, q = r * (0.35 + 0.6 * ((i * 0.37) % 1)); mm.compose(ep.set(x + Math.cos(a) * q, y0 + k * h, z + Math.sin(a) * q), eq.setFromEuler(ee.set(Math.sin(this.t * 1.1 + i) * 0.45, a, Math.cos(this.t * 0.9 + i * 2) * 0.45)), es); sd.setMatrixAt(i, mm); } sd.instanceMatrix.needsUpdate = true; } });
   }
   /** 灰毛球：踩扁它，或者被它撞开 */
   bunny(x0, z0, x1, z1, y, sp = 2.2) {
@@ -134,8 +136,10 @@ export class Level {
     for (const k of this.chunks.values()) { const g = k.build(); this.root.add(g); g.traverse(o => { if (o.isMesh) { o.matrixAutoUpdate = false; } }); }
     this.flushInst();
     // 小纽扣
-    const bk = new Kit(); bk.add(new THREE.LatheGeometry([[0, -0.05], [0.3, -0.05], [0.36, 0], [0.3, 0.07], [0.24, 0.03], [0, 0.03]].map(p => new THREE.Vector2(...p)), 22).rotateX(Math.PI / 2), 'plain', '#ffffff'); for (const [a, b] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) bk.add(geo.cyl(8), 'plain', '#5a3a4a', M(a * 0.09, b * 0.09, 0, Math.PI / 2, 0, 0, 0.042, 0.1, 0.042));
-    const bg2 = THREE.mergeGeometries(bk.b.get('plain')); const list = this.pickups.filter(p => p.kind === 'btn'); this.btnMesh = new THREE.InstancedMesh(bg2, toon({ vertexColors: true, roughness: 0.16, envMapIntensity: 1.2 }, 0.8), Math.max(1, list.length)); const c = new THREE.Color(), pc = ['#ff7a6b', '#ffd34d', '#5fc9e8', '#9be06a', '#ff9ec4']; list.forEach((p, i) => { p.i = i; this.btnMesh.setColorAt(i, c.set(pc[i % 5])); }); this.btnMesh.frustumCulled = false; this.btnMesh.castShadow = true; this.root.add(this.btnMesh); this.btns = list;
+    const bk = new Kit(); bk.add(new THREE.LatheGeometry([[0, -0.045], [0.27, -0.045], [0.325, -0.03], [0.35, 0], [0.34, 0.035], [0.31, 0.055], [0.275, 0.05], [0.25, 0.028], [0.2, 0.016], [0, 0.012]].map(p => new THREE.Vector2(...p)), 32).rotateX(Math.PI / 2), 'plain', '#ffffff'); for (const [a, b] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) bk.add(geo.cyl(8), 'plain', '#5a3a4a', M(a * 0.09, b * 0.09, 0, Math.PI / 2, 0, 0, 0.042, 0.1, 0.042));
+    const bg2 = THREE.mergeGeometries(bk.b.get('plain')); const list = this.pickups.filter(p => p.kind === 'btn'); this.btnMesh = new THREE.InstancedMesh(bg2, toon({ vertexColors: true, roughness: 0.42, envMapIntensity: 0.7 }, 0.35), Math.max(1, list.length)); const c = new THREE.Color(), pc = ['#bf5a48', '#cf9f45', '#4f8f9e', '#8a9f5a', '#c08690']; list.forEach((p, i) => { p.i = i; this.btnMesh.setColorAt(i, c.set(pc[i % 5])); }); this.btnMesh.frustumCulled = false; this.btnMesh.castShadow = true; this.root.add(this.btnMesh); this.btns = list;
+    // 找到每颗纽扣躺着的那块布；布动它也跟着动
+    for (const b of list) { if (b.w) continue; let best = null, bt = -1e9; const y = b.y - 0.75; for (const q of this.world.colliders) { const lx = q.lx(b.x, b.z), lz = q.lz(b.x, b.z); if (q.sdf(lx, lz) > 0) continue; const t = q.top(lx, lz); if (t < y + 0.5 && t > y - 1.3 && t > bt) { bt = t; best = q; } } if (best) { b.fy = bt; b.y = bt + 0.75; if (best.ent?.move) { b.c = best; b.lx = best.lx(b.x, b.z); b.lz = best.lz(b.x, b.z); b.dy = bt - best.y; } } }
   }
 
   // ---------- 更新 ----------
@@ -144,7 +148,12 @@ export class Level {
   update(dt, t, alpha) {
     this.t = t; for (const e of this.ents) { e.sync?.(alpha); e.tick?.(dt); }
     const m = this._m ??= new THREE.Matrix4(), q = this._q ??= new THREE.Quaternion(), u = this._u ??= new THREE.Vector3(0, 1, 0), p = this._p ??= new THREE.Vector3(), s = this._s ??= new THREE.Vector3();
-    for (const b of this.btns) { q.setFromAxisAngle(u, t * 2.4 + b.i * 0.35); s.setScalar(b.on ? 1 : 0); m.compose(p.set(b.x, b.y + Math.sin(t * 2.6 + b.i * 0.5) * 0.09, b.z), q, s); this.btnMesh.setMatrixAt(b.i, m); } this.btnMesh.instanceMatrix.needsUpdate = true;
+    const B = BEAR.value, qf = this._qf ??= new THREE.Quaternion(), qx = this._qx ??= new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -1.12);
+    for (const b of this.btns) { // 平时安静地躺着，熊走近了才弹起来打转
+      if (b.w) { const h = (t * 0.085 + b.w.o) % 1, a = t * 1.5 + b.w.o * 9; b.x = b.w.x + Math.cos(a) * b.w.r; b.z = b.w.z + Math.sin(a) * b.w.r; b.y = b.w.y0 + h * b.w.h; b.k = 1; }
+      else if (b.c) { const c = b.c; b.x = c.x + c.c * b.lx + c.s * b.lz; b.z = c.z - c.s * b.lx + c.c * b.lz; b.fy = c.y + b.dy; b.y = b.fy + 0.75; }
+      if (b.fy != null) { const dx = B.x - b.x, dz = B.z - b.z, near = b.on && dx * dx + dz * dz < 17 && Math.abs(B.y - b.fy) < 3; b.k += ((near ? 1 : 0) - b.k) * Math.min(1, dt * (near ? 8 : 2.5)); } else b.k = 1;
+      const k = b.k; q.setFromAxisAngle(u, t * 2.4 * k + b.i * 2.4); if (k < 0.99) { qf.setFromAxisAngle(u, b.i * 2.4).multiply(qx); q.slerp(qf, 1 - k); } s.setScalar(b.on ? 0.92 : 0); m.compose(p.set(b.x, (b.fy != null ? b.fy + 0.2 + k * 0.55 : b.y) + Math.sin(t * 2.6 + b.i * 0.5) * 0.07 * k, b.z), q, s); this.btnMesh.setMatrixAt(b.i, m); } this.btnMesh.instanceMatrix.needsUpdate = true;
     for (const b of this.pickups) if (b.g) { b.g.visible = b.on; b.g.children[0].rotation.y = t * 1.8; b.g.position.y = b.y + Math.sin(t * 2) * 0.12; }
   }
   /** 翻面：平台按离玩家的距离依次变化，像一圈波纹 */

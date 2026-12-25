@@ -42,6 +42,9 @@ export class Sound {
     switch (n) {
       case 'jump': this.sweep(250, 520, 0.16, 0.26); this.hit(t, 700, 0.08, 0.08); break;
       case 'jump2': this.sweep(380, 880, 0.19, 0.24); this.hit(t, 1500, 0.14, 0.09); break;
+      case 'grab': this.hit(t, 520, 0.07, 0.3, S, 'lowpass'); this.sweep(210, 160, 0.08, 0.14); break;
+      case 'climb': this.hit(t, 900, 0.2, 0.13, S, 'bandpass', 1900); this.sweep(230, 400, 0.24, 0.13); break;
+      case 'up': this.hit(t, 260, 0.09, 0.24, S, 'lowpass'); break;
       case 'dash': this.hit(t, 500, 0.3, 0.5, S, 'bandpass', 2600); this.sweep(420, 240, 0.2, 0.12, 'triangle'); break;
       case 'land': this.hit(t, 230, 0.13, Math.min(0.75, 0.18 + a * 0.03), S, 'lowpass'); this.sweep(140, 80, 0.09, Math.min(0.35, 0.07 + a * 0.015)); break;
       case 'step': this.hit(t, 420 + Math.random() * 180, 0.05, 0.085, S, 'lowpass'); break;

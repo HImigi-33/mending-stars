@@ -1,8 +1,9 @@
 // 主角：布偶小熊 himigi。朝向 +Z，脚底在 y=0，身高约 1.6。
 import * as THREE from './vendor/three.js';
 import { toon, tex, geo, Kit, M, plush, halo, starGeo } from './art.js';
+import { seedGeo, seedMat } from './props.js';
 
-const FUR = '#c58a53', CREAM = '#fff0d2', YELLOW = '#ffc949', DARK = '#33190f';
+const FUR = '#bd8750', CREAM = '#fff0d2', YELLOW = '#ffc949', DARK = '#33190f';
 /** 软乎乎的超椭球：半径 x/y/z，e 越大越方，w(y) 控制上下胖瘦，eb 是下半部分的竖向方度（越大底越平） */
 const blob = (x, y, z, e = 2, w = () => 1, d = 3, eb = e) => { const g = new THREE.SphereGeometry(1, 18 * d, 13 * d), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const a = p.getX(i), b = p.getY(i), c = p.getZ(i), v = b < 0 ? eb : e, Y = Math.sign(b) * Math.abs(b) ** (2 / v), R = Math.max(0, 1 - Math.abs(Y) ** v) ** (1 / v), k = R / Math.max(1e-6, (Math.abs(a) ** e + Math.abs(c) ** e) ** (1 / e)), f = w(Y); p.setXYZ(i, a * k * x * f, Y * y, c * k * z * f); } g.computeVertexNormals(); return g; };
 /** 上面那种形状在 (px,py) 处的表面深度 */
@@ -64,7 +65,9 @@ export class Bear {
     this.world = new THREE.Group();  // 毛线在世界坐标里
     // —— 蒲公英伞 ——
     const d = this.dandy = new THREE.Group(), dk = new Kit(); dk.add(geo.cyl(8), 'plain', '#8fbf5a', M(0, 0.55, 0, 0, 0, 0, 0.022, 1.15, 0.022)); dk.add(geo.sphere(1), 'plain', '#c9a86a', M(0, 1.12, 0, 0, 0, 0, 0.075));
-    for (let i = 0; i < 54; i++) { const a = i * 2.39996, y = 1 - i / 53 * 0.98, r = Math.sqrt(1 - y * y), dir = new THREE.Vector3(Math.cos(a) * r, y * 0.75 + 0.06, Math.sin(a) * r), q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize()); const m4 = new THREE.Matrix4().compose(dir.clone().multiplyScalar(0.36).add(new THREE.Vector3(0, 1.12, 0)), q, new THREE.Vector3(0.008, 0.7, 0.008)); dk.add(geo.cyl(5), 'plain', '#f6f1e4', m4); dk.add(geo.sphere(1), 'plain', '#ffffff', M(dir.x * 0.74, 1.12 + dir.y * 0.74, dir.z * 0.74, 0, a, 0, 0.115, 0.07, 0.115)); }
+    const sd = new THREE.InstancedMesh(seedGeo(), seedMat(), 54); sd.frustumCulled = false;
+    for (let i = 0; i < 54; i++) { const a = i * 2.39996, y = 1 - i / 53 * 0.98, r = Math.sqrt(1 - y * y), dir = new THREE.Vector3(Math.cos(a) * r, y * 0.75 + 0.06, Math.sin(a) * r), q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize()); const m4 = new THREE.Matrix4().compose(dir.clone().multiplyScalar(0.36).add(new THREE.Vector3(0, 1.12, 0)), q, new THREE.Vector3(0.008, 0.7, 0.008)); dk.add(geo.cyl(5), 'plain', '#f6f1e4', m4); sd.setMatrixAt(i, m4.compose(new THREE.Vector3(dir.x * 0.7, 1.12 + dir.y * 0.7, dir.z * 0.7), q.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), a * 3)), new THREE.Vector3(0.46, 0.4, 0.46))); }
+    d.add(sd);
     d.add(dk.build()); d.scale.setScalar(0.001); d.visible = false; this.arms[1].hand.add(d);
     // —— 毛线（钩索） ——
     const yk = new Kit(); yk.add(geo.cyl(8), 'thread', '#ff7a59', M(0, 0.5, 0), { uv: true }); this.yarn = yk.build(); this.yarn.visible = false; this.world.add(this.yarn);
@@ -78,7 +81,7 @@ export class Bear {
 
   kick(v) { this.sv += v; }          // 给挤压弹簧一个冲量
   event(type, d) {
-    if (type === 'jump') this.kick(5.5); else if (type === 'jump2') { this.kick(4); this.flipT = 0; } else if (type === 'dash') this.kick(3);
+    if (type === 'jump') this.kick(5.5); else if (type === 'jump2') { this.kick(4); this.flipT = 0; } else if (type === 'dash') this.kick(3); else if (type === 'grab') this.kick(2.4); else if (type === 'climb') this.kick(2); else if (type === 'up') this.kick(-3);
     else if (type === 'land') this.kick(-Math.min(9, 1.5 + d.impact * 0.42)); else if (type === 'bounce') this.kick(9);
   }
 
@@ -90,6 +93,12 @@ export class Bear {
     if (this.mode === 'sit') { g.bob = -0.17; g.l0 = g.l1 = -1.5; g.lz = 0.22; g.a0x = -0.5 + Math.sin(t * 1.3) * 0.05; g.a1x = -0.5; g.a0z = 0.3; g.a1z = 0.3; g.hx = -0.12 + Math.sin(t * 0.7) * 0.06; g.hy = Math.sin(t * 0.43) * 0.35; g.hz = Math.sin(t * 0.6) * 0.06; }
     else if (this.mode === 'cheer') { const j = Math.abs(Math.sin(t * 5)); g.bob = j * 0.28; g.a0x = g.a1x = -2.9; g.a0z = 0.35; g.a1z = 0.35; g.hx = -0.28; g.l0 = -0.25 * j; g.l1 = 0.25 * j; this.root.rotation.y += 0; rate = 18; }
     else if (s.hook) { const k = Math.max(-0.9, Math.min(0.9, s.swing || 0)); g.pitch = k; g.a1x = -3.05; g.a1z = 0.12; g.a0x = 0.35; g.a0z = 0.75; g.l0 = 0.35 + Math.sin(t * 6) * 0.12; g.l1 = -0.25 + Math.sin(t * 6 + 1) * 0.12; g.hx = -0.3; rate = 10; }
+    else if (s.ledge) { // 抓边：两手扒着、脚蹬墙；翻上去：手往下撑，先跨一条腿
+      const u = s.ledge.up ? s.ledge.u : 0, w = Math.sin(t * 5) * 0.12; rate = 20;
+      if (!s.ledge.up) { g.pitch = 0.16; g.a0x = g.a1x = -2.55; g.a0z = g.a1z = 0.35; g.l0 = -0.35 + w; g.l1 = -0.15 - w; g.hx = -0.34; }
+      else if (u < 0.5) { const k = u / 0.5; g.pitch = 0.2 + k * 0.42; g.a0x = g.a1x = -2.2 + k * 1.7; g.a0z = g.a1z = 0.25 + k * 0.3; g.l0 = -0.4 - k * 1.1; g.l1 = 0.35 * k; g.hx = -0.3; g.roll = k * 0.1; }
+      else { const k = (u - 0.5) / 0.5; g.pitch = 0.6 * (1 - k); g.a0x = g.a1x = -0.5 + k * 0.3; g.a0z = g.a1z = 0.5; g.l0 = -1.4 * (1 - k); g.l1 = 0.7 * (1 - k); g.hx = -0.25 * (1 - k); g.roll = 0.1 * (1 - k); }
+    }
     else if (s.dive || s.slide > 0) { this.lying = true; const f = s.dive ? Math.max(-0.25, Math.min(0.45, -s.vy * 0.045)) : 0.08; g.pitch = 1.32 + f; g.a0x = g.a1x = -2.85; g.a0z = g.a1z = 0.32; g.l0 = 0.25 + Math.sin(t * 26) * 0.12; g.l1 = 0.25 - Math.sin(t * 26) * 0.12; g.lz = 0.14; g.hx = -0.75; g.bob = s.slide > 0 ? -0.24 : -0.06; rate = 24; }
     else if (s.glide) { g.a1x = -3.05; g.a1z = 0.1; g.a0x = -0.5; g.a0z = 0.95; g.l0 = 0.3 + Math.sin(t * 3) * 0.2; g.l1 = 0.15 - Math.sin(t * 3) * 0.2; g.pitch = 0.1 + sp * 0.018; g.roll = Math.sin(t * 2.2) * 0.09; g.hx = -0.2; rate = 9; }
     else if (!s.ground) {
@@ -98,7 +107,7 @@ export class Bear {
       else { const w = Math.sin(t * 22) * 0.18 * -up; g.a0x = -2.2 + w; g.a1x = -2.2 - w; g.a0z = g.a1z = 0.85; g.l0 = -0.35 + w; g.l1 = 0.1 - w; g.hx = 0.18; }
       if (this.flipT < 0.42) { g.l0 = g.l1 = -1.3; g.a0x = g.a1x = -1.1; g.hx = 0.4; rate = 26; }
     } else if (sp > 0.4) {
-      const k = Math.min(1, sp / 8.2); this.run += dt * (5.5 + sp * 1.25); const a = Math.sin(this.run), b = Math.abs(Math.cos(this.run));
+      const k = Math.min(1, sp / 7.6); this.run += dt * (3.5 + sp * 1.9); const a = Math.sin(this.run), b = Math.abs(Math.cos(this.run));
       g.l0 = a * (0.45 + 0.6 * k); g.l1 = -a * (0.45 + 0.6 * k); g.a0x = -a * (0.35 + 0.65 * k); g.a1x = a * (0.35 + 0.65 * k); g.a0z = g.a1z = 0.3 + 0.18 * k; g.bob = b * 0.085 * k; g.pitch = 0.2 * k; g.roll = a * 0.055; g.hx = -0.13 * k; g.hz = -a * 0.05; g.ty = a * 0.14 * k; rate = 22;
       g.roll += Math.max(-0.22, Math.min(0.22, -(s.turn || 0) * 0.05));
       this.stepped = Math.sign(a) !== this.lastA; this.lastA = Math.sign(a);
