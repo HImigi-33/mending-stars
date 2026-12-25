@@ -49,6 +49,11 @@ export class Sound {
       case 'up': this.hit(t, 260, 0.09, 0.24, S, 'lowpass'); break;
       case 'dash': this.hit(t, 500, 0.3, 0.5, S, 'bandpass', 2600); this.sweep(420, 240, 0.2, 0.12, 'triangle'); break;
       case 'land': this.hit(t, 230, 0.13, Math.min(0.75, 0.18 + a * 0.03), S, 'lowpass'); this.sweep(140, 80, 0.09, Math.min(0.35, 0.07 + a * 0.015)); break;
+      case 'crouch': this.hit(t, 620, 0.11, 0.2, S, 'lowpass', 260); this.sweep(250, 170, 0.1, 0.12); break;
+      case 'stand': this.hit(t, 420, 0.09, 0.12, S, 'lowpass', 800); this.sweep(180, 270, 0.1, 0.1); break;
+      case 'curl': this.sweep(300, 740, 0.17, 0.2, 'triangle'); this.hit(t, 900, 0.17, 0.16, S, 'bandpass', 2400); break;
+      case 'drop': this.hit(t, 2200, 0.3, 0.26, S, 'bandpass', 500); this.sweep(760, 210, 0.3, 0.12); break;
+      case 'plop': { const k = Math.min(1, a / 6); this.hit(t, 210, 0.26, 0.6 + k * 0.3, S, 'lowpass', 70); this.sweep(130, 46, 0.2, 0.4 + k * 0.2); this.hit(t + 0.02, 1500, 0.24, 0.12 + k * 0.08, S, 'bandpass', 500); /* 棉花被坐扁，又“啾”地鼓回来 */ setTimeout(() => this.ctx.state === 'running' && this.sweep(430, 820, 0.09, 0.11, 'triangle'), 170); break; }
       case 'step': this.hit(t, 420 + Math.random() * 180, 0.05, 0.085, S, 'lowpass'); break;
       case 'btn': { if (t - this.comboT > 1.1) this.combo = 0; this.comboT = t; const d = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24][Math.min(10, this.combo++)]; box(784 * 2 ** (d / 12), 0, 0.2); box(1568 * 2 ** (d / 12), 0.045, 0.08); break; }
       case 'star': [0, 4, 7, 12, 16, 19, 24].forEach((d, i) => box(523 * 2 ** (d / 12), i * 0.07, 0.24)); break;
