@@ -49,6 +49,20 @@
   <nav><button id="next" class="felt coral"></button><button id="again" class="felt sky">再玩一次</button></nav></section>
 <div id="meter" hidden></div>
 <div id="fade"></div>
-<script type="module" src="js/main.js"></script>
+<script type="module">
+// GitHub Pages 会让浏览器把旧文件留十分钟，更新后容易看到旧版，甚至新旧混用。
+// 所以在网站上：发现换了新版，就先把所有文件换成新的再开始；已经是最新的就直接开始。
+const go = () => import('./js/main.js');
+if (!/\.github\.io$/.test(location.hostname)) go(); else {
+  const get = u => fetch(u, { cache: 'no-cache' }), put = (s, k, v) => { try { s.setItem(k, v); } catch { } }, has = (s, k) => { try { return s.getItem(k); } catch { return null; } };
+  const mine = Date.parse(document.lastModified), key = String(mine), seen = new Set(), css = document.querySelector('link[href="css/style.css"]');
+  const pull = async u => { if (seen.has(u)) return; seen.add(u); const t = await (await get(u)).text(); if (!u.includes('/vendor/')) await Promise.all([...t.matchAll(/^import\s(?:[^;]*?from\s)?'(\.[^']+)'/gm)].map(m => pull(new URL(m[1], u).href))); };
+  const all = () => { seen.clear(); return Promise.all([pull(new URL('js/main.js', document.baseURI).href), get(css.href).then(r => r.blob())]).catch(() => { }); };
+  const newer = get(location.href.split('#')[0]).then(r => { const t = Date.parse(r.headers.get('last-modified')); return r.ok && t - mine > 60000 && has(sessionStorage, 'ms-reload') !== String(t) ? t : 0; }).catch(() => 0);
+  const again = async n => { await all(); put(sessionStorage, 'ms-reload', n); location.reload(); };
+  if (has(localStorage, 'ms-built') === key) { go(); const n = await newer; if (n && !['busy', 'play', 'pause'].includes(window.__g?.state)) again(n); }
+  else { const n = await newer; if (n) again(n); else { await all(); css.href = 'css/style.css?' + mine; put(localStorage, 'ms-built', key); go(); } }
+}
+</script>
 </body>
 </html>
