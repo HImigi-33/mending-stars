@@ -2,10 +2,11 @@
 import * as THREE from './vendor/three.js';
 import { toon, tex, geo, Kit, M, plush, halo, starGeo } from './art.js';
 import { seedGeo, seedMat } from './props.js';
+import { LITE } from './lite.js';
 
 const FUR = '#bd8750', CREAM = '#fff0d2', YELLOW = '#ffc949', DARK = '#33190f';
 /** 软乎乎的超椭球：半径 x/y/z，e 越大越方，w(y) 控制上下胖瘦，eb 是下半部分的竖向方度（越大底越平） */
-const blob = (x, y, z, e = 2, w = () => 1, d = 3, eb = e) => { const g = new THREE.SphereGeometry(1, 18 * d, 13 * d), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const a = p.getX(i), b = p.getY(i), c = p.getZ(i), v = b < 0 ? eb : e, Y = Math.sign(b) * Math.abs(b) ** (2 / v), R = Math.max(0, 1 - Math.abs(Y) ** v) ** (1 / v), k = R / Math.max(1e-6, (Math.abs(a) ** e + Math.abs(c) ** e) ** (1 / e)), f = w(Y); p.setXYZ(i, a * k * x * f, Y * y, c * k * z * f); } g.computeVertexNormals(); return g; };
+const blob = (x, y, z, e = 2, w = () => 1, d = 3, eb = e) => { if (LITE) d *= 0.5; /* 手机上少分几段 */ const g = new THREE.SphereGeometry(1, 18 * d, 13 * d), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const a = p.getX(i), b = p.getY(i), c = p.getZ(i), v = b < 0 ? eb : e, Y = Math.sign(b) * Math.abs(b) ** (2 / v), R = Math.max(0, 1 - Math.abs(Y) ** v) ** (1 / v), k = R / Math.max(1e-6, (Math.abs(a) ** e + Math.abs(c) ** e) ** (1 / e)), f = w(Y); p.setXYZ(i, a * k * x * f, Y * y, c * k * z * f); } g.computeVertexNormals(); return g; };
 /** 上面那种形状在 (px,py) 处的表面深度 */
 const surf = ([x, y, z, e, w = () => 1, , eb = e], px, py) => { const b = py / y, f = w(b), v = b < 0 ? eb : e, r = Math.max(0, 1 - Math.abs(b) ** v) ** (e / v) - Math.abs(px / (x * f)) ** e; return r > 0 ? z * f * r ** (1 / e) : 0; };
 const rb = (w, h, d, r, s = 2) => new THREE.RoundedBoxGeometry(w, h, d, s, Math.min(r, w * 0.49, h * 0.49, d * 0.49));

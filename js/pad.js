@@ -83,7 +83,7 @@ const made = {}, art = (k, px) => made[k + px] ??= k === 'hoop' ? hoop(px) : k =
 
 /** 穿上：把画布塞进按钮里。返回换技能图案、提示里用的小图标 */
 export function dress() {
-  const $ = i => document.getElementById(i), d = Math.min(3, Math.max(2, devicePixelRatio || 1)), put = (el, k, css) => { const c = art(k, Math.round(css * d)); el.append(c); return c; };
+  const $ = i => document.getElementById(i), d = 2, put = (el, k, css) => { const c = art(k, Math.round(css * d)); el.append(c); return c; };
   put($('stick'), 'hoop', 152); put($('stick').querySelector('i'), 'knob', 72); put($('tJump'), 'jump', 108); put($('tJump'), 'glide', 108).className = 'g'; put($('tDash'), 'dash', 82); put($('pauseB'), 'pause', 58); let cur = null; const mini = {}, sk = $('tSkill');
   return {
     skill(k) { if (k === cur || !ICONS[k]) return; cur = k; sk.replaceChildren(); if (k !== 'glide') put(sk, k, 82); },

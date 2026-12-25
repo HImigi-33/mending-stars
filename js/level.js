@@ -1,7 +1,8 @@
 // 关卡搭建器：每个构件同时生成碰撞体和模型。坐标 y 一律指「能站的顶面」。
 import * as THREE from './vendor/three.js';
 import { Collider, World } from './physics.js';
-import { Kit, M, mat, tex, toon, geo, rrect, loft, stitches, rng, halo, starGeo, furry, TIME, glowTex, glintTex, BEAR } from './art.js';
+import { Kit, M, mat, tex, toon, geo, rrect, loft, stitches, rng, halo, starGeo, furry, TIME, glowTex, glintTex, BEAR, few } from './art.js';
+import { LITE } from './lite.js';
 
 const WHITE = '#fff8ea', TAU = Math.PI * 2;
 export class Level {
@@ -51,7 +52,7 @@ export class Level {
       const a = this.rand() * 6; k.add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[0.83, -h * 0.55], [0.95, -h * 0.62], [1.02, -h * 0.8], [0.98, -h * 1.02]].map(([q, y], i) => new THREE.Vector3(Math.cos(a + i * 0.12) * r * q, y, Math.sin(a + i * 0.12) * r * q))), 14, 0.045, 5), 'plain', c);
     }, { cam: h > 6, ...o });
   }
-  disc(r, h, b = 0.09) { b = Math.min(b, h / 2); return new THREE.LatheGeometry([[0, -h / 2], [r - b, -h / 2], [r, -h / 2 + b], [r, h / 2 - b], [r - b, h / 2], [0, h / 2]].map(p => new THREE.Vector2(...p)), 40); }
+  disc(r, h, b = 0.09) { b = Math.min(b, h / 2); return new THREE.LatheGeometry([[0, -h / 2], [r - b, -h / 2], [r, -h / 2 + b], [r, h / 2 - b], [r - b, h / 2], [0, h / 2]].map(p => new THREE.Vector2(...p)), few(40)); }
   /** 大纽扣 */
   button(x, y, z, r, o = {}) {
     const c = o.c || this.pick(); return this.place(x, y, z, { hx: r, hz: r, r, h: 0.45 }, k => {
@@ -136,8 +137,8 @@ export class Level {
     for (const k of this.chunks.values()) { const g = k.build(); this.root.add(g); g.traverse(o => { if (o.isMesh) { o.matrixAutoUpdate = false; } }); }
     this.flushInst();
     // 小纽扣
-    const bk = new Kit(); bk.add(new THREE.LatheGeometry([[0, -0.045], [0.27, -0.045], [0.325, -0.03], [0.35, 0], [0.34, 0.035], [0.31, 0.055], [0.275, 0.05], [0.25, 0.028], [0.2, 0.016], [0, 0.012]].map(p => new THREE.Vector2(...p)), 32).rotateX(Math.PI / 2), 'plain', '#ffffff'); for (const [a, b] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) bk.add(geo.cyl(8), 'plain', '#5a3a4a', M(a * 0.09, b * 0.09, 0, Math.PI / 2, 0, 0, 0.042, 0.1, 0.042));
-    const bg2 = THREE.mergeGeometries(bk.b.get('plain')); const list = this.pickups.filter(p => p.kind === 'btn'); this.btnMesh = new THREE.InstancedMesh(bg2, toon({ vertexColors: true, roughness: 0.42, envMapIntensity: 0.7 }, 0.35), Math.max(1, list.length)); const c = new THREE.Color(), pc = ['#bf5a48', '#cf9f45', '#4f8f9e', '#8a9f5a', '#c08690']; list.forEach((p, i) => { p.i = i; this.btnMesh.setColorAt(i, c.set(pc[i % 5])); }); this.btnMesh.frustumCulled = false; this.btnMesh.castShadow = true; this.root.add(this.btnMesh); this.btns = list;
+    const bk = new Kit(); bk.add(new THREE.LatheGeometry([[0, -0.045], [0.27, -0.045], [0.325, -0.03], [0.35, 0], [0.34, 0.035], [0.31, 0.055], [0.275, 0.05], [0.25, 0.028], [0.2, 0.016], [0, 0.012]].filter((_, i) => !LITE || [0, 1, 3, 5, 7, 9].includes(i)).map(p => new THREE.Vector2(...p)), LITE ? 14 : 32).rotateX(Math.PI / 2), 'plain', '#ffffff'); for (const [a, b] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) bk.add(geo.cyl(8), 'plain', '#5a3a4a', M(a * 0.09, b * 0.09, 0, Math.PI / 2, 0, 0, 0.042, 0.1, 0.042));
+    const bg2 = THREE.mergeGeometries(bk.b.get('plain')); const list = this.pickups.filter(p => p.kind === 'btn'); this.btnMesh = new THREE.InstancedMesh(bg2, toon({ vertexColors: true, roughness: 0.42, envMapIntensity: 0.7 }, 0.35), Math.max(1, list.length)); const c = new THREE.Color(), pc = ['#bf5a48', '#cf9f45', '#4f8f9e', '#8a9f5a', '#c08690']; list.forEach((p, i) => { p.i = i; this.btnMesh.setColorAt(i, c.set(pc[i % 5])); }); this.btnMesh.frustumCulled = false; this.btnMesh.castShadow = !LITE; this.root.add(this.btnMesh); this.btns = list;
     // 找到每颗纽扣躺着的那块布；布动它也跟着动
     for (const b of list) { if (b.w) continue; let best = null, bt = -1e9; const y = b.y - 0.75; for (const q of this.world.colliders) { const lx = q.lx(b.x, b.z), lz = q.lz(b.x, b.z); if (q.sdf(lx, lz) > 0) continue; const t = q.top(lx, lz); if (t < y + 0.5 && t > y - 1.3 && t > bt) { bt = t; best = q; } } if (best) { b.fy = bt; b.y = bt + 0.75; if (best.ent?.move) { b.c = best; b.lx = best.lx(b.x, b.z); b.lz = best.lz(b.x, b.z); b.dy = bt - best.y; } } }
   }

@@ -1,5 +1,6 @@
 // 美术基础：布料/木头贴图、卡通材质、会合并网格的 Kit、短绒毛。
 import * as THREE from './vendor/three.js';
+import { LITE, LINK, liteToon, litePlush, litePack, kitId } from './lite.js';
 
 // ---------- 随机 ----------
 export function rng(seed = 1) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -16,9 +17,11 @@ const fbm = (u, v, f, o = 4, s = 0, fy = f) => { let r = 0, a = 0.5, t = 0; for 
 const hex = h => { const n = parseInt(h.slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255]; };
 /** px(u,v,o)：写 o.h 高度(米级比例) o.r/g/b 颜色 o.q 粗糙度 */
 function bake(n, strength, px) {
+  const N0 = n; if (LITE) { n >>= 1; strength /= 2; } // 手机上烘一半边长：快四倍，也只占四分之一显存
   const H = new Float32Array(n * n), C = new Uint8ClampedArray(n * n * 4), N = new Uint8Array(n * n * 4), o = { h: 0, r: 255, g: 255, b: 255, q: 0.85, x: 0, y: 0 };
-  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const i = y * n + x; o.r = o.g = o.b = 255; o.q = 0.85; o.h = 0; o.x = x; o.y = y; px(x / n, y / n, o); H[i] = o.h; C[i * 4] = o.r; C[i * 4 + 1] = o.g; C[i * 4 + 2] = o.b; C[i * 4 + 3] = 255; N[i * 4 + 3] = sat(o.q) * 255; }
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const i = y * n + x; o.r = o.g = o.b = 255; o.q = 0.85; o.h = 0; o.x = x * N0 / n; o.y = y * N0 / n; px(x / n, y / n, o); H[i] = o.h; C[i * 4] = o.r; C[i * 4 + 1] = o.g; C[i * 4 + 2] = o.b; C[i * 4 + 3] = 255; N[i * 4 + 3] = sat(o.q) * 255; }
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const i = y * n + x, dx = (H[y * n + (x + 1) % n] - H[y * n + (x + n - 1) % n]) * strength, dy = (H[((y + 1) % n) * n + x] - H[((y + n - 1) % n) * n + x]) * strength, l = 1 / Math.sqrt(dx * dx + dy * dy + 1); N[i * 4] = (-dx * l * 0.5 + 0.5) * 255; N[i * 4 + 1] = (-dy * l * 0.5 + 0.5) * 255; N[i * 4 + 2] = (l * 0.5 + 0.5) * 255; }
+  if (LITE) { const T = (d, s) => wrapTex(new THREE.DataTexture(new Uint8Array(d.buffer), n, n), s); let a, b; return Object.defineProperty({ get map() { return a ??= T(C, true); }, get normalMap() { return b ??= T(N); } }, 'raw', { value: { n, C, N } }); }
   const nr = new Uint8Array(N), rg = new Uint8Array(n * n * 4); for (let i = 0; i < n * n; i++) { rg[i * 4 + 1] = N[i * 4 + 3]; rg[i * 4 + 3] = 255; nr[i * 4 + 3] = 255; }
   const T = (d, s) => { const t = new THREE.DataTexture(d, n, n); return wrapTex(t, s); }; return { map: T(new Uint8Array(C.buffer), true), normalMap: T(nr), roughnessMap: T(rg) };
 }
@@ -95,8 +98,9 @@ export function rimPatch(m, amount = 0.5, extra) {
   };
   m.customProgramCacheKey = () => 'pbr' + amount + (extra ? extra.key : ''); return m;
 }
-export const toon = (o = {}, rim = 0.5, extra = (o.metalness > 0.3 ? null : fabric(null, 1, 0.35))) => rimPatch(new THREE.MeshStandardMaterial({ roughness: 0.82, metalness: 0, ...o }), rim, extra);
+export const toon = (o = {}, rim = 0.5, extra = (LITE || o.metalness > 0.3 ? null : fabric(null, 1, 0.35))) => LITE ? liteToon(o, rim, extra) : rimPatch(new THREE.MeshStandardMaterial({ roughness: 0.82, metalness: 0, ...o }), rim, extra);
 
+Object.assign(LINK, { RIM, TIME, BEAR, WIND });
 const mats = {}, texs = {}; export const tex = name => texs[name] ??= TEX[name].make();
 export function mat(name) {
   if (mats[name]) return mats[name];
@@ -110,8 +114,11 @@ export function mat(name) {
   return mats[name] = m;
 }
 
+/** 手机上每种布料的编号和手感：边缘绒毛、高光、金属、自发光（2 表示完全自己发光） */
+function clothId(name) { const k = name === 'glow' || name === 'lum' || !TEX[name] ? 'felt' : name, p = TEX[k].props, sp = p.spec ?? 0; return kitId(name, k, () => tex(k), name === 'glow' ? [0, 0, 0, 2] : name === 'lum' ? [0.8, 0, 0, 0.85] : [p.fuzz ?? 0.4, p.metal ? 1 : sp > 0.6 ? sp : 0, p.metal || 0, 0]); }
+
 // ---------- 网格工具 ----------
-const _c = new THREE.Color(), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new THREE.Vector3(), _s = new THREE.Vector3();
+const _c = new THREE.Color(), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _n = new THREE.Matrix3(), hues = {};
 export function M(x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = sx, sz = sx) { return new THREE.Matrix4().compose(_p.set(x, y, z), _q.setFromEuler(_e.set(rx, ry, rz)), _s.set(sx, sy, sz)); }
 function boxUV(g, size) { // 按法线方向投影，贴图密度在任何尺寸下都一致
   const p = g.attributes.position, n = g.attributes.normal, uv = new Float32Array(p.count * 2);
@@ -125,7 +132,7 @@ function boxUV(g, size) { // 按法线方向投影，贴图密度在任何尺寸
 export class Kit {
   constructor() { this.b = new Map(); this.base = null; }
   add(geo, mt, color, m4, o = {}) {
-    const g = geo.clone(); for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k);
+    if (LITE && !o.pre) return this.quick(geo, mt, color, m4, o); const g = geo.clone(); for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k);
     if (o.pre) g.applyMatrix4(o.pre);
     if (!o.uv) boxUV(g, (TEX[mt]?.size || 3) * (o.size || 1));
     if (o.off) { const u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) + o.off, u.getY(i) + o.off * 1.7); }
@@ -137,24 +144,37 @@ export class Kit {
     if (m4) g.applyMatrix4(m4); if (this.base) g.applyMatrix4(this.base);
     if (!this.b.has(mt)) this.b.set(mt, []); this.b.get(mt).push(g); return this;
   }
+  /** 和 add 一样的结果，但只走一遍顶点、不来回复制。手机上进关要快不少 */
+  quick(geo, mt, color, m4, o) {
+    const P = geo.attributes.position.array, N = geo.attributes.normal.array, n = P.length / 3, pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 3), uv = o.uv ? geo.attributes.uv.array.slice() : new Float32Array(n * 2), k = 1 / ((TEX[mt]?.size || 3) * (o.size || 1)), off = o.off || 0, ao = o.ao || 0;
+    if (!geo.boundingBox) geo.computeBoundingBox(); if (!geo.boundingSphere) geo.computeBoundingSphere(); const y0 = geo.boundingBox.min.y, yr = Math.max(0.001, geo.boundingBox.max.y - y0), W = this.base ? (m4 ? _m.multiplyMatrices(this.base, m4) : _m.copy(this.base)) : m4 ? _m.copy(m4) : _m.identity(), e = W.elements, q = _n.getNormalMatrix(W).elements; if (typeof color === 'string') _c.copy(hues[color] ??= new THREE.Color(color)); else _c.set(color); const { r, g, b } = _c;
+    for (let i = 0, a = 0, t = 0; i < n; i++, a += 3, t += 2) {
+      const x = P[a], y = P[a + 1], z = P[a + 2], u = N[a], v = N[a + 1], w = N[a + 2], h = 1 - ao * (1 - (y - y0) / yr); pos[a] = e[0] * x + e[4] * y + e[8] * z + e[12]; pos[a + 1] = e[1] * x + e[5] * y + e[9] * z + e[13]; pos[a + 2] = e[2] * x + e[6] * y + e[10] * z + e[14];
+      const X = q[0] * u + q[3] * v + q[6] * w, Y = q[1] * u + q[4] * v + q[7] * w, Z = q[2] * u + q[5] * v + q[8] * w, l = 1 / (Math.sqrt(X * X + Y * Y + Z * Z) || 1); nor[a] = X * l; nor[a + 1] = Y * l; nor[a + 2] = Z * l; col[a] = r * h; col[a + 1] = g * h; col[a + 2] = b * Math.min(1, h * 1.06);
+      if (!o.uv) { const A = Math.abs(u), B = Math.abs(v), C = Math.abs(w), up = B >= A && B >= C, side = !up && A >= C; uv[t] = (side ? z : x) * k + off; uv[t + 1] = (up ? z : y) * k + off * 1.7; } else if (off) { uv[t] += off; uv[t + 1] += off * 1.7; }
+    }
+    const G = new THREE.BufferGeometry(); for (const [name, d, size] of [['position', pos, 3], ['normal', nor, 3], ['uv', uv, 2], ['color', col, 3]]) G.setAttribute(name, new THREE.BufferAttribute(d, size)); G.setIndex(geo.index ? geo.index : [...Array(n).keys()]); G.userData.fine = geo.boundingSphere.radius * W.getMaxScaleOnAxis() < 0.3; if (!this.b.has(mt)) this.b.set(mt, []); this.b.get(mt).push(G); return this;
+  }
   build(shadow = true) {
-    const G = new THREE.Group();
+    const G = new THREE.Group(); if (LITE) { const all = []; for (const [k, list] of this.b) if (!k.startsWith('ch:')) { const id = clothId(k); for (const g of list) all.push([id, g]); this.b.delete(k); } if (all.length) litePack(G, all, shadow); all.forEach(q => q[1].dispose()); }
     for (const [k, list] of this.b) { const g = THREE.mergeGeometries(list); const m = new THREE.Mesh(g, mat(k)); m.castShadow = shadow && k !== 'glow' && !k.startsWith('ch:'); m.receiveShadow = k !== 'glow'; G.add(m); list.forEach(q => q.dispose()); }
     this.b.clear(); return G;
   }
 }
 
+/** 手机上圆的东西少分几段 */
+export const few = (n, min = 5) => LITE ? Math.min(n, Math.max(min, Math.round(n * 0.55))) : n;
 // 常用几何体（复用）
 const cache = {}; const once = (k, f) => cache[k] ??= f();
 export const geo = {
-  sphere: (d = 2) => once('sp' + d, () => new THREE.SphereGeometry(1, 12 * d, 8 * d)),
-  cyl: (n = 24) => once('cy' + n, () => new THREE.CylinderGeometry(1, 1, 1, n)),
-  cone: (n = 16) => once('co' + n, () => new THREE.ConeGeometry(1, 1, n, 3)),
+  sphere: (d = 2) => once('sp' + d, () => LITE ? new THREE.SphereGeometry(1, d < 1 ? 6 : 2 + 6 * d, d < 1 ? 4 : 2 + 4 * d) : new THREE.SphereGeometry(1, 12 * d, 8 * d)),
+  cyl: (n = 24) => once('cy' + n, () => new THREE.CylinderGeometry(1, 1, 1, few(n))),
+  cone: (n = 16) => once('co' + n, () => new THREE.ConeGeometry(1, 1, few(n), LITE ? 1 : 3)),
   box: () => once('bx', () => new THREE.BoxGeometry(1, 1, 1)),
-  stitch: () => once('st', () => new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[-0.115, -0.03, 0], [-0.075, 0.008, 0], [0, 0.02, 0], [0.075, 0.008, 0], [0.115, -0.03, 0]].map(p => new THREE.Vector3(...p))), 6, 0.021, 6)),
+  stitch: () => once('st', () => new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[-0.115, -0.03, 0], [-0.075, 0.008, 0], [0, 0.02, 0], [0.075, 0.008, 0], [0.115, -0.03, 0]].map(p => new THREE.Vector3(...p))), LITE ? 3 : 6, 0.021, LITE ? 3 : 6)),
   plane: () => once('pl', () => new THREE.PlaneGeometry(1, 1)),
-  rbox: (w, h, d, r = 0.2, s = 3) => new THREE.RoundedBoxGeometry(w, h, d, s, Math.min(r, w / 2 - 0.01, h / 2 - 0.01, d / 2 - 0.01)),
-  torus: (R, r, a = 28, b = 8) => once(`to${R}|${r}|${a}`, () => new THREE.TorusGeometry(R, r, b, a)),
+  rbox: (w, h, d, r = 0.2, s = 3) => new THREE.RoundedBoxGeometry(w, h, d, LITE ? 1 : s, Math.min(r, w / 2 - 0.01, h / 2 - 0.01, d / 2 - 0.01)),
+  torus: (R, r, a = 28, b = 8) => once(`to${R}|${r}|${a}`, () => new THREE.TorusGeometry(R, r, few(b, 4), few(a, 10))),
 };
 export function rrect(hx, hz, r, step = 0.55) { // 圆角矩形轮廓，等距取点：[x,z,nx,nz]
   r = Math.min(r, hx, hz); const pts = [], corner = [[1, 1, 0], [-1, 1, 1], [-1, -1, 2], [1, -1, 3]];
@@ -184,6 +204,10 @@ export function stitches(kit, pts, y, inset, color = '#fff', len = 1, every = 1)
 const furMats = {};
 function furMat(color, len, den, N) {
   const key = [color, len, den, N].join(); if (furMats[key]) return furMats[key];
+  if (LITE) { const f = s => { // 层数少、每根毛粗一点，算式也短
+    s.vertexShader = 'uniform float uTime; varying float vH; varying vec3 vP0;\n' + s.vertexShader.replace('#include <begin_vertex>', `float h=(float(gl_InstanceID)+1.)/${N.toFixed(1)}; vH=h; vP0=position; vec3 nn=normalize(normal),sw=vec3(sin(position.y*9.+position.z*7.),-.85,cos(position.x*8.+position.y*6.))*vec3(.55,1.,.55); sw-=nn*dot(sw,nn); vec3 transformed=position+(nn*h*(1.-.18*h)+sw*h*h*.62)*${len.toFixed(4)};`);
+    s.fragmentShader = 'varying float vH; varying vec3 vP0; float fh(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}\n' + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>\n vec3 q=vP0*${den.toFixed(1)},id=floor(q); float rnd=fh(id),top=(.42+.58*rnd)*(.72+.42*vA); if(vH>top||length(fract(q)-.5-(vec3(fh(id+7.),rnd,fh(id+19.))-.5)*.4)>mix(.86,.22,saturate(vH/top))) discard; diffuseColor.rgb*=mix(.4,1.18,pow(vH,.75))*(.84+.3*rnd);`);
+  }; f.key = 'fur' + key; return furMats[key] = toon({ color, roughness: 0.9 }, 0.8, f); }
   const m = new THREE.MeshStandardMaterial({ color, roughness: 0.9, envMapIntensity: 0.9 });
   m.onBeforeCompile = s => {
     s.uniforms.uRim = RIM; s.uniforms.uTime = TIME;
@@ -200,8 +224,9 @@ function furMat(color, len, den, N) {
   m.customProgramCacheKey = () => 'fur' + key; return furMats[key] = m;
 }
 export function furry(g, color, { len = 0.05, den = 46, n = 9, under } = {}) {
+  if (LITE) { n = Math.min(n, 5); if (g.type === 'SphereGeometry') { const p = g.parameters; g = new THREE.SphereGeometry(p.radius, few(p.widthSegments), few(p.heightSegments)); } }
   const G = new THREE.Group(), base = new THREE.Mesh(g, toon({ color: under || new THREE.Color(color).multiplyScalar(0.42), roughness: 1 }, 0.1)); base.castShadow = base.receiveShadow = true;
-  const f = new THREE.InstancedMesh(g, furMat(color, len, den, n), n); const I = new THREE.Matrix4(); for (let i = 0; i < n; i++) f.setMatrixAt(i, I); f.frustumCulled = false; f.receiveShadow = true;
+  const f = new THREE.InstancedMesh(g, furMat(color, len, den, n), n); const I = new THREE.Matrix4(); for (let i = 0; i < n; i++) f.setMatrixAt(i, I); f.frustumCulled = false; f.receiveShadow = true; f.userData.solo = true; if (LITE) { f.boundingSphere = new THREE.Sphere().copy((g.computeBoundingSphere(), g.boundingSphere)); f.boundingSphere.radius += len; f.frustumCulled = true; }
   G.add(base, f); return G;
 }
 
@@ -211,7 +236,7 @@ export function glowTex() { return once('glowtex', () => texOf(canvas(128, (g, n
 /** 四芒星光 */
 export function glintTex() { return once('glint', () => texOf(canvas(256, (g, n) => { const d = g.createImageData(n, n); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const a = Math.abs(x - n / 2) / (n / 2), b = Math.abs(y - n / 2) / (n / 2), r = Math.hypot(a, b), f = Math.max(0, 1 - r), v = Math.min(1, (0.0035 / (a * b * 1.6 + 0.0028)) * f * f * 0.75 + Math.exp(-r * r * 90) + Math.exp(-r * r * 12) * 0.16 * f), i = (y * n + x) * 4; d.data[i] = d.data[i + 1] = d.data[i + 2] = 255; d.data[i + 3] = v * 255; } g.putImageData(d, 0, 0); }))); }
 export function halo(color, size, op = 0.8) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color, transparent: true, opacity: op * 0.55, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); s.material.onBeforeCompile = q => { q.vertexShader = q.vertexShader.replace('#include <fog_vertex>', '#include <fog_vertex>\n { float o=length(modelMatrix[0].xyz)*.42; vec4 e=projectionMatrix*vec4(mvPosition.xyz*(1.-min(.8,o/max(.1,-mvPosition.z))),1.); gl_Position.z=e.z/e.w*gl_Position.w; }'); }; s.material.customProgramCacheKey = () => 'softhalo'; s.scale.setScalar(size); return s; }
-export function starGeo(R = 1, r = 0.55, depth = 0.3, puff = 0.14) { return once(`star${R}${r}${depth}`, () => { const s = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2 + Math.PI / 2, q = i % 2 ? r : R; i ? s.lineTo(Math.cos(a) * q, Math.sin(a) * q) : s.moveTo(Math.cos(a) * q, Math.sin(a) * q); } s.closePath(); const g = new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: true, bevelSize: puff, bevelThickness: puff, bevelSegments: 4 }); g.center(); return g; }); }
+export function starGeo(R = 1, r = 0.55, depth = 0.3, puff = 0.14) { return once(`star${R}${r}${depth}`, () => { const s = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2 + Math.PI / 2, q = i % 2 ? r : R; i ? s.lineTo(Math.cos(a) * q, Math.sin(a) * q) : s.moveTo(Math.cos(a) * q, Math.sin(a) * q); } s.closePath(); const g = new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: true, bevelSize: puff, bevelThickness: puff, bevelSegments: LITE ? 1 : 4 }); g.center(); return g; }); }
 
 // ---------- 天空 ----------
 export function makeSky() {
@@ -220,7 +245,7 @@ export function makeSky() {
     side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false, uniforms: u,
     vertexShader: 'varying vec3 d; void main(){ d=normalize(position); gl_Position=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position,1.); gl_Position.z=gl_Position.w*.9999; }',
     fragmentShader: `varying vec3 d; uniform vec3 top,mid,low,sun,sunCol; uniform float stars,uTime,moon;
-      float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);float a=fract(sin(dot(i,vec2(127.1,311.7)))*43758.5),b=fract(sin(dot(i+vec2(1,0),vec2(127.1,311.7)))*43758.5),c=fract(sin(dot(i+vec2(0,1),vec2(127.1,311.7)))*43758.5),d=fract(sin(dot(i+1.,vec2(127.1,311.7)))*43758.5);return mix(mix(a,b,f.x),mix(c,d,f.x),f.y);} float fb(vec2 p){float r=0.,a=.5;for(int i=0;i<5;i++){r+=vn(p)*a;p=p*2.03+7.1;a*=.5;}return r;}
+      float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);float a=fract(sin(dot(i,vec2(127.1,311.7)))*43758.5),b=fract(sin(dot(i+vec2(1,0),vec2(127.1,311.7)))*43758.5),c=fract(sin(dot(i+vec2(0,1),vec2(127.1,311.7)))*43758.5),d=fract(sin(dot(i+1.,vec2(127.1,311.7)))*43758.5);return mix(mix(a,b,f.x),mix(c,d,f.x),f.y);} float fb(vec2 p){float r=0.,a=.5;for(int i=0;i<${LITE ? 3 : 5};i++){r+=vn(p)*a;p=p*2.03+7.1;a*=.5;}return r;}
       float h(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
       void main(){ vec3 n=normalize(d); float y=n.y;
         vec3 c=mix(low,mid,smoothstep(-.06,.22,y)); c=mix(c,top,smoothstep(.15,.75,y));
@@ -259,5 +284,6 @@ function plushMat(color, mark, len, N) {
   m.customProgramCacheKey = () => key; return plushMats[key] = m;
 }
 export function plush(g, color, { mark, len = 0.021, n = 12 } = {}) {
-  const f = new THREE.InstancedMesh(g, plushMat(color, mark, len, n), n), I = new THREE.Matrix4(); for (let i = 0; i < n; i++) f.setMatrixAt(i, I); f.frustumCulled = false; f.receiveShadow = true; f.castShadow = true; return f;
+  if (LITE) { const m = new THREE.Mesh(g, litePlush(color, mark, len)); m.castShadow = m.receiveShadow = true; return m; }
+  const f = new THREE.InstancedMesh(g, plushMat(color, mark, len, n), n), I = new THREE.Matrix4(); for (let i = 0; i < n; i++) f.setMatrixAt(i, I); f.frustumCulled = false; f.receiveShadow = true; f.castShadow = true; f.onBeforeShadow = () => { f.count = 1; }; f.onAfterShadow = () => { f.count = n; }; /* 影子里看不出绒毛，画一层就够 */ return f;
 }
