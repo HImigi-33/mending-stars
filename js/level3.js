@@ -385,6 +385,47 @@ const C5 = {
 };
 
 // ------------------------------------------------------------------ 第六章
+// 三颗大星各托一件沿途留下的小东西。跟着星星出现，踩上去才有声音。
+function starEcho(L, c, i) {
+  const k = new L.KitClass(), white = '#fffbda';
+  if (i === 4) {
+    k.add(geo.sphere(2), 'felt', '#d99751', M(0, -0.43, 0, 0, 0, 0, 0.065, 0.21, 0.065));
+    k.add(geo.cyl(6), 'thread', white, M(0, -0.09, 0, 0, 0, 0, 0.025, 0.44, 0.025));
+    for (let j = -7; j <= 7; j++) {
+      const a = j * 0.19, x = Math.sin(a) * 0.58, y = Math.cos(a) * 0.58;
+      k.add(geo.cyl(5), 'glow', white, M(x / 2, 0.12 + y / 2, 0, 0, 0, -a, 0.013, 0.58, 0.013));
+      k.add(geo.sphere(1), 'cotton', white, M(x, 0.12 + y, 0, 0, 0, -a, 0.052, 0.12, 0.055));
+    }
+  } else if (i === 9) {
+    const gold = '#f5bb4d';
+    for (const s of [-1, 1]) k.add(geo.torus(0.28, 0.09, 18, 7), 'metal', gold, M(s * 0.29, 0.32, 0));
+    k.add(geo.cyl(10), 'metal', gold, M(0, -0.18, 0, 0, 0, 0, 0.11, 1.02, 0.11));
+    k.add(geo.rbox(0.58, 0.16, 0.24, 0.06, 1), 'metal', gold, M(0, -0.55, 0));
+  } else {
+    k.add(geo.rbox(1.25, 1.12, 0.1, 0.05, 1), 'felt', '#6182bb', M(0, 0, 0));
+    for (let j = 0; j < 3; j++) for (let u = 0; u < 3; u++) {
+      const x = (u - 1) * 0.38 + (j % 2 ? 0.06 : -0.04);
+      k.add(geo.sphere(2), 'felt', (j + u) % 2 ? '#ffd18b' : '#93d8dd', M(x, (j - 1) * 0.3, 0.08 + j * 0.025, 0, 0, 0, 0.19, 0.23, 0.05));
+    }
+  }
+  const gift = k.build(), h = halo(i === 14 ? '#99dcff' : '#ffdc85', 2.6, 0.45);
+  gift.add(h); c.ent.holder.add(gift);
+  let played = false, shine = 0;
+  c.onLand = () => {
+    if (played) return;
+    played = true; shine = 1;
+    if (i === 4) L.emit?.('coo');
+    else if (i === 9) { L.emit?.('tick2'); L.after(0.46, () => L.emit?.('tock')); }
+    else { L.emit?.('fish0'); L.after(0.42, () => L.emit?.('fish1')); }
+  };
+  L.ents.push({ tick: dt => {
+    if (!c.on) return;
+    const t = L.t * 2 + i; shine = Math.max(0, shine - dt * 1.4);
+    gift.position.set(-1.84 + 0.12 * Math.sin(t), 1.64 + 0.18 * Math.sin(t * 1.2), -0.32);
+    gift.rotation.set(0, 0.38 * Math.sin(t), 0.22 * Math.cos(t)); h.material.opacity = 0.4 + 0.45 * shine;
+  }, reset: () => { played = false; } });
+}
+
 const C6 = {
   name: '天黑才看得见', chSub: '最后一段路，换一个我陪你', seed: 37, music: { root: 62, bpm: 84, mode: 2 },
   hints: [],
@@ -410,8 +451,26 @@ const C6 = {
     L.island(0, 23, -122.6, 11, 11); L.check(-3.4, 23, -120); nook([4.4, 23, -126.8], [-4.6, 23, -126.4]); L.tree(3.8, 23, -120.4, 0.9); L.deco(0, 23, -125, k => { k.add(L.disc(1, 0.4), 'wood', '#c9a0b8', M(0, 0.2, 0)); k.add(geo.cyl(16), 'wood', '#e0bfd0', M(0, 0.8, 0, 0, 0, 0, 0.35, 0.9, 0.35)); k.add(L.disc(0.8, 0.25), 'wood', '#c9a0b8', M(0, 1.3, 0)); }); L.bulk(0, 23, -125, 0, 1, [[0, 0, 0.97, 0.97, 0, 0.4], [0, 0, 0.77, 0.77, 0, 1.42]]);
     L.zone(0, 25, -122.6, 5, 3, 4.4, g => { if (R.open) return; b.put(2.4, 23, -123.6, 0.3); g.lastIsland(); g.talk(['到头了。……前面一点路也没有。', '天黑以后，我就不在了。剩下的，你得跟另一个我走。', '替我跟它说声晚安。'], '晴晴'); });
     // 星路：天黑了才看得见
-    const road = L.road = []; const y = 23.6, z = -130.6, n = 15; for (let i = 0; i < n; i++) { const w = i % 5 === 4 ? 5 : 3.6, px = Math.sin(i * 0.62) * 7, py = y + i * 1.35, pz = z - i * 5.6; const c = L.place(px, py, pz, { hx: w / 2, hz: w / 2, r: w / 2, h: 0.7 }, k => { k.add(starGeo(1, 0.62, 0.2, 0.12), 'felt', ['#e6b451', '#ffc4d4', '#bfe3ff', '#d9c6ff'][i % 4], M(0, -0.3, 0, -PI / 2, 0, i * 0.7, w * 0.56, w * 0.56, 1.1)); k.add(L.disc(w * 0.36, 0.1), 'felt', '#fffbe8', M(0, -0.03, 0)); }, { dyn: true }); c.on = false; c.ent.holder.visible = false; c.ent.holder.add(halo('#ffe9a8', w * 2.2, 0.4)); road.push({ c, i, x: px, y: py, z: pz, a: -1 }); if (w === 5) { L.btn(px + 1.3, py, pz + 0.6); const q = L.pickups.at(-1); q.on = false; road.at(-1).b = q; } }
-    L.ents.push({ tick: dt => { for (const r of road) if (r.a >= 0) { if (!R.open) { R.open = 1; L.game?.talk(['它说晚安了？……嗯。我听见了。', '放心。我们是一块布。', '走吧。天黑了，才看得见星星。'], '阿眠'); b.go([[3, 27, -132], [8, 32, -152], [-6, 40, -180], [L.end.x + 3.4, L.end.y, L.end.z + 4]], null, 8); L.game?.keep?.(); } r.a += dt; const k = Math.max(0, r.a - r.i * 0.16); if (k > 0) { if (!r.c.on) { r.c.on = true; if (r.b && !r.got) { r.b.on = !L.game?.trip?.pick?.includes(r.b.i); r.got = 1; } } const h = r.c.ent.holder; h.visible = true; const s = Math.min(1, k * 3.2); h.scale.setScalar(Math.max(0.01, s < 1 ? s * (1 + Math.sin(s * PI) * 0.5) : 1)); h.position.y = r.y - Math.max(0, 1 - k * 2.4) * 3; } } } }); L.mem(() => R.open ? 1 : 0, () => { R.open = 1; for (const r of road) r.a = 99; L.goalOn = true; L.game?.flipTo(1); b.put(L.end.x + 3.4, L.end.y, L.end.z + 4); });
+    const road = L.road = []; const y = 23.6, z = -130.6, n = 15; for (let i = 0; i < n; i++) { const w = i % 5 === 4 ? 5 : 3.6, px = Math.sin(i * 0.62) * 7, py = y + i * 1.35, pz = z - i * 5.6; const c = L.place(px, py, pz, { hx: w / 2, hz: w / 2, r: w / 2, h: 0.7 }, k => { k.add(starGeo(1, 0.62, 0.2, 0.12), 'felt', ['#e6b451', '#ffc4d4', '#bfe3ff', '#d9c6ff'][i % 4], M(0, -0.3, 0, -PI / 2, 0, i * 0.7, w * 0.56, w * 0.56, 1.1)); k.add(L.disc(w * 0.36, 0.1), 'felt', '#fffbe8', M(0, -0.03, 0)); }, { dyn: true }); c.on = false; c.ent.holder.visible = false; c.ent.holder.add(halo('#ffe9a8', w * 2.2, 0.4)); road.push({ c, i, x: px, y: py, z: pz, a: -1 });
+      if (w === 5) {
+        starEcho(L, c, i);
+        // 藏在场景下方，不用 on=false。存档把关掉的纽扣都当作捡过了。
+        L.btn(px + 1.3, -500, pz + 0.6); road.at(-1).b = L.pickups.at(-1);
+      }
+    }
+    // 旧档还没翻出星路时，这三个纽扣不可能已被捡走。开过路的存档照旧。
+    let checked = false;
+    L.drive(() => {
+      if (checked) return;
+      checked = true;
+      if (R.open) return;
+      let repaired = false;
+      for (const r of road) if (r.b && !r.b.on) {
+        r.b.on = true; L.game.got.btn--; repaired = true;
+      }
+      if (repaired) L.game.keep();
+    });
+    L.ents.push({ tick: dt => { for (const r of road) if (r.a >= 0) { if (!R.open) { R.open = 1; L.game?.talk(['它说晚安了？……嗯。我听见了。', '放心。我们是一块布。', '走吧。天黑了，才看得见星星。'], '阿眠'); b.go([[3, 27, -132], [8, 32, -152], [-6, 40, -180], [L.end.x + 3.4, L.end.y, L.end.z + 4]], null, 8); L.game?.keep?.(); } r.a += dt; const k = Math.max(0, r.a - r.i * 0.16); if (k > 0) { if (!r.c.on) { r.c.on = true; if (r.b && !r.got) { r.b.fy = r.y; r.b.y = r.y + 0.75; r.got = 1; } } const h = r.c.ent.holder; h.visible = true; const s = Math.min(1, k * 3.2); h.scale.setScalar(Math.max(0.01, s < 1 ? s * (1 + Math.sin(s * PI) * 0.5) : 1)); h.position.y = r.y - Math.max(0, 1 - k * 2.4) * 3; } } } }); L.mem(() => R.open ? 1 : 0, () => { R.open = 1; for (const r of road) r.a = 99; L.goalOn = true; L.game?.flipTo(1); b.put(L.end.x + 3.4, L.end.y, L.end.z + 4); });
     // 终点：小满的床
     const ex = Math.sin(n * 0.62) * 7 * 0.4, ey = y + n * 1.35, ez = z - n * 5.6 - 8; L.end = { x: ex, y: ey, z: ez };
     L.cushion(ex, ey, ez, 17, 17, { c: '#8fa8f2', pat: 'plaid', h: 2.4, plain: true }); L.cushion(ex, ey + 1.5, ez - 6.2, 9, 3.4, { c: '#fff6ea', pat: 'dots', h: 1.6 }); L.wall(ex, ey + 6.4, ez - 9.2, 17, 0.9, 9, { pat: 'wood', c: '#e0a072', cam: false }); for (const s of [-1, 1]) L.spool(ex + s * 8.4, ey + 8, ez - 9.2, 0.85, 12, { c: '#e0a072' }); for (const s of [-1, 1]) L.spool(ex + s * 8.2, ey + 2.4, ez + 8, 0.7, 6, { c: '#e0a072' }); L.goal(ex, ey, ez - 0.5, { lift: 0.07 }); L.goalOn = false; near(ex, ey, ez + 4, 5, g => g.talk(['到了。小满就睡在这儿。', '去吧。……天快亮的时候，替我跟晴晴说声早。'], '阿眠'));
