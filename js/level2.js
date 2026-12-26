@@ -5,6 +5,8 @@ import * as THREE from './vendor/three.js';
 import './props.js';
 import './mech.js';
 import './mech2.js';
+import './mech3.js';
+import { L3 } from './level3.js';
 import { M, geo, mat, halo, starGeo } from './art.js';
 import { parts } from './level1.js';
 
@@ -531,6 +533,10 @@ function lastMinute(L, b) {
   });
 }
 
+function moonDisc(L, y, z, o) {
+  return L.place(0, y, z, { hx: 9, hz: 9, r: 9, h: 1.6 }, k => { k.add(L.disc(9, 1.6, 0.5), 'felt', '#ffeaa8', M(0, -0.8, 0), { ao: 0.15 }); for (let i = 0; i < 13; i++) k.add(geo.cyl(20), 'felt', '#f7d57e', M(Math.cos(i * 2.4) * (1.8 + i * 0.5), 0, Math.sin(i * 2.4) * (1.8 + i * 0.5), 0, 0, 0, 0.4 + (i % 3) * 0.24, 0.05, 0.4 + (i % 3) * 0.24)); for (let i = 0; i < 60; i++) { const a = i / 60 * TAU; k.add(geo.stitch(), 'thread', '#f4ead2', M(Math.cos(a) * 8.4, 0.02, Math.sin(a) * 8.4, 0, -a + PI / 2, 0, 1.6)); } }, o);
+}
+
 const C6 = {
   name: '走完最后半分钟', chSub: '三点零七分，夜还没过完', rev: 1, seed: 101, sky: NIGHT, sky2: { ...DAWN, sun: [-0.45, 0.18, -0.95] }, skyKeep: true, calm: 0, music: { root: 57, bpm: 100, mode: 0 },
   hints: [],
@@ -547,7 +553,7 @@ const C6 = {
     const Y = 26; lastMinute(L, b); L.ring(8, 4.4, -40, 2, 3); L.ring(6, 20, -100, 2.4, 4); L.line(0, 0, 3, 0, 0, -4, 3);
     // 尽情飞：一串气球，一直到月亮上
     R.up = []; for (const [x, y, z, s, c, d] of [[2, Y + 11, -207, 2.8, C.gold, 1], [-4, Y + 14, -219, 2.8, C.red], [3, Y + 17, -231, 2.8, C.teal], [-2, Y + 20, -243, 3, C.plum]]) { const h = L.hook(x, y, z, 1.6); L.balloon(x, y + s * 1.6 + 1.2, z, s, c); L.arm(h, false); R.up.push(h); L.btn(x, y - 7, z); }
-    const GY = Y + 11; L.place(0, GY, -261, { hx: 9, hz: 9, r: 9, h: 1.6 }, k => { k.add(L.disc(9, 1.6, 0.5), 'felt', '#ffeaa8', M(0, -0.8, 0), { ao: 0.15 }); for (let i = 0; i < 13; i++) k.add(geo.cyl(20), 'felt', '#f7d57e', M(Math.cos(i * 2.4) * (1.8 + i * 0.5), 0, Math.sin(i * 2.4) * (1.8 + i * 0.5), 0, 0, 0, 0.4 + (i % 3) * 0.24, 0.05, 0.4 + (i % 3) * 0.24)); for (let i = 0; i < 60; i++) { const a = i / 60 * TAU; k.add(geo.stitch(), 'thread', '#f4ead2', M(Math.cos(a) * 8.4, 0.02, Math.sin(a) * 8.4, 0, -a + PI / 2, 0, 1.6)); } }); L.goal(0, GY, -264); L.goalOn = false; nook([6.4, GY, -262], [-6.6, GY, -258]);
+    const GY = Y + 11; moonDisc(L, GY, -261); L.goal(0, GY, -264); L.goalOn = false; nook([6.4, GY, -262], [-6.6, GY, -258]);
     // 星光先在月亮上等着。两句话念完再拾取，直接落在星光上也一样
     L.drive(() => {
       const p = L.p, g = L.game; if (!R.open || g.done || L.goalOn || !p) return;
@@ -562,10 +568,91 @@ const C6 = {
   },
 };
 
+// ------------------------------------------------------------------ 间章
+// 月亮等人。前半程的复活点也跟着月亮走，最后一荡只从海边的扣子重来。
+const B2 = {
+  bridge: true, name: '拴住月亮', chSub: '留下一根线，牵动一片海', rev: 1, seed: 113,
+  sky: { ...NIGHT, moon: 0 }, sky2: DAWN, calm: 0.7, music: { root: 57, bpm: 80, mode: 0 }, pal: L3.pal,
+  hints: [[0, 0, -13, 4, 'hook', '跳起来按 <b>E</b> 牵住月亮']],
+  build(L) {
+    const g = L.game, R = L.R = { t: 0, tied: false, tide: 0 }, duration = 35;
+    L.spawn = { x: 0, y: 60, z: 3.5, yaw: PI, pitch: 0.34, back: 5 };
+    R.moon = moonDisc(L, 60, 0, { move: () => [0, -52 * R.t / duration, 0] });
+    L.button(3.6, 60, -11.2, 2.1, { c: C.gold }); L.mouse(3.4, 60, -10.9, -0.4);
+    L.zone(0, 60, 3.5, 4, 3, 4, () => g.talk(['我得留在钟这儿。总得有人守夜。', '对了，月亮要有人牵着。']));
+    for (const [x, y, c] of [[-7.4, 58, C.red], [7.4, 43, C.teal], [-7.4, 28, C.gold]]) {
+      L.hook(x, y, -7.6, 1.5); L.balloon(x, y + 5, -7.6, 2.2, c);
+      for (let i = -1; i <= 1; i++) L.btn(x + i * 1.6, y - 6.5 + i * i * 0.2, -7.6 - i * Math.sign(x));
+    }
+    far(L, [[-19, 51, -18, 'cloud', 2, '#ffd2d6'], [20, 35, -27, 'star', 2, C.gold], [25, 21, -39, 'cloud', 3, '#fff0ea'], [-24, 14, -43, 'cloud', 2.5, '#dedafa']]);
+    R.sea = L.sea(-4.8, 60, -160);
+    R.step = L.button(0, 0.4, -12.6, 4.2, { c: C.gold });
+    R.last = L.hook(0, 7.8, -21.6, 0);
+    const lead = L.cord([0, 6.7, -8.2], [0, 8.5, -21.6], '#ffd68a', 0.08, 0.55);
+    for (let i = 0; i < 4; i++) L.btn(0, 7.8 - 2.3 * i, -8.2 - 1.3 * i);
+    R.shore = L.island(0, 0, -39, 20, 20, { r: 5, depth: 9 });
+    L.cushion(-6.8, 0.7, -39, 4.6, 4.4, { c: '#ed9d90', pat: 'plaid', h: 1 });
+    L.toy('duck', -6.6, 0.7, -39, 0.9, 1.15); L.button(6.6, 0.6, -42, 2.4, { c: '#dd9cc6' });
+    const yarn = '#ff8675', knot = L.cord([0, 6.7, -8.2], [3.6, 1.7, -32], yarn, 0.13, 2.1);
+    L.place(3.6, 2.2, -32, { hx: 0.38, hz: 0.38, r: 0.38, h: 2.3 }, k => {
+      k.add(geo.cyl(14), 'wood', '#bd7854', M(0, -1.15, 0, 0, 0, 0, 0.38, 2.3, 0.38));
+      for (let i = 0; i < 3; i++) k.add(geo.torus(0.4, 0.08, 18, 6), 'thread', yarn, M(0, -0.4 - i * 0.14, 0, PI / 2));
+    });
+    R.door = L.portal(0, 0, -46, 0, { c: '#cf8a48', open: false });
+    function rig() {
+      const ready = R.t === duration && !R.tied;
+      L.arm(R.last, ready); lead.visible = R.last.g.visible = ready;
+      knot.visible = R.door.open = R.tied;
+    }
+    rig();
+    function dawn() {
+      if (R.t === duration) return g.setSky('sky2');
+      g.setSky('sky2', duration);
+      // 续档时补回已走过的天色，离开月亮暂停渐变。
+      const a = 1 - Math.exp(-g.skyR * R.t);
+      for (const k in g.goalSky) {
+        const v = g.goalSky[k];
+        if (v.lerp) g.sk[k].lerp(v, a); else g.sk[k] += (v - g.sk[k]) * a;
+      }
+    }
+    L.mem(() => [R.t, R.tied, R.tide], q => {
+      [R.t, R.tied, R.tide] = q; R.moon.ent.fixed(0); R.moon.begin(); rig(); dawn(); R.started = true;
+    });
+    L.drive((t, dt) => {
+      const p = L.p;
+      if (R.t < duration) {
+        if (!R.started) { dawn(); R.started = true; }
+        const riding = p.ground === R.moon;
+        g.skyR = riding ? 3.2 / duration : 0;
+        if (riding) g.c.wide = 0.7;
+        L.gaze = riding ? { yaw: 0.21 * Math.sin(R.t * 0.31), pitch: 0.35 + 0.32 * ss((R.t - 26) / 9) } : null;
+        if (!riding) return;
+        const old = R.t; R.t = Math.min(duration, R.t + dt); g.cp.y = 60 - 52 * R.t / duration;
+        if (old < 17.5 && R.t >= 17.5) g.checkpoint(g.cp);
+        if (R.t < duration) return;
+        rig(); dawn(); g.checkpoint(g.cp);
+        g.cine({ from: [-12, 10, -5], look: [0, 3.5, -15], time: 4.2, who: 'himigi',
+          say: ['月亮忘了怎么拉海了。', '下去，试试最后这根毛线。'] });
+      }
+      L.gaze = !R.tied ? { yaw: 0, pitch: p.y > 3 && p.z > -10 ? 0.75 : 0.18, k: 3 } : null;
+      if (p.ground === R.step && g.cp.z > -10) g.checkpoint({ x: 0, y: 0.4, z: -12.6, yaw: PI });
+      if (!R.tied && p.ground && p.z < -28) {
+        R.tied = true; rig(); g.cp = { x: 0, y: 0, z: -34, yaw: PI }; g.lose(); g.checkpoint(g.cp);
+        g.puff(3.6, 1.8, -32, 24, { c: [yarn, '#ffefb8'], v: 4, up: 1, s: 0.14 });
+        g.snd.play('tide'); g.talk(['毛线用完了。……不过，海动了。'], 'himigi');
+        g.vista({ from: [-9, 5, -41], look: [1, 3, -21], time: 3.6 });
+      }
+      if (R.tied) { R.tide += dt; R.sea.y = -4.8 + 2.8 * (1 - Math.cos(R.tide * 0.86)) / 2; }
+    });
+    // 提前跳向海面也要送回月亮，别困在挂环还没放下的扣子上。
+    L.killY = () => R.t < duration ? Math.max(1.2, R.moon.y - 16) : -8;
+  },
+};
+
 export const L2 = {
   checkR: 5.6,
   id: 1, name: '停摆钟楼', sub: '灯碎的那一刻，钟停在了三点零七分', skill: 'hook', skillName: '毛线钩索', skillKey: 'E 或 鼠标右键', who: '嘀嗒', voice: 'mouse',
   skillText: '靠近金色的圆环，按 E 甩出毛线荡过去。\n荡到高处按空格，松手飞出去。',
   pal: { grass: '#b9853c', soil: '#7d4c3c', quilt: 'quilt_toy', hill: '#f0d8c8', colors: [C.red, C.teal, C.gold, C.plum, C.rust, C.blue], hills: ['#c9705f', '#9a5a90', '#6d5aa6'], trees: ['#a83c2e', '#c9752a', '#7c3860'], cloud: '#f3cbbd', tuft: 0.7, folds: [['quilt_toy', '#ffffff'], ['knit', C.red], ['plaid', C.gold], ['stripe', C.teal], ['quilt_toy', '#e8d0c0'], ['dots', C.plum], ['felt', '#c9a886'], ['plaid', C.blue]] },
-  music: { root: 57, bpm: 104, mode: 1 }, chapters: [C1, C2, C3, C4, C5, C6],
+  music: { root: 57, bpm: 104, mode: 1 }, chapters: [C1, C2, C3, C4, C5, C6, B2],
 };
