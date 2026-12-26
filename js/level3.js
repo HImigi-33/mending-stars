@@ -192,7 +192,7 @@ const C2 = {
 
 // ------------------------------------------------------------------ 第三章
 const C3 = {
-  name: '把搁浅的船抬起来', rev: 1, chSub: '天一亮，海把纸船托了起来', seed: 51, sky: mix(SKY, { top: '#4f9cc4', low: '#fff0cc', fog: '#e6d0c0' }), music: { root: 60, bpm: 92, mode: 2 },
+  name: '把搁浅的船抬起来', rev: 1, chSub: '潮起', seed: 51, sky: mix(SKY, { top: '#4f9cc4', low: '#fff0cc', fog: '#e6d0c0' }), music: { root: 60, bpm: 92, mode: 2 },
   hints: [],
   build(L) {
     const { nook, near, door } = parts(L), { moon, both } = kit(L), R = L.R = {}; L.spawn = { x: 0, y: 3, z: 1.4, yaw: PI, pitch: 0.2, back: 1 }; L.scenery(20, -190); const LO = -7, HI = 1.2, B = -5.2, T = L.tide(LO, HI, 60, -330);
