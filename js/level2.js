@@ -257,11 +257,13 @@ function eleven(L, b, z) {
       L.emit('knock'); g.puff(p.x, p.y + 0.55, p.z, 10, { v: 3, up: 1, s: 0.12 }); g.talk(q.high ? '高的那根，低下头就好。' : '矮的那根，跳起来！');
       break;
     }
-    if (!riding || R.go || g.vis || g.state !== 'play') return;
+    // 在红台上停下时从外侧看，让小熊和嘀嗒说的蓝布一直同框。
+    const inner = innerTime > 0.85 && p.speed < 0.4;
+    if ((!riding && !inner) || R.go || g.vis || g.state !== 'play') return;
     // 顺着外圈看向前面的玩具兵，手动转镜头优先
     if (on && p.speed < 0.4) p.yaw += Math.atan2(Math.sin(a + PI / 2 - p.yaw), Math.cos(a + PI / 2 - p.yaw)) * dt * 5;
     if (performance.now() - g.input.look < 1600) return;
-    const cam = g.c, turn = a - 0.93 - cam.yaw;
+    const cam = g.c, turn = a + (inner ? S.v / 6 : -0.93) - cam.yaw;
     cam.yaw += Math.atan2(Math.sin(turn), Math.cos(turn)) * dt * 6; cam.pitch += (0.4 - cam.pitch) * dt * 4;
     if (g.cam.aspect < 1) cam.wide = 0.4;
   });
