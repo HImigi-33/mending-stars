@@ -3,7 +3,7 @@ import * as THREE from './vendor/three.js';
 import { M, geo, halo, rng, starGeo } from './art.js';
 import { LITE } from './lite.js';
 import { BEAT } from './mech2.js';
-import { Fast, paint, spin, at, petal, shafts, motes, under, floss, BRASS, CREAM } from './halls.js';
+import { Fast, paint, spin, at, shafts, motes, under, floss, BRASS, CREAM } from './halls.js';
 
 const PI = Math.PI, TAU = 2 * PI, gold = '#ffcf79', ink = '#28325c';
 const block = new THREE.BoxGeometry(), bead = new THREE.SphereGeometry(1, LITE ? 8 : 12, LITE ? 5 : 8);
@@ -500,4 +500,78 @@ export function gearTower(L) {
   floss(L, 100, -192, 59, -28, 147, ['#582d36', '#935345', '#b76834'], 7, 235);
   shafts(L, Array.from({ length: 7 }, (_, i) => [57, 62, 70 - i * 38, -115, -88, -12, 7, 24]), '#fec275', 0.3);
   dust(L, '#ffbf59');
+}
+
+// 一 · 玩具街在一只玻璃罩里。内壁有两道弧形窗光，月亮和四芒星是罩面上的倒影。
+function reflectedSky() {
+  return paint('toy-cloche', 2048, 1024, (g, w, h) => {
+    const r = rng(807), wash = g.createLinearGradient(0, 0, 0, h);
+    ['#29294f', '#51487a', '#ad7287', '#ffc687', '#ce646a'].forEach((c, i) => wash.addColorStop([0, 0.25, 0.58, 0.79, 1][i], c));
+    g.fillStyle = wash; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 385; i++) sparkle(g, r() * w, 140 + 633 * r(), i % 7 ? 3 + r() * 3 : 9 + r() * 10, '#ffe6aba8');
+    for (const x of [88, 610, 1184, 1622]) {
+      g.save(); g.translate(x, 0); g.rotate(0.14);
+      for (const [i, a] of [[0, 0.13], [104, 0.21], [127, 0.34]]) {
+        const c = g.createLinearGradient(0, 85, 0, 768); c.addColorStop(0, '#ffeff100'); c.addColorStop(0.42, 'rgba(248,226,245,' + a + ')'); c.addColorStop(1, '#ffeff100');
+        g.fillStyle = c; g.fillRect(i, 0, i ? 11 : 88, 920);
+      }
+      g.restore();
+    }
+    disc(g, 790, 533, 94, '#ffedb0'); disc(g, 817, 495, 86, '#926479');
+    sparkle(g, 811, 503, 26, '#fff4d7');
+  });
+}
+export function toyCloche(L) {
+  if (LITE) L.skipRand(2399); // 补回原山谷叶片在 flushInst 中的洗牌次数
+  mist(L, '#bc777d', '#f6997e', 61, 426);
+  const rand = rng(37), z = -85, w = 103, d = 201, wood = '#603748';
+  const cap = new THREE.SphereGeometry(1, 68, 19, 0, TAU, 0, PI * 0.61);
+  const glass = print(L, cap, reflectedSky(), 0, 3, z);
+  glass.scale.set(w, 145, d);
+  const rimKit = new Fast();
+  for (const [y, rad, c] of [[-19, 0.056, wood], [-14, 0.019, BRASS], [-11, 0.007, gold], [1, 0.01, BRASS]]) {
+    rimKit.add(geo.torus(1, rad, 112, 6), 'metal', c, M(0, y, z, PI / 2, 0, 0, 96, 174, 120));
+  }
+  mount(L, rimKit);
+  const walls = ['#904657', '#388080', '#ce7247', '#906190', '#476b91'], roofs = ['#365170', '#793346', '#3a7378'];
+  // 小阁楼屋顶上的山花、烟囱和一扇扇奶油色的窗。
+  L.span(43, -213, 64, (k, a, b, part) => {
+    for (const s of [-1, 1]) for (let j = 0; j < 4; j++) {
+      const q = a - j * 16 - 8, x = s * (83 * Math.sqrt(1 - ((q - z) / d) ** 2) + rand() * 2);
+      const h = 10 + (j + part * 3 + (s > 0 ? 2 : 0)) % 4 * 4.5, c = walls[rand() * 5 | 0], roof = roofs[(part + j) % 3];
+      k.base = M(x, 0, q, 0, -s * PI / 2, 0);
+      box(k, c, 0, (h - 23) / 2, 0, 15.7, h + 23, 12, 'felt');
+      box(k, roof, 4, h + 6, -1, 2.6, 11, 2.5);
+      for (const u of [-1, 1]) {
+        box(k, roof, u * 3.8, h + 3, 0, 12, 1.5, 14.6, 'felt', -u * 0.73);
+        box(k, '#efb777', u * 3.8, h + 3.4, 7.4, 11.6, 0.7, 0.65, 'wood', -u * 0.73);
+      }
+      box(k, c, 0, h + 1.3, 5.5, 8, 8, 1, 'felt', PI / 4);
+      k.add(geo.torus(1.65, 0.26, 14, 5), 'metal', BRASS, M(0, h + 1.6, 6.24));
+      k.add(geo.cyl(16), 'glow', '#ffd37b', M(0, h + 1.6, 6.23, PI / 2, 0, 0, 1.52, 0.12, 1.52));
+      for (let y = h - 5; y > -15; y -= 8) {
+        for (const u of [-4, 4]) {
+          box(k, wood, u, y, 6.15, 4.9, 5.7, 0.5);
+          box(k, rand() > 0.17 ? '#ffcb77' : '#80506a', u, y, 6.48, 4.1, 4.9, 0.24, 'lum');
+          box(k, wood, u, y, 6.7, 0.28, 5, 0.3); box(k, wood, u, y + 0.44, 6.7, 4.6, 0.3, 0.3);
+        }
+        box(k, '#f1cb98', 0, y - 3.1, 6.4, 15.8, 0.5, 1.6);
+      }
+    }
+    k.base = null;
+  });
+  // 从出生点看，亮表盘偏在第一只金环左侧，避免金环和表盘叠成一片。
+  const tower = new Fast(), tx = -25;
+  box(tower, '#783348', 0, 13, -234, 52, 76, 11);
+  for (const s of [-1, 1]) {
+    box(tower, '#224869', s * 14, 64, -232, 41, 3, 18, 'felt', -s * 0.82);
+    box(tower, gold, s * 14, 64, -222.8, 41, 0.84, 1.5, 'metal', -s * 0.82);
+    string(tower, [s * 24, 51, -224], [s * 58 - tx, 39, -160], 16, 16, [gold, CREAM]);
+  }
+  box(tower, '#964359', 0, 47, -234, 38, 38, 12, 'wood', PI / 4);
+  mount(L, tower, tx); medallion(L, tx, 28, -221, 19, clockFace());
+  under(L, 0, -28, 117, -287, 104, '#cf8994');
+  floss(L, 62, -249, 83, -26, 224, ['#efb0a4', '#f7d8b8', '#d098a3'], 8.2, 56);
+  shafts(L, [[61, 83, -26, -115, -106, -39, 16, 42], [51, 89, -126, -91, -110, -35, 9, 24]], '#ffe4aa', 0.31);
+  motes(L, 'dust', 460, [68, 45, 68], 0.078, '#fff8e1', [0.08, -0.26, -0.06], 0.84);
 }

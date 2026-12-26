@@ -9,7 +9,7 @@ import './mech3.js';
 import { L3 } from './level3.js';
 import { M, geo, mat, halo, starGeo } from './art.js';
 import { parts } from './level1.js';
-import { planetarium, bigTop, dollhouses, clockChamber, gearTower } from './halls2.js';
+import { planetarium, bigTop, dollhouses, clockChamber, gearTower, toyCloche } from './halls2.js';
 
 const PI = Math.PI, TAU = PI * 2, clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v, ss = x => { x = clamp(x); return x * x * (3 - 2 * x); };
 const DUSK = { top: '#3b3f86', mid: '#c9707a', low: '#ffb566', sun: [-0.4, 0.2, -0.85], sunCol: '#ffb868', stars: 0.2, moon: 0, fog: '#c98a78', near: 30, far: 300, hemi: ['#e0b0d0', '#7a4a50', 0.55], dir: ['#ffb877', 4.6], rim: '#ffcf96', light: [-25, 27, 9], env: 1.0, expo: 2.0, rays: 0.6 };
@@ -30,7 +30,7 @@ const C1 = {
   name: '三点零七分', chSub: '街上的钟全停了', seed: 23, sky: STUCK, sky2: DUSK, calm: 0.2,
   hints: [[1.6, 0, -4.2, 5, 'wake', '<b>Shift</b> 扑过去'], [0, 0, -5.4, 4, 'hook', '跳起来按 <b>E</b>'], [0, 0, -31, 6, 'unhook', '荡起来按 <b>空格</b> 松手'], [24, 13, -124, 6, 'key', '<b>Shift</b> 扑过去']],
   build(L) {
-    const { nook, near } = parts(L), R = L.R = {}; L.spawn = { x: 0, y: 0, z: 3.5, yaw: PI, pitch: 0.12, back: 3 }; L.scenery(20, -190); const tw = (...a) => L.tower(...a);
+    const { nook, near } = parts(L), R = L.R = {}; L.spawn = { x: 0, y: 0, z: 3.5, yaw: PI, pitch: 0.12, back: 3 }; L.skipRand(4950); const tw = (...a) => L.tower(...a);
     tw(0, 0, 0, 13, 14, { c: C.teal }); L.gift(0, 0, -1.4, 'hook'); L.block(-4.6, 2, 3.6, 2, { ch: '棉' }); L.block(-4.4, 1.6, 1.4, 1.6, { ch: '跳' }); L.yarn(4.6, 0, 3.4, 1.1, C.red); L.post(5.6, 0, -5.8, 4.2); L.post(-5.6, 0, -5.8, 4.2); L.bunting([-5.6, 4.1, -5.8], [5.6, 4.1, -5.8], 9); nook([-5.5, 0, -1.6], [5.6, 0, 6], [-4.6, 2, 3.6]);
     // 上一程毛绒飞完了，留下的那根光杆插在小熊身旁。
     L.deco(1.2, 0, 2.8, k => {
@@ -65,6 +65,7 @@ const C1 = {
     tw(0, 8, -170, 14, 13, { c: C.teal }); L.check(5, 8, -166.4); L.toy('soldier', -5, 8, -173, 0.4); nook([-5.6, 8, -165.4]); L.portal(0, 8, -174.4, 0, { c: C.gold }); near(0, 8, -168, 4.6, g => g.talk('从屋顶上走最快。绳子上有滑车，挂上去就行，它认得路。'));
     far(L, [[-24, 24, -34, 'star', 1.6, '#d99a34'], [28, 28, -58, 'cloud', 2.6, '#ffe2d6'], [-28, 32, -84, 'cloud', 3, '#ffe2d6'], [36, 38, -170, 'cloud', 3, '#ffe2d6']]); for (const [x, y, z, s, c] of [[-24, 16, -56, 3.4, C.teal], [27, 14, -24, 3, C.gold], [-34, 34, -186, 3, C.plum]]) L.balloon(x, y, z, s, c);
     L.killY = z => z < -94 ? -4 : -13;
+    toyCloche(L);
   },
 };
 
