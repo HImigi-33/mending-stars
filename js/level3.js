@@ -8,7 +8,7 @@ import './mech2.js';
 import './mech3.js';
 import { M, geo, halo, starGeo } from './art.js';
 import { parts } from './level1.js';
-import { paperGallery, lensRoom, bottleSea, quiltSea, silkTheatre } from './halls3.js';
+import { paperGallery, lensRoom, bottleSea, quiltSea, silkTheatre, pillowFort } from './halls3.js';
 
 const PI = Math.PI, TAU = PI * 2, S = 0, N = 1, DAY = '#cf8a48', DARK = '#6d84b8', clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v;
 const SKY = { top: '#5a9fce', mid: '#f3bfae', low: '#ffe6bc', sun: [0.42, 0.36, -0.82], sunCol: '#ffe2ac', stars: 0, moon: 0, fog: '#efc8b4', near: 32, far: 300, hemi: ['#ffe0ea', '#a87068', 0.55], dir: ['#ffdfb0', 4.0], rim: '#ffe6c8', light: [24, 30, 9], env: 1.0, expo: 1.8, rays: 0.5 };
@@ -436,7 +436,7 @@ const C6 = {
   name: '天黑才看得见', chSub: '最后一段路，换一个我陪你', seed: 37, music: { root: 62, bpm: 84, mode: 2 },
   hints: [],
   build(L) {
-    const { nook, near, door } = parts(L), { sun, moon, wl, both } = kit(L), R = L.R = {}; L.spawn = { x: 0, y: -5.6, z: 77.6, yaw: PI, pitch: 0.16, back: 2 }; L.scenery(90, -240); const T = L.tide(-14, -6.6, 130, -330);
+    const { nook, near, door } = parts(L), { sun, moon, wl, both } = kit(L), R = L.R = {}; L.spawn = { x: 0, y: -5.6, z: 77.6, yaw: PI, pitch: 0.16, back: 2 }; L.skipRand(7452); const T = L.tide(-14, -6.6, 130, -330);
     // 先借一次潮水
     L.island(0, -5.6, 76, 14, 13); door(0, -5.6, 81); L.tree(-5, -5.6, 73, 1.1); nook([5.8, -5.6, 72], [-5.4, -5.6, 79]); L.pad(0, -12.4, 65, 11, 9, { pat: 'knit', c: '#d8b48c', h: 12 }); R.b0 = L.buoy(0, 65.2, 2.1, { bed: -12.4 }); L.btn(-3.6, -12.4, 67.4); L.btn(3.6, -12.4, 62.6); both(0, -5.6, 75, 6, ['最后一片海啦！', '涨潮落潮，你都会了吧？那……跳！'], ['最后一片海。', '我把水放低了。你下去站好，等它喊你。']);
     L.island(0, 0, 54, 14, 14); L.check(4.4, 0, 58); L.tree(-4.8, 0, 50.4, 1.1); L.tree(5, 0, 56.2, 0.95); nook([-5.6, 0, 57], [5.8, 0, 49.6]); const b = L.fish(2.8, -5.6, 72.6, 0.2); L.zone(0, 2, 56, 7, 4, 5, () => b.go([[4, -2, 70], [4, 3, 60], [2.6, 0, 50.2]], null, 9)); const D = [[-3.4, 0, 52.4, 0.6], [-4.4, 0, 53.6, 0.45], [-3, 0, 54.6, 0.5]].map(q => L.dustling(...q));
@@ -482,6 +482,7 @@ const C6 = {
     L.cushion(ex, ey, ez, 17, 17, { c: '#8fa8f2', pat: 'plaid', h: 2.4, plain: true }); L.cushion(ex, ey + 1.5, ez - 6.2, 9, 3.4, { c: '#fff6ea', pat: 'dots', h: 1.6 }); L.wall(ex, ey + 6.4, ez - 9.2, 17, 0.9, 9, { pat: 'wood', c: '#e0a072', cam: false }); for (const s of [-1, 1]) L.spool(ex + s * 8.4, ey + 8, ez - 9.2, 0.85, 12, { c: '#e0a072' }); for (const s of [-1, 1]) L.spool(ex + s * 8.2, ey + 2.4, ez + 8, 0.7, 6, { c: '#e0a072' }); L.goal(ex, ey, ez - 0.5, { lift: 0.07 }); L.goalOn = false; near(ex, ey, ez + 4, 5, g => g.talk(['到了。小满就睡在这儿。', '去吧。……天快亮的时候，替我跟晴晴说声早。'], '阿眠'));
     far(L, [[-22, 22, -30, 'star', 1.6, '#ffd98a'], [24, 26, -56, 'cloud', 2.6], [-24, 34, -84, 'cloud', 3], [24, 40, -110, 'star', 1.8, '#ffc4d4'], [-24, 48, -150, 'star', 2.2, '#e6b451'], [24, 54, -170, 'star', 2, '#bfe3ff'], [-22, 60, -190, 'cloud', 3], [26, 62, -214, 'star', 2.4, '#e6b451'], [-20, 66, -232, 'star', 2, '#d9c6ff']]);
     L.killY = (z, y) => z < -128 ? 8 + (-128 - z) * 0.2 : z < -88 ? 8 : (L.game?.cp?.y ?? 0) > 9 ? 0 : T.y - 2.7;
+    pillowFort(L);
   },
 };
 

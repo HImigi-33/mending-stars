@@ -406,3 +406,94 @@ export function silkTheatre(L) {
   shafts(L, [[-28, 59, -316, 70, -83, 74, 12, 35], [2, 60, -328, -10, -69, 120, 6, 26]], '#ffd395', 0.26);
   motes(L, 'dust', 500, [70, 43, 78], 0.075, '#e6cfea', [-0.3, 0.22, -0.36], 0.51);
 }
+
+// 六 · 小满的床单帐篷。两侧挂的是小夜灯，正中的大星星仍是唯一的路。
+function bedLinen() {
+  return paint('linen-sky', 1536, 1024, (g, w, h) => {
+    const r = rng(771);
+    for (let j = 0; j < w; j++) {
+      const a = TAU * j / w;
+      g.fillStyle = 'hsl(223, 35%, ' + (58 + Math.sin(7 * a) * 6 + Math.cos(13 * a) * 4) + '%)';
+      g.fillRect(j, 0, 1, h);
+    }
+    for (let i = 0; i < 120; i++) {
+      const x = r() * w, y = r() * h;
+      if (i % 4) circle(g, x, y, r() * 4 + 1, '#fff1c1b3');
+      else star(g, x, y, r() * 18 + 12, '#f5d8998a');
+    }
+    for (let j = 0; j < 6; j++) {
+      const y = 40 + r() * 900;
+      for (let x = 0; x < w; x += 12) {
+        g.fillStyle = '#eee5ff5a'; g.fillRect(x, y + 47 * Math.sin(j + TAU * x / w), 7, 2);
+      }
+    }
+  });
+}
+function bedroomWindow() {
+  return paint('night-window', 1024, 1024, g => {
+    g.translate(512, 512); circle(g, 0, 0, 500, '#edb676'); circle(g, 0, 0, 433, '#303973');
+    const r = rng(123);
+    for (let j = 0; j < 62; j++) {
+      const a = TAU * r(), d = r() * 406;
+      star(g, d * Math.cos(a), d * Math.sin(a), 4 + r() * 13, '#ffeeaf');
+    }
+    circle(g, -82, -96, 222, '#fff0be'); circle(g, 7, -158, 209, '#303973');
+    star(g, 97, -87, 81, honey);
+    for (let j = -3; j <= 3; j++) {
+      const x = j * 92, y = 190 + Math.abs(j) * 7 + r() * 30;
+      circle(g, x, y, 90, '#aba1cb'); circle(g, x, y + 84, 84, '#e6c1c7');
+    }
+    spin(g, 36, () => circle(g, 0, -454, 9, '#fcf3c2'));
+  }, false);
+}
+export function pillowFort(L) {
+  if (LITE) L.skipRand(3982); // 补回原山谷叶片在 flushInst 中的洗牌次数
+  const fabric = room(L, '#c49eae', '#423f82', 486), sheet = bedLinen(), cords = [];
+  sheet.repeat.set(2, 1);
+  const w = 86, start = 120, end = -300;
+  const height = z => 79 + Math.min(1, Math.max(0, (40 - z) / 237)) * 42;
+  const rand = rng(1637);
+  L.span(start, end, 70, (k, a, b, i) => {
+    const m = (a + b) / 2, lamps = new Fast();
+    for (const s of [-1, 1]) {
+      const roof = grid(42, 19, (u, v) => {
+        const z = a + (b - a) * u, fold = Math.sin(u * TAU * 6) * 2.3 + Math.sin(u * PI) * 5;
+        return [s * (v * w + 0.1 * fold), height(z) - (height(z) + 29) * v - fold * (0.48 + v) - 10 * Math.sin(v * PI), z];
+      });
+      fabric(roof, sheet, 0, 0, 0, '#504997', { color: s > 0 ? '#fad8d0' : '#bcd5ff' });
+      // 侧面枕头压住被角，绣带与布檐都留在主路外。
+      for (let j = 0; j < 4; j++) {
+        const z = a - 8.75 - 17.5 * j;
+        k.add(geo.rbox(21, 25, 18, 3.7, 1), 'knit', j % 2 ? '#845a96' : '#b16d85', M(s * 62, -9 + 2 * rand(), z, 0, 0, s * 0.15), { size: 2.5 });
+        bar(k, CREAM, s * 51.5, 1, z, 1, 1.2, 17.8, 'thread', s * 0.2);
+      }
+      for (const row of [0, 1]) {
+        const pts = [], n = row ? 13 : 17;
+        for (let j = 0; j <= n; j++) {
+          const f = j / n, z = a - f * 70, x = s * (row ? 41 : 29);
+          const y = height(z) - (height(z) + 29) * Math.abs(x) / w - 15 - (row ? 10 : 13) * Math.sin(PI * f);
+          pts.push(new THREE.Vector3(x, y, z));
+          if (j === n) break;
+          const l = 0.7 + rand() * 2.4;
+          bar(lamps, '#915953', x, y - l / 2, z, 0.11, l, 0.11, 'thread');
+          gem(lamps, x, y - l, z, 0.48 + rand() * 0.3, [honey, '#ffdfa8', '#ffc98b', '#ffae8b'][j % 4]);
+        }
+        lamps.add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), n + 4, 0.1, 4), 'thread', plum);
+      }
+      bar(k, '#a26956', s * 39, (height(a) - 21) / 2, a, 2.2, Math.hypot(78, height(a) + 21), 1.6, 'wood', s * Math.atan2(78, height(a) + 21));
+    }
+    bar(k, '#814b52', 0, height(m) + 1, m, 2.6, 2.6, 72);
+    cords.push(mount(L, lamps));
+  });
+  for (const z of [start, end]) fabric(new THREE.PlaneGeometry(174, 157), sheet, 0, 46, z, '#5b4e90');
+  for (const s of [-1, 1]) drape(L, s * 45, 94, -284, 32, 106, s, s < 0 ? '#995260' : '#875288');
+  const moon = seal(L, fabric, bedroomWindow(), 0, 63, -288, 30, '#ffeacb');
+  L.ents.push({ tick: () => {
+    const age = L.road[0].a;
+    // 翻出星路时，灯火从岛边接力到枕边。续档直接恢复。
+    for (let j = 3; j < cords.length; j++) cords[j].visible = L.R.open && age >= (j - 3) * 0.8;
+    moon.visible = !!L.R.open;
+  } });
+  shafts(L, [[-32, 78, -268, 56, -73, 78, 10, 42], [37, 61, -54, -76, -78, 0, 14, 29]], '#ffe8c5', 0.23);
+  motes(L, 'dust', 535, [72, 52, 74], 0.057, '#fff3bc', [-0.12, 0.16, -0.08], 0.7);
+}
