@@ -38,11 +38,15 @@ Object.assign(Level.prototype, {
     const len = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), S = { s: o.s || 0, v: 0, idle: 9, len }, sag = o.sag ?? Math.min(1.6, len * 0.03), at = s => [lerp(a[0], b[0], s), lerp(a[1], b[1], s) - Math.sin(s * PI) * sag, lerp(a[2], b[2], s)], hz = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1, ux = (b[0] - a[0]) / hz, uz = (b[2] - a[2]) / hz, c = o.c || '#a8323e';
     const h = S.h = this.ring2(...a, (t, dt) => { const on = this.p?.hook === S.h && S.live !== false; S.idle = on ? 0 : S.idle + dt; const want = on ? (o.v || 9.5) : S.idle > (o.wait ?? 0.9) ? -(o.back || 9) : 0; S.v += clamp(want - S.v, -dt * 16, dt * (o.acc || 9)); S.s = clamp(S.s + S.v * dt / len); if (S.s <= 0 && S.v < 0 || S.s >= 1 && S.v > 0) { if (S.v > 3) this.emit?.('clack'); S.v = 0; } if (on && S.v > 1) { if ((S.cl = (S.cl || 0) - dt * S.v) < 0) { S.cl = 2.2; this.emit?.('roll'); } } return at(S.s); }, { top: 0 });
     const k = new Kit(); for (const s of [-1, 1]) { k.add(this.disc(0.3, 0.16, 0.05), 'metal', BRASS, M(ux * s * 0.42, 1.12, uz * s * 0.42, PI / 2, 0, Math.atan2(uz, ux))); k.add(geo.cyl(8), 'plain', '#6a4634', M(ux * s * 0.42, 1.12, uz * s * 0.42, PI / 2, 0, Math.atan2(uz, ux), 0.09, 0.3, 0.09)); } k.add(geo.rbox(1.2, 0.18, 0.1, 0.05, 1), 'wood', WOOD, M(0, 0.92, 0, 0, -Math.atan2(uz, ux), 0)); const body = k.build(); this.root.add(body); this.ents.push({ tick: () => body.position.set(h.x, h.y, h.z), reset: () => { S.s = o.s || 0; S.v = 0; S.idle = 9; } });
-    this.cord([a[0] - ux * 1.6, a[1] + 1.42, a[2] - uz * 1.6], [b[0] + ux * 1.6, b[1] + 1.42, b[2] + uz * 1.6], o.rope || '#e0c890', 0.07, sag, Math.max(28, len | 0)); for (const [q, e] of [[a, -1], [b, 1]]) if (o.poles !== false && !(o.poles === 'a' && e > 0) && !(o.poles === 'b' && e < 0)) this.gallows(q[0] + ux * e * 1.8, q[1] + 1.42, q[2] + uz * e * 1.8, Math.atan2(ux, uz), c, o.w || 2.3); return S;
+    this.cord([a[0] - ux * 1.6, a[1] + 1.42, a[2] - uz * 1.6], [b[0] + ux * 1.6, b[1] + 1.42, b[2] + uz * 1.6], o.rope || '#e0c890', 0.07, sag, Math.max(28, len | 0));
+    // 终点的横梁放在车头完全停稳的位置以外；承重绳的弧线和滑车行程不变。
+    if (o.overrun) this.cord([b[0] + ux * 1.6, b[1] + 1.42, b[2] + uz * 1.6], [b[0] + ux * o.overrun, b[1] + 1.42, b[2] + uz * o.overrun], o.rope || '#e0c890', 0.07, 0, 4);
+    for (const [q, e] of [[a, -1.8], [b, o.overrun || 1.8]]) if (o.poles !== false && !(o.poles === 'a' && e > 0) && !(o.poles === 'b' && e < 0)) this.gallows(q[0] + ux * e, q[1] + 1.42, q[2] + uz * e, Math.atan2(ux, uz), c, o.w || 2.3); return S;
   },
   /** 末班缆车。空车在屋檐旁等，最后一程把滑车的活动挂环接在车尾 */
   tram(pts, o) {
-    const tail = this.cart(pts.at(-1), o.to, { c: '#a8323e', v: 15, acc: 7, sag: 3, w: 3 });
+    // 车顶半宽 3.05 米，斜着进站时车头比车尾早 4.48 米经过门架。
+    const tail = this.cart(pts.at(-1), o.to, { c: '#a8323e', v: 15, acc: 7, sag: 3, w: 6.7, overrun: 5.2 });
     const S = { tail, h: tail.h, s: 0, v: 0, dock: false }, k = new Kit(), red = '#b8303d', dist = [0], h = tail.h;
     this.arm(h, false);
     for (let i = 1; i < pts.length; i++) {

@@ -227,3 +227,109 @@ export function bigTop(L) {
   shafts(L, [[0, 99, apex, 45, -116, 22, 5, 33], [0, 99, apex, -38, -116, -26, 6, 29], [0, 99, apex, 5, -108, 92, 4, 27]], '#ffcd79', 0.32);
   dust(L, '#ffe39a');
 }
+
+// 二 · 从剖开的娃娃屋之间追车。墙纸上印着窗、画框和家具，灯罩、书脊、隔板有真实纵深。
+function rooms() {
+  return paint('lit-rooms', 1536, 1024, g => {
+    const r = rng(402), colors = ['#b85452', '#29676f', '#664471', '#ad6563', '#637792', '#a2493a'];
+    for (let j = 0; j < 6; j++) {
+      g.save(); g.translate(j % 3 * 512, Math.floor(j / 3) * 512);
+      g.fillStyle = colors[j]; g.fillRect(0, 0, 512, 512);
+      for (let x = 0; x < 512; x += 32) { g.fillStyle = '#ffdfbf1a'; g.fillRect(x, 0, 12, 512); }
+      g.fillStyle = '#472639'; g.fillRect(0, 407, 512, 105);
+      for (let x = 20; x < 500; x += 90) { g.strokeStyle = '#dfa47a'; g.lineWidth = 4; g.strokeRect(x, 426, 75, 70); }
+      if (j % 3 === 0) {
+        g.fillStyle = '#532c44'; g.fillRect(234, 40, 255, 362);
+        for (let t = 0; t < 4; t++) for (let x = 249; x < 468;) {
+          const w = 12 + 22 * r(), h = 34 + 42 * r(), y = 131 + t * 83;
+          g.fillStyle = [gold, '#49a592', '#dc5442', '#ede0bc'][r() * 4 | 0]; g.fillRect(x, y - h, w, h);
+          g.fillStyle = '#683253'; g.fillRect(x, y - 14, w, 5); x += w + 4;
+        }
+      } else if (j % 3 === 1) {
+        g.fillStyle = '#ffc676'; g.fillRect(188, 48, 264, 310);
+        g.fillStyle = '#263762'; g.fillRect(202, 61, 236, 286);
+        disc(g, 367, 112, 34, '#ffeca6'); sparkle(g, 249, 169, 19, CREAM);
+        for (let t = 0; t < 5; t++) { g.fillStyle = '#523450'; g.fillRect(211 + t * 45, 235 - 40 * r(), 41, 114); }
+        g.fillStyle = '#f5b365'; g.fillRect(313, 50, 12, 304); g.fillRect(197, 200, 244, 13);
+        g.fillStyle = '#862c43'; for (const x of [175, 430]) g.fillRect(x, 0, 32, 389);
+      } else {
+        disc(g, 324, 177, 125, gold); disc(g, 324, 177, 112, '#204453');
+        for (const x of [275, 373]) disc(g, x, 134, 29, '#d9935d');
+        disc(g, 324, 186, 70, '#ce8958'); disc(g, 324, 207, 32, CREAM);
+        for (const x of [292, 356]) disc(g, x, 171, 8, ink);
+        disc(g, 324, 194, 13, ink);
+        g.fillStyle = '#f0956d'; g.fillRect(196, 351, 247, 71);
+      }
+      const lamp = g.createRadialGradient(115, 177, 13, 115, 177, 235);
+      lamp.addColorStop(0, '#fff1a8'); lamp.addColorStop(0.37, '#ffb25797'); lamp.addColorStop(1, '#f04d1100');
+      g.fillStyle = lamp; g.fillRect(0, 0, 512, 512); g.restore();
+    }
+  });
+}
+function clockFace() {
+  return paint('stopped-dial', 1024, 1024, g => {
+    g.translate(512, 512); disc(g, 0, 0, 512, '#fac675'); disc(g, 0, 0, 407, '#ffebbe');
+    for (const r of [440, 395, 267]) braid(g, r, '#913e35', 6);
+    spin(g, 60, j => { g.fillStyle = '#562440'; g.fillRect(-4, -428, 8, j % 5 ? 12 : 27); });
+    g.fillStyle = '#46223b'; g.font = 'bold 92px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    for (let i = 1; i <= 12; i++) g.fillText(i, 330 * Math.sin(i * PI / 6), -330 * Math.cos(i * PI / 6));
+    for (const [a, len] of [[TAU * 7 / 60, 269], [TAU * (3 + 7 / 60) / 12, 194]]) {
+      g.save(); g.rotate(a); g.beginPath(); g.moveTo(-21, 58); g.lineTo(0, -len); g.lineTo(21, 58); g.closePath(); g.fill(); g.restore();
+    }
+    disc(g, 0, 0, 37, '#cb4a37'); disc(g, 0, 0, 17, gold);
+  }, false);
+}
+function station(L, z, y, r) {
+  const k = new Fast();
+  box(k, '#472d4e', 0, 38, z - 8, 176, 150, 3);
+  for (const s of [-1, 1]) for (let i = 0; i < 4; i++) {
+    const x = s * (r + 8 + 15 * i), h = y + 21 - i * 7;
+    box(k, '#2a6470', x, h / 2 - 16, z - 4, 14.5, h + 32, 7);
+    for (let t = 0; t < 3; t++) box(k, t % 2 ? '#ffc875' : '#ffdfa2', x + (t - 1) * 3.8, h / 2 - 2, z, 2.5, h - 8, 0.5, 'lum');
+    box(k, BRASS, x, h, z - 2, 15, 1.2, 9, 'metal');
+  }
+  mount(L, k); return medallion(L, 0, y, z + 2, r, clockFace());
+}
+export function dollhouses(L) {
+  if (LITE) L.skipRand(4775); // 补回原山谷叶片在 flushInst 中的洗牌次数
+  mist(L, '#cd8580', '#e5a47d', 66, 486);
+  const w = 78, z0 = 51, z1 = -453, color = ['#783c44', '#50334c', '#633f4b'];
+  const shade = new THREE.CylinderGeometry(1.4, 3, 3.1, 9), sheet = rooms(); sheet.repeat.set(1, 2);
+  L.span(z0, z1, 72, (k, a, b, i) => {
+    const z = (a + b) / 2;
+    for (const s of [-1, 1]) {
+      const wall = print(L, new THREE.PlaneGeometry(72, 96), sheet, w * s, 22, z);
+      wall.rotation.y = -s * PI / 2;
+      k.base = M(w * s, 0, z, 0, -s * PI / 2, 0);
+      for (let t = 0; t <= 4; t++) {
+        const y = 70 - 24 * t;
+        box(k, color[(i + t) % 3], 0, y, 4, 72, 2, 10);
+        box(k, '#c37a4f', 0, y + 0.67, 9.1, 72, 0.5, 0.6);
+        if (t === 4) break;
+        for (let j = 0; j < 3; j++) {
+          const x = j * 24 - 24, u = x - 6.5;
+          box(k, '#593241', x - 12, y - 12, 4, 1.3, 24, 10);
+          box(k, '#60364e', u, y - 4, 4, 0.2, 8, 0.2);
+          k.add(shade, 'lum', '#ffa546', M(u, y - 7, 4));
+          dot(k, '#ffde93', u, y - 8.6, 4, 1.3);
+          box(k, '#573042', u, y - 21, 4, 6, 6, 5);
+          box(k, '#d08b5f', u, y - 18, 4, 7, 0.65, 5.5);
+          if (j === 2) {
+            box(k, '#db7e76', x + 3, y - 21, 4, 12, 4, 8, 'stripe');
+            box(k, CREAM, x + 7, y - 18, 4, 4, 2.3, 6, 'felt', 0.12);
+          }
+        }
+      }
+      k.base = null;
+      box(k, '#763a47', s * 38, 84, z, 87, 3, 73, 'wood', -s * 0.38);
+    }
+    box(k, '#5c3846', 0, 65, z, 140, 2.6, 4);
+    string(k, [-68, 64, z], [68, 64, z], 12, 25, [gold, '#ffc382'], 0.45);
+  });
+  station(L, -442, 28, 23);
+  const end = new Fast(); box(end, '#58304a', 0, 36, z0, 158, 148, 3); mount(L, end);
+  under(L, 0, -29, z0, z1, w, '#623951');
+  floss(L, z0, z1, w, -26, 245, ['#c37c7d', '#855872', '#de9780', '#b66863'], 8, 52);
+  shafts(L, Array.from({ length: 10 }, (_, i) => { const s = i % 2 ? 1 : -1; return [s * 65, 67, -44 * i, -s * 105, -94, 19, 10, 31]; }), '#ffc687', 0.22);
+  dust(L, '#ffdf97');
+}

@@ -9,7 +9,7 @@ import './mech3.js';
 import { L3 } from './level3.js';
 import { M, geo, mat, halo, starGeo } from './art.js';
 import { parts } from './level1.js';
-import { planetarium, bigTop } from './halls2.js';
+import { planetarium, bigTop, dollhouses } from './halls2.js';
 
 const PI = Math.PI, TAU = PI * 2, clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v, ss = x => { x = clamp(x); return x * x * (3 - 2 * x); };
 const DUSK = { top: '#3b3f86', mid: '#c9707a', low: '#ffb566', sun: [-0.4, 0.2, -0.85], sunCol: '#ffb868', stars: 0.2, moon: 0, fog: '#c98a78', near: 30, far: 300, hemi: ['#e0b0d0', '#7a4a50', 0.55], dir: ['#ffb877', 4.6], rim: '#ffcf96', light: [-25, 27, 9], env: 1.0, expo: 2.0, rays: 0.6 };
@@ -73,7 +73,7 @@ const C2 = {
   name: '追末班缆车', chSub: '三点零七分，末班车还在走', rev: 1, checkR: 8.5, seed: 41, sky: DUSK, sky2: ROSE, calm: 0.5,
   hints: [[0, 6, -4.6, 5, 'cart', '跳起来按 <b>E</b>']],
   build(L) {
-    const { nook, near, door } = parts(L), R = L.R = {}, hs = (x, y, z, w, d, o) => L.house(x, y, z, w, d, y + 13, o); L.spawn = { x: 0, y: 6, z: 0.6, yaw: PI, pitch: 0.12, back: 0 }; L.scenery(20, -400);
+    const { nook, near, door } = parts(L), R = L.R = {}, hs = (x, y, z, w, d, o) => L.house(x, y, z, w, d, y + 13, o); L.spawn = { x: 0, y: 6, z: 0.6, yaw: PI, pitch: 0.12, back: 0 }; L.skipRand(8940);
     // 街面：睡着的玩具镇
     L.deco(0, -13, -190, k => k.add(geo.rbox(84, 1.4, 430, 0.3, 1), 'plank', '#7d5a56', M(0, -0.7, 0), { size: 1.6 })); const lamp = (x, z) => { L.deco(x, -13, z, k => { k.add(geo.cyl(8), 'wood', '#6a4634', M(0, 2.4, 0, 0, 0, 0, 0.14, 4.8, 0.14)); k.add(geo.sphere(1), 'glow', '#ffcf86', M(0, 5, 0, 0, 0, 0, 0.42)); }); };
     for (let i = 0; i < 9; i++) for (const s of [-1, 1]) lamp(s * 9, -24 - i * 40);
@@ -128,6 +128,7 @@ const C2 = {
     hs(0, 6, -385, 17, 15, { c: '#b58a6a', roof: C.teal, pat: 'stripe' }); L.check(6, 6, -381); nook([-6.6, 6, -379.6]); L.portal(0, 6, -389.4, 0, { c: C.plum }); near(0, 6, -384, 5, g => { b.put(4, 6, -383); g.talk(['闻到没有？棉花糖。', '小满三岁生日那天，那个旋转木马转了整整一个下午。']); });
     far(L, [[-30, 34, -60, 'cloud', 3, '#ffd8d0'], [34, 40, -140, 'cloud', 3, '#ffd8d0'], [-36, 42, -210, 'star', 2, '#e6b451'], [36, 46, -300, 'cloud', 3.4, '#ffd8d0']]); for (const [x, y, z, s, c] of [[-24, 26, -96, 3, C.gold], [24, 28, -164, 3.2, C.teal], [22, 30, -340, 3, C.red]]) L.balloon(x, y, z, s, c);
     L.killY = () => -9;
+    dollhouses(L);
   },
 };
 
