@@ -9,7 +9,7 @@ import './mech3.js';
 import { L3 } from './level3.js';
 import { M, geo, mat, halo, starGeo } from './art.js';
 import { parts } from './level1.js';
-import { planetarium } from './halls2.js';
+import { planetarium, bigTop } from './halls2.js';
 
 const PI = Math.PI, TAU = PI * 2, clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v, ss = x => { x = clamp(x); return x * x * (3 - 2 * x); };
 const DUSK = { top: '#3b3f86', mid: '#c9707a', low: '#ffb566', sun: [-0.4, 0.2, -0.85], sunCol: '#ffb868', stars: 0.2, moon: 0, fog: '#c98a78', near: 30, far: 300, hemi: ['#e0b0d0', '#7a4a50', 0.55], dir: ['#ffb877', 4.6], rim: '#ffcf96', light: [-25, 27, 9], env: 1.0, expo: 2.0, rays: 0.6 };
@@ -258,7 +258,7 @@ const C3 = {
   name: '陪它坐完十一圈', chSub: '小满三岁那年，木马转了一下午', rev: 1, seed: 59, sky: FAIR, sky2: { ...FAIR, top: '#3a2f80', low: '#ffb080', dir: ['#ffc090', 4.8], hemi: ['#d8b0e8', '#7a4a68', 0.85], rays: 0.8 }, calm: 0.4,
   hints: [[4, 0, -4, 6, 'winder', '踩上去']],
   build(L) {
-    const { nook, near, door, post } = parts(L), R = L.R = {}; L.spawn = { x: 0, y: 0, z: 1.4, yaw: PI, pitch: 0.16, back: 0 }; L.scenery(20, -230);
+    const { nook, near, door, post } = parts(L), R = L.R = {}; L.spawn = { x: 0, y: 0, z: 1.4, yaw: PI, pitch: 0.16, back: 0 }; L.skipRand(5666);
     L.pad(0, 0, 0, 18, 17, { pat: 'quilt_toy' }); door(0, 0, 7); L.tent(-6.4, 3.4, 3.2, 2.7, 2.4, C.red, { wall: 3.4 }); L.toy('duck', 6.6, 0, 3.6, -0.7); nook([-6.8, 0, -5.8], [7.4, 0, 6]); L.bulbs([-8.4, 5, -7.6], [8.4, 5, -7.6], 14, 1.1); for (const s of [-1, 1]) L.post(s * 8.4, 0, -7.6, 5.1);
     // 飞椅：踩发条，它才转
     const b = L.mouse(-3, 0, -3.4, 0.3); near(0, 0, -1, 4.4, g => g.talk(['游乐场也停了。不过，这儿的机器认发条。', '踩上去，它就转一会儿。跟我一样。'])); R.w1 = L.winder(4.4, 0, -4.4, 13); L.drive(() => { if (R.w1.k) L.game?.learn('winder'); }); L.wire([[4.4, 0, -5.8], [3, 0, -7.6], [1.4, 0, -8.2]], C.gold); R.y1 = L.whirl(0, 10, -22.6, 7.4, 3, () => R.w1.k ? 0.95 : 0, { c: C.red }); L.windBtn(0, -22.6, 7.6, 6.4, 7.4, 3);
@@ -277,6 +277,7 @@ const C3 = {
     L.pad(4, 25, -210, 15, 14, { pat: 'quilt_toy' }); L.check(9, 25, -206); L.tree(-1.6, 25, -214, 1.1); nook([10, 25, -215]); L.portal(4, 25, -214.6, 0, { c: C.teal }); near(4, 25, -208, 5, g => { b.put(7.4, 25, -209.6); g.talk(['……不说了。', '前面就是钟楼的外墙。墙上的板子一伸一缩的，得踩着拍子走。']); });
     far(L, [[-30, 34, -50, 'cloud', 3, '#e8c0d8'], [32, 38, -96, 'star', 2, '#e6b451'], [-38, 44, -130, 'cloud', 3.4, '#e8c0d8']]); for (const [x, y, z, s, c] of [[-22, 22, -30, 3, C.gold], [24, 24, -66, 3.2, C.red], [-26, 30, -92, 3, C.teal], [30, 40, -196, 3.4, C.blue]]) L.balloon(x, y, z, s, c);
     L.killY = z => z < -200 ? 12 : z < -84 ? -4 : -13;
+    bigTop(L);
   },
 };
 

@@ -143,3 +143,87 @@ export function planetarium(L) {
   shafts(L, [[-45, 85, -55, 72, -108, -22, 13, 30], [51, 93, -198, -80, -100, 50, 9, 26], [-18, 89, -285, 20, -100, 55, 16, 50]], '#eabaff', 0.19);
   dust(L, '#fff1ab');
 }
+
+// 三 · 条纹马戏篷。帐布顺着椭圆形的看台下垂，灯从篷顶一直牵到场边。
+function circusCloth() {
+  return paint('big-top', 1024, 1024, g => {
+    for (let j = 0; j < 4; j++) {
+      const x = j * 256, c = g.createLinearGradient(x, 0, x + 256, 0);
+      const colors = j % 2 ? ['#805655', '#edb577', '#ffdd99', '#a57764'] : ['#511639', '#9e2642', '#cd494e', '#691738'];
+      colors.forEach((v, i) => c.addColorStop([0, 0.29, 0.6, 1][i], v));
+      g.fillStyle = c; g.fillRect(x, 0, 256, 1024);
+      for (const off of [9, 248]) for (let y = 0; y < 1024; y += 32) {
+        g.fillStyle = '#ffdb9477'; g.fillRect(x + off, y, 3, 15);
+      }
+      for (const y of [390, 807]) sparkle(g, x + 128, y, 54, j % 2 ? '#922845' : '#ffd981');
+      g.fillStyle = '#40234c'; g.fillRect(x, 0, 256, 135);
+      g.fillStyle = gold; g.fillRect(x, 117, 256, 7);
+      disc(g, x + 128, 53, 19, '#edc683');
+    }
+    g.fillStyle = '#49223e'; g.fillRect(0, 853, 1024, 171);
+    for (let j = 0; j < 8; j++) {
+      const x = j * 128 + 64;
+      g.beginPath(); g.moveTo(x - 64, 852); g.lineTo(x + 64, 852); g.lineTo(x, 981); g.fillStyle = j % 2 ? '#ad2949' : '#1d6679'; g.fill();
+      disc(g, x, 980, 12, '#ffd879');
+    }
+  });
+}
+function ponySign() {
+  return paint('pony', 1024, 1024, g => {
+    g.translate(512, 512); disc(g, 0, 0, 512, '#72213e');
+    braid(g, 403, '#ffbe65', 15); braid(g, 430, '#fff0a8', 20, [12, 32]);
+    disc(g, 0, 0, 390, '#144761');
+    spin(g, 11, () => sparkle(g, 0, -336, 30, '#ffc76a'));
+    // 摇马、红色马鞍和一弯月牙底座
+    g.fillStyle = '#ffdc93'; g.fill(new Path2D('M-241 38 Q-220 -162 -86 -64 L67 -65 L119 -167 Q145 -217 204 -210 L242 -258 L235 -197 L301 -115 Q283 -79 203 -101 L163 19 L240 142 L180 156 L83 55 Q0 102 -87 46 L-151 158 L-208 139 L-151 14 Q-172 -12 -165 -49 Q-223 35 -262 98 Z'));
+    disc(g, 207, -157, 12, '#34234c'); g.fillStyle = '#c8334e'; g.fillRect(-99, -87, 138, 90); sparkle(g, -32, -42, 32, '#ffe4a9');
+    g.lineWidth = 29; g.lineCap = 'round'; g.strokeStyle = '#ffb25a'; g.beginPath(); g.moveTo(-259, 104); g.quadraticCurveTo(0, 276, 267, 106); g.stroke();
+  }, false);
+}
+export function bigTop(L) {
+  if (LITE) L.skipRand(2805); // 补回原山谷叶片在 flushInst 中的洗牌次数
+  mist(L, '#9c6272', '#d99175', 54, 423);
+  const w = 76, d = 174, cz = -112, apex = -145, bulbs = ['#ffcca3', '#ff9370', '#ffe895', '#84dddc'];
+  const point = (a, u = 1) => [u * w * Math.sin(a), cz + u * d * Math.cos(a)];
+  for (const roof of [false, true]) {
+    const cloth = new THREE.PlaneGeometry(1, 1, LITE ? 128 : 256, 12), p = cloth.attributes.position, uv = cloth.attributes.uv;
+    for (let i = 0; i < p.count; i++) {
+      const u = uv.getX(i), v = uv.getY(i), a = u * TAU, k = 1 - v, wave = Math.sin(16 * a) ** 2, [x, z] = point(a, 1 - 0.032 * wave);
+      if (roof) p.setXYZ(i, x * k, 48 + v * (38 + 32 * v) - wave * k * 5, apex + (z - apex) * k);
+      else p.setXYZ(i, x, -32 + v * 80 - wave * v * 5, z);
+      uv.setX(i, 8 * u);
+    }
+    print(L, cloth, circusCloth(), 0, 0, 0, { color: roof ? '#fff6ea' : '#daabb3' });
+  }
+  const k = new Fast(), festoons = [];
+  for (let i = 0; i < 16; i++) {
+    const a = i / 16 * TAU, [x, z] = point(a, 0.96), [x1, z1] = point(a + TAU / 16, 0.96);
+    box(k, '#64333e', x, 9, z, 1.6, 83, 1.6);
+    for (const y of [4, 32, 46]) dot(k, BRASS, x, y, z, 1.65, 'metal');
+    const f = new Fast();
+    string(f, [0, 112, apex], [x, 45, z], 15, 25, bulbs, 0.56);
+    for (const h of [33, 37]) string(f, [x, h, z], [x1, h, z1], 9, 12, bulbs, 0.58);
+    festoons.push(mount(L, f));
+  }
+  mount(L, k);
+  const sign = medallion(L, 0, 33, -262, 26, ponySign());
+  const curtain = new Fast();
+  for (const s of [-1, 1]) {
+    for (let i = 0; i < 4; i++) {
+      const x = s * (33 + 2.35 * i);
+      curtain.add(geo.cyl(12), 'felt', i % 2 ? '#882443' : '#b42c4a', M(x, 17, -254 + i * 2.4, 0, 0, 0, 2.5, 84, 3.2));
+      dot(curtain, gold, x, 10, -250 + i * 2.4, 1.42);
+    }
+  }
+  mount(L, curtain);
+  // 第十一圈灯串跟着木马逐排熄灭。最后一圈坐完，整座帐篷重新亮起来。
+  L.ents.push({ tick: () => {
+    const hush = L.R.laps === 10, off = hush ? 1 + 16 * L.R.arc / TAU : 0;
+    festoons.forEach((q, i) => { q.visible = i >= off; });
+    sign.material.color.setScalar(hush ? 0.34 : 1);
+  } });
+  under(L, 0, -28, 65, -291, 80, '#632545');
+  floss(L, 45, -282, 70, -26, 160, ['#8f5360', '#d99882', '#713652', '#d4766e'], 7.4, 44);
+  shafts(L, [[0, 99, apex, 45, -116, 22, 5, 33], [0, 99, apex, -38, -116, -26, 6, 29], [0, 99, apex, 5, -108, 92, 4, 27]], '#ffcd79', 0.32);
+  dust(L, '#ffe39a');
+}
