@@ -5,12 +5,14 @@ import './props.js';
 import './mech.js';
 import './mech1.js';
 import './mech2.js';
+import './halls.js';
 import { M, geo } from './art.js';
 
 const G = -34, PI = Math.PI, clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v;
 const NOON = { top: '#3c7fb4', mid: '#a3c8d2', low: '#f6dcb4', sun: [0.94, 0.36, -0.42], sunCol: '#ffdf9e', stars: 0, moon: 0, fog: '#c2d0cf', near: 20, far: 250, hemi: ['#bcd3f5', '#8a745c', 0.95], dir: ['#ffdca8', 6.6], rim: '#ffeccb', light: [25, 27, 7], env: 0.72, expo: 2.15, rays: 0.5 };
 const STILL = { ...NOON, top: '#6f93a8', mid: '#b9c6c2', low: '#e6d6b8', fog: '#c3c8c0', near: 14, far: 210, hemi: ['#c6cfdc', '#8a7a68', 1.05], dir: ['#f2d8b4', 5.2], rays: 0.28 };
 const GOLD = { ...NOON, top: '#4a86b8', mid: '#b9cfc8', low: '#ffd9a0', sunCol: '#ffd488', fog: '#d6d2bd', dir: ['#ffd294', 7], light: [22, 28, 10], rays: 0.6 };
+const LANE = { ...GOLD, sun: [0.14, 0.2, -0.97], mid: '#dccdb0', low: '#ffd08c', fog: '#e6cba2', near: 50, far: 440, rays: 0.85 }; // 太阳在巷子尽头
 const DUSK = { ...NOON, top: '#4c6a9c', mid: '#d2b7a6', low: '#ffc18a', sun: [0.8, 0.2, -0.56], sunCol: '#ffbd72', fog: '#d8bda6', hemi: ['#bcc4ee', '#8f6e58', 0.95], dir: ['#ffc488', 6.4], rim: '#ffdfb4', light: [27, 20, 9], rays: 0.7 };
 const STORM = { ...NOON, top: '#39486f', mid: '#8b8aa4', low: '#e0a988', sun: [0.7, 0.16, -0.7], sunCol: '#ffb487', fog: '#9a93a6', near: 14, far: 200, hemi: ['#aeb6de', '#6d5c66', 1.05], dir: ['#ffc7a0', 4.6], rim: '#ffd9c4', light: [22, 22, 12], rays: 0.45 };
 
@@ -32,11 +34,11 @@ export const parts = L => ({
 
 // ------------------------------------------------------------------ 第一章
 const C1 = {
-  name: '针线盒外', chSub: '风停了', seed: 11, sky: STILL, sky2: NOON, calm: 0.12,
+  name: '针线盒外', chSub: '风停了', seed: 11, sky: { ...STILL, top: '#7f93a4', mid: '#c9c4b8', low: '#efdcb8', fog: '#b9b3b8', near: 46, far: 430 }, sky2: { ...NOON, mid: '#b9cdd0', fog: '#c6c1bd', near: 52, far: 480 }, calm: 0.12,
   hints: [[0, 0, 4, 9, 'move', '<b>WASD</b> 走　<b>鼠标</b> 看'], [0, 0, -7, 4.5, 'jump', '<b>空格</b> 跳'], [0, 2.6, -29.4, 4, 'plop', '空中长按 <b>C</b>，一屁股墩下去'], [0, 2.6, -36, 5, 'up', '跳向边缘，会伸手抓住'], [0, 6, -50.5, 5, 'glide', '空中按住 <b>空格</b>'], [0, 1, -83, 5, 'glide', '空中按住 <b>空格</b>'], [0, -6, -136, 5.5, 'smash', '<b>Shift</b> 扑过去']],
   build(L) {
     const { reel, nook, flowers, rise, near } = parts(L), R = L.R = {};
-    L.spawn = { x: 0, y: 0, z: 4.6, yaw: PI, pitch: 0.05, back: 6.2 }; L.scenery(20, -250); L.landmark(14, 52, -330);
+    L.spawn = { x: 0, y: 0, z: 4.6, yaw: PI, pitch: 0.05, back: 6.2 }; L.skipRand(6124); L.jewelBox(44, -300, { cut: -147, hoop: [3, 22, 25] }); L.landmark(14, 52, -330);
     // 针线盒口：熊从翻倒的盒子里走出来，盒口正好框住远处的星光
     L.sewingBox(0, -0.5, 8.6, 13, 6.6, 12); L.island(0, 0, 0, 16, 16.6); L.gift(0, 0, -2.5, 'glide'); L.tree(-6, 0, -3.6, 1.15); L.tree(6.2, 0, 2.6, 0.9); L.yarn(6, 0, -5, 0.95, '#a8463a');
     for (let i = 0; i < 9; i++) L.flower((i % 2 ? -1 : 1) * (3.4 + L.rand() * 3.2), 0, -5 + L.rand() * 9, 0.7 + L.rand() * 0.4);
@@ -67,18 +69,18 @@ const C1 = {
     // 第一次乘风：鸟终于飞起来了
     L.windBtn(8, -190.6, 2.9, -4, 13, 3); L.pad(8, 9, -203.4, 11, 11, { pat: 'quilt_earth' }); L.check(11.6, 9, -200.4); L.yarn(11, 9, -206.6, 0.9, '#c08a3c'); nook([4, 9, -207.4]); L.zone(8, 11, -202, 5, 4, 4.4, () => b.go([[2, 13, -209], [-4, 18, -214], [-4, 25, -214], [-2, 21, -223]], null, 9));
     L.windBtn(-4, -214, 2.9, 10, 25, 3); L.island(-6, 20, -227.6, 15, 14); L.tree(-11, 20, -231, 1.2); L.tree(-1, 20, -232, 0.9); nook([-12, 20, -222.6]); L.portal(-6, 20, -231.6, 0, { c: '#c8963f' }); near(-6, 20, -225, 4, g => g.talk('风回来了一点点！走，这回换我带路。'));
-    for (const [x, y, z, s] of [[-26, 30, -60, 2.6], [30, 34, -92, 3], [-34, 30, -168, 3.4], [34, 40, -214, 3]]) L.hang(x, y, z, 'cloud', s);
+    for (const [x, y, z, s] of [[-19, 33, -60, 2.2], [21, 36, -92, 2.4], [-22, 34, -168, 2.6], [22, 42, -214, 2.4]]) L.hang(x, y, z, 'cloud', s);
     L.killY = z => z < -88 ? -24 : -14;
   },
 };
 
 // ------------------------------------------------------------------ 第二章
 const C2 = {
-  name: '蒲公英坡', chSub: '一阵一阵往上吹的风', rev: 1, seed: 23, sky: NOON, sky2: GOLD, calm: 0.7,
+  name: '蒲公英坡', chSub: '一阵一阵往上吹的风', rev: 1, seed: 23, sky: { ...NOON, top: '#5f9cc4', mid: '#c4dcd6', low: '#f8e6c0', fog: '#dfe0cc', near: 56, far: 520 }, sky2: { ...GOLD, fog: '#e6d8ba', near: 56, far: 520 }, calm: 0.7,
   hints: [[0, 0, -4, 6, 'glide', '空中按住 <b>空格</b>'], [0, 26, -208, 5, 'glide', '空中按住 <b>空格</b>']],
   build(L) {
     const { reel, post, nook, flowers, rise, pulse, blow, near, door } = parts(L), R = L.R = {}, f = { grass: 1, folds: 1 };
-    L.spawn = { x: 0, y: 0, z: 0.2, yaw: PI, pitch: 0.16, back: 0 }; L.scenery(20, -600); L.landmark(16, 66, -700);
+    L.spawn = { x: 0, y: 0, z: 0.2, yaw: PI, pitch: 0.16, back: 0 }; L.skipRand(11892); L.glasshouse(46, -644, { clear: [[1, -238, -276]] }); L.landmark(16, 66, -700);
     L.island(0, 0, 0, 15, 15); door(0, 0, 6.2); L.tree(-5.6, 0, -2.6, 1.2); L.tree(5.8, 0, 1.4, 0.9); flowers(0, 0, -3, 12, 6, 10); nook([6.4, 0, -6], [-6.4, 0, 3]);
     const b = L.cuckoo(2.6, 0, -4.4, 0.3); near(0, 0, -2.4, 4, () => b.go([[1, 3, -11], [0, 8, -14.6], [0, 13, -14.6], [2.6, 8, -24]], null, 9));
     // 风托上去 → 滑到下一股风 → 再托上去
@@ -121,19 +123,18 @@ const C2 = {
     K.coins(-298, -346, 8, u => Math.sin(u * PI * 2) * 4.6); K.coins(-355, -371, 4, () => 6.6); K.coins(-386, -386, 1, () => 0, 1.9); K.coins(-402, -420, 4, u => 0.6 - u * 1.4); K.coins(-430, -430, 1, () => -1, 1.9); K.coins(-446, -476, 6, u => -4 + u * 4); K.coins(-484, -497, 2, () => 0, 1.9); K.coins(-544, -566, 5, u => -1.6 + u);
     L.zone(-28, 10, -304, 30, 14, 5, g => g.talk('大蒲公英！撞过去，撞散它们！')); L.zone(-9, 8, -372, 30, 14, 5, g => g.talk('前面有绳子——跳！'));
     L.island(-10, -2.2, -596, 17, 16); L.check(-4.6, -2.2, -591.6); L.tree(-16, -2.2, -600.6, 1.2); nook([-16.6, -2.2, -591]); L.portal(-10, -2.2, -601, 0, { c: '#4a7480' }); near(-10, -2.2, -594, 5, g => g.talk(['呼……呼……我的羽毛都吹反了。', '前头是晾衣场，那儿的风从来不讲道理。']));
-    for (const [x, y, z, s] of [[-30, 34, -40, 3], [32, 44, -120, 3], [-38, 40, -190, 3.4], [44, 30, -300, 3], [-48, 34, -330, 4], [30, 38, -430, 3.4], [-46, 40, -500, 3.4], [36, 30, -590, 3]]) L.hang(x, y, z, 'cloud', s);
     L.killY = (z, y) => K.flying() ? -999 : z < -560 ? -18 : z < -205 && z > -233 ? -46 : z < -230 ? -30 : z < -110 ? -6 : -12;
   },
 };
 
 // ------------------------------------------------------------------ 第三章
 const C3 = {
-  name: '晾衣场', chSub: '不讲道理的风', rev: 1, seed: 37, sky: GOLD, sky2: { ...GOLD, top: '#5a86b4', low: '#ffcf94', rays: 0.75 }, calm: 1,
+  name: '晾衣场', chSub: '不讲道理的风', rev: 1, seed: 37, sky: LANE, sky2: { ...LANE, top: '#5a7eb0', mid: '#e8bf98', low: '#ffbf7c', fog: '#eac09a', rays: 0.95 }, calm: 1,
   hints: [[0, 0, -14, 6, 'glide', '空中按住 <b>空格</b>'], [5, 3, -170, 5, 'knock', '<b>Shift</b> 扑过去']],
   build(L) {
     const { reel, post, nook, flowers, rise, blow, near, door } = parts(L), R = L.R = {}, f = { grass: 1, folds: 1 }, sheet = (x, y, z, w, h, o) => L.sheet(x, y, z, w, h, o);
     const hang = (x0, x1, y, z, list) => { L.line2([x0, y, z], [x1, y, z], 0.5); for (const [x, w, h, c, p] of list) sheet(x, y - 0.35, z, w, h, { c, pat: p }); };
-    L.spawn = { x: 0, y: 0, z: -1.2, yaw: PI, pitch: 0.16, back: 0 }; L.scenery(20, -500); L.landmark(24, 66, -590);
+    L.spawn = { x: 0, y: 0, z: -1.2, yaw: PI, pitch: 0.16, back: 0 }; L.skipRand(10648); L.laundryLane(34, -520); L.landmark(24, 66, -590);
     // 顺风：站着就有风推背，撑开伞能飞过一大片
     L.island(0, 0, -6, 14, 24); door(0, 0, 5); hang(-10, 10, 8.4, -1, [[-7.6, 3.4, 5.4, '#efe2c6', 'stripe'], [7.4, 3.6, 5.8, '#a86a70', 'dots']]); hang(-10, 10, 9, -13, [[-7.8, 3.6, 6, '#4a7480', 'plaid'], [7.8, 3.2, 5, '#c8963f', 'stripe']]); flowers(0, 0, -6, 11, 18, 10); nook([-6, 0, -16.6], [6, 0, -4]);
     const b = L.cuckoo(-2.6, 0, -8, 0.4); near(0, 0, -6, 4.4, g => { g.talk(['抓紧！这风能把枕头吹过山——']); b.go([[-1, 3, -16], [1, 5, -36], [-2, 2, -52], [-3.4, -1, -64]], null, 13); });
@@ -184,11 +185,11 @@ const C3 = {
 
 // ------------------------------------------------------------------ 第四章
 const C4 = {
-  name: '抽屉楼', chSub: '一股风，要拐好几个弯', rev: 1, seed: 53, sky: { ...GOLD, top: '#5a86b4', low: '#ffcf94', rays: 0.75 }, sky2: DUSK, calm: 0.8,
+  name: '抽屉楼', chSub: '一股风，要拐好几个弯', rev: 1, seed: 53, sky: { ...GOLD, top: '#5a86b4', low: '#ffcf94', sun: [0.12, 0.34, -0.93], fog: '#b9917a', near: 70, far: 560, rays: 0.75 }, sky2: { ...DUSK, sun: [0.12, 0.26, -0.96], fog: '#a87f7c', near: 70, far: 560 }, calm: 0.8,
   hints: [[-17, 16.6, -9, 5, 'smash', '<b>Shift</b> 扑过去']],
   build(L) {
     const { reel, nook, flowers, blow, near, door } = parts(L), R = L.R = {}, WOOD = '#8f5f3e';
-    L.spawn = { x: -8, y: 0, z: 4, yaw: PI, pitch: 0.02, back: 0 }; L.scenery(40, -260); L.landmark(16, 122, -330);
+    L.spawn = { x: -8, y: 0, z: 4, yaw: PI, pitch: 0.02, back: 0 }; L.skipRand(6648); L.attic(96, -226, { win: [10, 112, 46] }); L.landmark(16, 122, -330);
     L.pad(0, 0, -1.5, 50, 27, { pat: 'plaid', c: '#b0707c', r: 2 }); door(-8, 0, 10.4); L.yarn(14, 0, 5, 1.3, '#4a7480'); L.yarn(18, 0, 1, 0.9, '#c8963f'); L.spool(-20, 2.6, 4, 1.4, 2.6, { c: '#7d5a78' }); L.book(8, 0.9, 7, 4.6, 3.4, 0.9); nook([-20, 2.6, 4], [21, 0, -9], [8, 0.9, 7], [-22, 0, -11]);
     // ---- 底层：会自己进出的抽屉，和一架被缠住的风扇
     const cw = 8.8, X = i => -17.6 + i * cw; L.cabinet(24, -0.6, -14, 24, [[X(0), 3.4], [X(1), 6.8], [X(2), 10.2], [X(3), 13.6], [X(4), 17], [X(0), 17], [X(2), 17]], { deep: 33 });
@@ -238,18 +239,17 @@ const C4 = {
     R.release = q => { if (R.open) return; R.open = 1; if (q) { D.pull(true); return; } const g = L.game; R.pipe.blink = 0.01; L.emit?.('creak'); [0, 1, 2, 3].forEach(i => L.after(0.2 + i * 0.32, () => g?.snd.play(['bell', 'bell1', 'bell2', 'bell3'][i]))); L.after(1.7, () => { D.pull(); L.emit?.('whoosh'); for (let i = 0; i < 4; i++) g?.puff(-4 + i * 2.6, 80, -70, 18, { c: ['#fff6df', '#d9cfe2', '#c9c5da'], v: 9, up: 3, vz: 8, s: 0.34, life: 1.4 }); }); g?.cine([{ from: [13, 90, -48], look: [12, 80, -72], time: 1.9, say: ['一路攒上来的风，全在这根管子里——'] }, { from: [-9, 88, -50], look: [0, 80, -69], time: 3.6, say: ['开了！', '……这一格，奶奶从来不让人碰。'], fn: () => b.go([[8, 92, -56], [5.6, 78, -58.6]], null, 10) }]); }; L.mem(() => R.open ? 1 : 0, () => R.release(true));
     L.zone(0, 82, -66.8, 4.2, 1.8, 3.8, g => { b.go([[2, 84, -62], [3.2, 80.4, -64.6]], () => { b.look = true; }, 7); g.talk(['这块布……怎么跟你身上的一模一样？', '针还别着呢。像是缝到一半，舍不得收起来。']); });
     L.island(-5, 92, -152, 18, 16); L.check(1, 92, -147.6); L.tree(-11.4, 92, -156, 1.2); L.portal(-5, 92, -157, 0, { c: '#6d5f8a' }); near(-5, 92, -150, 5, g => g.talk(['灰怎么老跟着我们？……它们也怕没地方待吧。', '路上要经过我家。我想回去看一眼。']));
-    for (const [x, y, z, s] of [[-44, 40, -30, 3.4], [46, 60, -50, 3.4], [-40, 90, -120, 3.4], [44, 104, -170, 3]]) L.hang(x, y, z, 'cloud', s);
     L.killY = () => R.big.flying() ? -999 : (L.game?.cp?.y ?? 0) > 20 ? L.game.cp.y - 17 : -14;
   },
 };
 
 // ------------------------------------------------------------------ 第五章
 const C5 = {
-  name: '布谷钟里', chSub: '停了的钟，和忘了怎么叫的鸟', rev: 1, seed: 97, sky: { ...DUSK, top: '#5a6f9e', mid: '#d8bda4', low: '#ffcb96', sun: [0.72, 0.42, 0.3], light: [20, 26, 15], hemi: ['#c9cdec', '#a07a62', 1.25], rays: 0.55 }, sky2: { ...GOLD, sun: [0.72, 0.42, 0.3], light: [20, 26, 15], hemi: ['#d6dcf0', '#a8806a', 1.25] }, calm: 0.5, music: { root: 53, bpm: 84, mode: 1 },
+  name: '布谷钟里', chSub: '停了的钟，和忘了怎么叫的鸟', rev: 1, seed: 97, sky: { ...DUSK, top: '#5a6f9e', mid: '#d8bda4', low: '#ffcb96', sun: [0.72, 0.42, 0.3], light: [20, 26, 15], hemi: ['#c9cdec', '#a07a62', 1.25], rays: 0.55, fog: '#8f8292', near: 60, far: 520 }, sky2: { ...GOLD, sun: [0.72, 0.42, 0.3], light: [20, 26, 15], hemi: ['#d6dcf0', '#a8806a', 1.25], fog: '#b39a8c', near: 60, far: 520 }, calm: 0.5, music: { root: 53, bpm: 84, mode: 1 },
   hints: [],
   build(L) {
     const { nook, flowers, near, door } = parts(L), R = L.R = { run: 0, gear: 0 }, WD = '#9c6a48', W2 = '#8a5a3e';
-    L.spawn = { x: 0, y: 0, z: 11.6, yaw: PI, pitch: -0.06, back: 0 }; L.scenery(30, -200);
+    L.spawn = { x: 0, y: 0, z: 11.6, yaw: PI, pitch: -0.06, back: 0 }; L.skipRand(5668); L.attic(104, -214, { win: [6, 96, 44], pal: { wall: '#4f6f78', wood: '#4e3630', roof: '#66483e', dust: ['#a9a4bb', '#c0b6c4', '#948fae'] }, curtain: '#c08a3c', kinds: ['shelf', 'lamp', 'form', 'machine', 'cases', 'wardrobe', 'boxes'] });
     // 一口大得像楼的布谷钟，背板卸掉了，里面一眼看得到顶
     L.pad(0, 0, -17, 46, 72, { pat: 'plank', c: '#b98a62', r: 1 }); door(0, 0, 18.4); L.deco(0, 0, -20, k => { k.add(L.disc(9, 0.05, 0.02), 'knit', '#a8463a', M(0, 0.03, 0)); k.add(geo.torus(1, 0.012, 90, 8), 'thread', '#efe2c6', M(0, 0.07, 0, PI / 2, 0, 0, 8.4), { size: 0.4 }); k.add(L.disc(5, 0.05, 0.02), 'plaid', '#c8963f', M(0, 0.06, 0)); }); L.tree(-16, 0, 12, 1.2); L.tree(16.6, 0, 9, 1.35); flowers(0, 0, 10, 34, 12, 12); L.yarn(-11, 0, 3, 1.3, '#3f7686'); L.yarn(18, 0, -4, 1, '#c8963f');
     const slab = (x, y1, z, w, d, h, c, o = {}) => L.place(x, y1, z, { hx: w / 2, hz: d / 2, h, r: 0.1, noGrab: true }, k => { k.add(geo.rbox(w, h, d, 0.12, 2), 'wood', c, M(0, -h / 2, 0), { ao: 0.12, size: 1.6 }); }, { cam: true, ...o });
@@ -291,18 +291,18 @@ const C5 = {
       done: q => { R.face.on = true; R.free = 3; R.gate.open = true; const g = L.game; g?.mill(4, 1); if (q) { b.put(2.4, 63, -59.4); return; } L.after(4, () => g?.snd.play('coo')); L.after(5.2, () => g?.snd.play('coo')); L.after(6.4, () => g?.snd.play('coo')); g?.cine([{ from: [13, 60, -24], look: [0, 50, -50], time: 3.4, say: ['钟……钟走起来了……'], fn: () => b.go([[0, 66, -52], [-4, 60, -42], [4, 62, -38], [0, 66, -46]], null, 9) }, { from: [3, 66.4, -40], look: [0, 65, -50], time: 4.4, say: ['布——谷！布——谷！', '我还以为是我坏了。原来只是没有风。'], fn: () => b.go([[0, 65.6, -54], [2.4, 63, -59.4]], null, 6) }]); } });
     L.zone(0, 65, -54.6, 5, 3, 1.4, g => { if (R.duet.done) return; b.put(0, 63, -60.6); b.look = true; g.cine([{ from: [6.6, 69.6, -52.6], look: [0, 63.6, -60], time: 3.4, say: ['这两只风箱，是我练嗓子用的。', '……可我忘了怎么唱了。我试一句，你帮我听听？'] }]); });
     nook([-5.2, 63, -55.4], [5.2, 63, -55.4]); for (const e of [-1, 1]) { L.bulk(e * 6, 63, -58, 0, 1, [[0, 0, 0.14, 6.5, 0, 1.42, 0.05]]); L.deco(e * 6, 63, -58, k => { k.add(geo.rbox(0.24, 0.24, 13, 0.06, 1), 'wood', W2, M(0, 1.3, 0)); for (let i = 0; i < 7; i++) k.add(geo.cyl(10), 'wood', '#c08a58', M(0, 0.65, -6 + i * 2, 0, 0, 0, 0.12, 1.3, 0.12)); }); }
-    L.landmark(9, 108, -240); for (const [x, y, z, s] of [[-46, 44, -40, 3.4], [46, 64, -90, 3.4], [-34, 84, -130, 3.4], [40, 96, -160, 3]]) L.hang(x, y, z, 'cloud', s);
+    L.landmark(9, 108, -240);
     L.killY = () => { const y = L.game?.cp?.y ?? 0; return y > 8 ? y - 13 : -14; };
   },
 };
 
 // ------------------------------------------------------------------ 第六章
 const C6 = {
-  name: '起风', chSub: '把找回来的风，都用上', rev: 1, seed: 71, sky: STORM, sky2: DUSK, calm: 2, music: { root: 57, bpm: 104, mode: 0 },
+  name: '起风', chSub: '把找回来的风，都用上', rev: 1, seed: 71, sky: { ...STORM, near: 40, far: 360 }, sky2: { ...DUSK, stars: 0.35, near: 40, far: 420 }, calm: 2, music: { root: 57, bpm: 104, mode: 0 },
   hints: [],
   build(L) {
     const { reel, nook, flowers, blow, pulse, near, door } = parts(L), R = L.R = {}, rot = (a, r, cx = 0, cz = -150) => [cx + Math.sin(a) * r, cz + Math.cos(a) * r];
-    L.spawn = { x: 0, y: 0, z: 0.2, yaw: PI, pitch: 0.02, back: 0 }; L.scenery(20, -250);
+    L.spawn = { x: 0, y: 0, z: 0.2, yaw: PI, pitch: 0.02, back: 0 }; L.skipRand(6138); L.stormEye(0, -150, { off: () => R.freed });
     L.island(0, 0, 0, 17, 15); door(0, 0, 6.4); L.tree(-6.4, 0, -2, 1.2); L.yarn(5.6, 0, 1.6, 1, '#a8463a'); nook([-7, 0, 3.4], [7, 0, -5.6]);
     const b = L.cuckoo(2.4, 0, -3.4, 0.4); near(0, 0, -2, 4, g => g.talk(['灰全在天上转呢……把星光裹得严严实实。', '一样一样来。我们一路上学的，够用了。']));
     // 侧风里踩松动的纽扣：停下来就会掉
@@ -342,7 +342,6 @@ const C6 = {
     });
     L.drive((t, dt) => { const S = R.un, far = L.p && Math.hypot(L.p.x, L.p.z + 150) > 9; if (R.home) { R.home += dt; RW.hw = 15; RW.ring = Math.max(4.5, RW.ring - dt * 6); RW.y += (87.4 - RW.y) * Math.min(1, dt * 2); } else RW.y += (88 + S.turn * 2.4 + Math.sin(t * 0.8) * 1.2 - RW.y) * Math.min(1, dt); const on = S.on || R.home && (R.home < 1.5 || far && R.home < 7); RW.k += clamp((on ? 1 : 0) - RW.k, -dt * 0.9, dt * 0.9); if (S.done && !R.freed && L.p.ground && L.p.y > 83) { R.freed = 1; if (L.game?.c) L.game.c.wide = 0; free(false); } });
     for (let i = 0; i < 14; i++) { const [x, z] = rot(i / 14 * PI * 2 + 0.4, 17.5 + Math.sin(i * 2.1) * 2.6); L.btn(x, 87.3 + Math.sin(i * 1.3) * 0.9 + (i % 3) * 1.1, z); } L.bunny(5, -156, -5, -157.4, 84, 4); L.zone(0, 86, -150, 10, 4, 10, g => { b.put(4.6, 84, -143.6, 0); g.talk(['就在里头！我看见光了！', '……你看，那儿有个线头。']); });
-    for (const [x, y, z, s] of [[-40, 44, -60, 3.4], [44, 60, -110, 3.4], [-46, 84, -190, 4], [50, 90, -200, 3.4], [-34, 96, -110, 2.6]]) L.hang(x, y, z, 'cloud', s);
     // 绕着红线轴打转的灰
     { const n = 90, I = L.dustRing(0, -150, 27, 50, 92, n); R.ring = I; }
     L.killY = () => { const y = L.game?.cp?.y ?? 0; return y > 8 ? y - 12 : -12; };
@@ -355,11 +354,10 @@ const B1 = {
   bridge: true, name: '起了风，就该出发了', chSub: '灰变成了风，托着你往前走', seed: 83, sky: { ...DUSK, far: 330 }, sky2: EVE, calm: 1.1, music: { root: 57, bpm: 80, mode: 0 }, checkR: 5,
   hints: [[0, 0, -4, 9, 'glide', '空中按住 <b>空格</b>']],
   build(L) {
-    const { near } = parts(L), R = L.R = {}, seeds = () => L.game?.bear?.dandy?.children[0];
+    L.cloudGorge(70, -505); const { near } = parts(L), R = L.R = {}, seeds = () => L.game?.bear?.dandy?.children[0];
     L.spawn = { x: 0, y: 0, z: 5, yaw: PI, pitch: 0.12, back: 1 };
     L.place(0, 0, 0, { hx: 10.6, hz: 10.6, r: 10.6, h: 1.4 }, k => k.add(L.disc(10.6, 1.4, 0.4), 'wood', '#e0ab72', M(0, -0.7, 0), { ao: 0.15 })); L.place(0, -1.3, 0, { hx: 8.4, hz: 8.4, r: 8.4, h: 60 }, k => k.add(geo.cyl(72), 'thread', '#b8473c', M(0, -30, 0, 0, 0, 0, 8.4, 60, 8.4), { size: 2.6 }), { cam: true });
     L.cloudSea(-170, 170, 70, -540, -24, (x, z) => z < -500 && Math.abs(x) < 34); L.cloudSea(-170, 170, -500, -800, -58); L.farClock(14, 6, -760, 1.5);
-    for (const [x, y, z, s] of [[-40, 24, -70, 3.4], [44, 16, -130, 4], [-52, 10, -210, 4], [38, 26, -290, 3.4], [-66, 18, -380, 4], [30, 12, -450, 3.4]]) L.hang(x, y, z, 'cloud', s);
     const b = L.cuckoo(3.6, 0, -1, 0.4); near(0, 0, 3, 5, g => { b.look = true; g.talk(['那边就是钟楼。停在三点零七分，好久了。', '我从来没飞到过那儿。……这回有风了。', '走，我送你！']); });
     // 三段风，一段比一段弱
     L.gust(0, 3.4, -6, PI, 186, { hw: 9, hh: 9, v: 13, slope: -0.012, lift: true }); L.cloudPad(0, -3, -204, 9); L.check(4, -3, -201);

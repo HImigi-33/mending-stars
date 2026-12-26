@@ -168,5 +168,5 @@ export class Level {
   snapshot() { return this.mech.map(m => m.get()); }
   restore(a) { a?.forEach((q, i) => { if (q) this.mech[i]?.set(q); }); }
   respawned() { for (const e of this.ents) e.reset?.(); }
-  dispose() { this.scene.remove(this.root); this.root.traverse(o => { if (o.isMesh && o.geometry && !o.geometry.userData.keep) o.geometry.dispose(); }); }
+  dispose() { this.scene.remove(this.root); this.root.traverse(o => { if ((o.isMesh || o.isPoints) && o.geometry && !o.geometry.userData.keep) o.geometry.dispose(); }); }
 }
