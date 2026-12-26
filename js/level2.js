@@ -9,6 +9,7 @@ import './mech3.js';
 import { L3 } from './level3.js';
 import { M, geo, mat, halo, starGeo } from './art.js';
 import { parts } from './level1.js';
+import { planetarium } from './halls2.js';
 
 const PI = Math.PI, TAU = PI * 2, clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v, ss = x => { x = clamp(x); return x * x * (3 - 2 * x); };
 const DUSK = { top: '#3b3f86', mid: '#c9707a', low: '#ffb566', sun: [-0.4, 0.2, -0.85], sunCol: '#ffb868', stars: 0.2, moon: 0, fog: '#c98a78', near: 30, far: 300, hemi: ['#e0b0d0', '#7a4a50', 0.55], dir: ['#ffb877', 4.6], rim: '#ffcf96', light: [-25, 27, 9], env: 1.0, expo: 2.0, rays: 0.6 };
@@ -546,7 +547,7 @@ const C6 = {
   name: '走完最后半分钟', chSub: '三点零七分，夜还没过完', rev: 1, seed: 101, sky: NIGHT, sky2: { ...DAWN, sun: [-0.45, 0.18, -0.95] }, skyKeep: true, calm: 0, music: { root: 57, bpm: 100, mode: 0 },
   hints: [],
   build(L) {
-    const { nook, near, door } = parts(L), R = L.R = {}, reel = (x, y, z, r, c) => L.spool(x, y, z, r, y + 34, { c, cam: false }), bal = (x, y, z, s, c) => { L.hook(x, y, z, 1.6); L.balloon(x, y + s * 1.6 + 1.2, z, s, c); }; L.spawn = { x: 0, y: 0, z: 0.6, yaw: PI, pitch: 0.12, back: 0 }; L.scenery(20, -260);
+    const { nook, near, door } = parts(L), R = L.R = {}, reel = (x, y, z, r, c) => L.spool(x, y, z, r, y + 34, { c, cam: false }), bal = (x, y, z, s, c) => { L.hook(x, y, z, 1.6); L.balloon(x, y + s * 1.6 + 1.2, z, s, c); }; L.spawn = { x: 0, y: 0, z: 0.6, yaw: PI, pitch: 0.12, back: 0 }; L.skipRand(6400);
     L.cushion(0, 0, 0, 15, 14, { c: '#7f8aa0', h: 1.8, pat: 'knit' }); door(0, 0, 5.4); nook([-6, 0, -4.8], [6, 0, 4]); const b = L.mouse(3, 0, -2.4, 0, { paws: true }); near(0, 0, -1, 4.6, g => g.talk(['大钟的机芯在月亮边上。', '路上只有气球了。小心，它们会往上飘。']));
     // 气球一只接一只
     bal(0, 9.6, -14.4, 3.2, C.red); bal(5.4, 11.8, -27, 3, C.gold); reel(8, 4.4, -40, 3.4, C.teal); L.check(10, 4.4, -41.4); nook([6, 4.4, -38]); L.zone(0, 2, -5, 7, 5, 2.4, () => b.go([[2, 8, -14], [7, 10, -27], [9.6, 4.4, -38.6]], null, 11));
@@ -570,6 +571,7 @@ const C6 = {
     L.ents.push({ tick: () => { if (R.open && !L.game.done) { L.goalG.visible = true; L.goalG.scale.setScalar(L.goalOn ? 1 : 0.62); } } });
     far(L, [[-26, 34, -60, 'star', 1.8, '#e6b451'], [28, 40, -86, 'cloud', 3, '#c8cdf5'], [-30, 46, -120, 'cloud', 2.8, '#c8cdf5'], [34, 60, -180, 'star', 2.2, '#e6b451'], [-36, 62, -200, 'cloud', 3.2, '#c8cdf5'], [26, 66, -240, 'star', 2, '#e6b451']]); for (const [x, y, z, s, c] of [[-22, 20, -30, 3.2, C.blue], [26, 30, -120, 3.4, C.red], [-32, 40, -150, 3, C.teal]]) L.balloon(x, y, z, s, c);
     L.killY = () => { const y = L.game?.cp?.y ?? 0; return y > 2 ? y - 13 : -12; };
+    planetarium(L);
   },
 };
 
