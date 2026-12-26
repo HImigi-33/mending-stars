@@ -1,11 +1,11 @@
 // 第二关「停摆钟楼」：灯碎的那一刻，钟停在了三点零七分。陪守夜的发条鼠嘀嗒，把钟一座一座拧到大钟跟前。
-// 六章：三点零七分（学会甩钩索）→ 屋檐上（滑车）→ 旋转木马（发条带动的飞椅）→ 踩着拍子（嘀嗒伸缩的抽板）→ 钟肚子里（黑，钟绳）→ 三点零八分（气球、皮筋环、骑指针）。
+// 六章：三点零七分（学会甩钩索）→ 屋檐上（滑车）→ 旋转木马（发条带动的飞椅）→ 踩着拍子（嘀嗒伸缩的抽板）→ 钟肚子里（黑，钟绳）→ 走完最后半分钟（气球、皮筋环、骑秒针）。
 // 每一章单独加载；前进方向基本是 -Z。落脚的地方都是从谷底垒上来的书、屋子和线轴。
 import * as THREE from './vendor/three.js';
 import './props.js';
 import './mech.js';
 import './mech2.js';
-import { M, geo, halo, starGeo } from './art.js';
+import { M, geo, mat, halo, starGeo } from './art.js';
 import { parts } from './level1.js';
 
 const PI = Math.PI, TAU = PI * 2, clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v, ss = x => { x = clamp(x); return x * x * (3 - 2 * x); };
@@ -207,12 +207,168 @@ const C5 = {
 };
 
 // ------------------------------------------------------------------ 第六章
+// 六点到十二点。每秒走一格，只在八点等嘀嗒自己松手
+function lastMinute(L, b) {
+  const R = L.R, g = L.game, Y = 26, Z = -176, H = Y + 0.32, step = TAU / 60, tip = 19.8;
+  const at = (a, r = 22) => [Math.sin(a) * r, Z - Math.cos(a) * r], eight = PI + 10 * step;
+  R.ang = PI; R.elapsed = R.m = R.shake = R.end = 0;
+  // 钟面。红针和六点平台搭上一个边，朝着针走就能上去
+  L.gear(0, Y + 0.2, Z, 4.4, 0, { c: C.gold, move: () => [0, 0, 0, (R.ang - PI) / 2] }); L.stem(0, Y - 0.8, Z, 1, '#b98d5a');
+  for (let h = 1; h <= 12; h++) {
+    const [x, z] = at(h * PI / 6);
+    if (h === 6) { R.six = L.pad(x, Y, z + 1, 11, 8.6, { pat: 'quilt_toy', h: 60 }); R.lamp = L.check(-4.6, Y, z + 2.4); }
+    else if ([1, 5, 11].includes(h)) L.deco(x, Y - 1.2, z, k => k.add(L.btnGeo(), 'button', C.gold, M(0, 0, 0, 0, h, 0, 1.1)));
+    else { const c = L.button(x, Y, z, h % 4 === 0 ? 3 : 2.3, { c: h % 4 === 0 ? C.teal : C.red }); L.stem(x, Y - 0.3, z, 0.24); if (h === 8) R.eight = c; if (h === 12) R.twelve = c; }
+  }
+  L.deco(0, Y - 1.4, Z, k => {
+    for (const r of [18.6, 25.4]) k.add(geo.torus(1, 0.009, 120, 8), 'metal', '#d9b25e', M(0, 0, 0, PI / 2, 0, 0, r));
+    for (let i = 0; i < 60; i++) { const a = i * step, big = i % 5 === 0; k.add(geo.rbox(big ? 0.42 : 0.22, 0.18, big ? 2.4 : 1.1, 0.08, 1), 'metal', big ? '#ffbd54' : '#ffeba7', M(Math.sin(a) * 24.6, 0, -Math.cos(a) * 24.6, 0, -a, 0)); }
+  });
+  // 每走一秒，沿钟圈多亮一针。合成一次绘制，不添灯
+  const lights = (shape, n, color) => {
+    const k = new L.KitClass(); k.add(shape, 'glow', color);
+    const m = new THREE.InstancedMesh(k.b.get('glow')[0], mat('glow'), n); m.count = 0; m.frustumCulled = false; L.root.add(m); return m;
+  };
+  const marks = lights(geo.sphere(1), 30, '#ffcc6b');
+  for (let i = 0; i < 30; i++) { const [x, z] = at(PI + (i + 1) * step, 25.4); marks.setMatrixAt(i, M(x, Y - 1.13, z, 0, 0, 0, i % 5 === 4 ? 0.36 : 0.22)); }
+  L.ents.push({ tick: () => { marks.count = Math.floor(R.elapsed); } });
+  const hand = (a, l, w, c, red = false) => {
+    const h = red ? 0.28 : 0.5, r = l / 2 + 3.4;
+    const needle = L.place(0, red ? H : Y + 0.15, Z, { hx: w / 2, hz: l / 2, r: 0.35, h }, k => {
+      k.add(geo.rbox(w, h, l, h * 0.38, 2), 'wood', c, M(0, -h / 2, 0), { ao: 0.2 });
+      k.add(geo.rbox(w * 0.46, 0.04, l - 4, 0.018, 1), 'felt', red ? '#ed8264' : '#efe2c6');
+      k.add(starGeo(1, 0.5, 0.1, 0.05), red ? 'glow' : 'plain', '#fff1b0', M(0, 0.025, l / 2 - 1, -PI / 2, 0, 0, 0.74, 0.74, 0.15));
+      if (red) for (const s of [-1, 1]) for (let i = 0; i < 24; i++) k.add(geo.stitch(), 'thread', '#ffdb98', M(s * (w / 2 - 0.28), 0.01, (i - 11.5) * 0.65, 0, PI / 2, 0, 1.6));
+    }, { move: () => { const q = PI - a(); return [Math.sin(q) * r, 0, Math.cos(q) * r, q]; } });
+    // 纽扣在搭好关卡时就要认出脚下的针
+    needle.ent.fixed(0); needle.begin(); return needle;
+  };
+  hand(() => (3 + 7 / 60) * PI / 6 + R.m / 12, 14.6, 2.6, C.plum); hand(() => 7 * step + R.m, 15.4, 2, C.blue);
+  // 七点的积木伸到钟面上。横木在两格中间，原地跳一次就能越过去
+  const a7 = PI + 4.5 * step, [bx, bz] = at(a7, 21.8), [hx, hz] = at(a7, 12.6);
+  L.block(bx, Y + 1.8, bz, 1.8, { ch: '跳', c: C.gold, yaw: PI - a7 });
+  R.bar = L.place(hx, H + 0.86, hz, { hx: 0.29, hz: 8.35, r: 0.1, h: 0.76, noGrab: true }, k => {
+    k.add(geo.rbox(0.58, 0.76, 16.7, 0.1, 2), 'wood', '#f5ae42', M(0, -0.38, 0));
+    for (let i = -7; i <= 7; i++) k.add(geo.rbox(0.6, 0.78, 0.3, 0.08, 1), 'stripe', '#fff1cb', M(0, -0.38, i * 1.06));
+  }, { yaw: PI - a7, dyn: true });
+  // 小熊跃过木杠时，木杠缩回积木。轻点跳跃也不会落在横木上，眼看着针溜走
+  const bar = R.bar, beam = bar.ent.g;
+  L.drive((t, dt) => {
+    const p = L.p; if (!p || !R.running) return;
+    if (bar.on && R.flying && !p.ground && p.y >= bar.y && Math.abs(bar.lx(p.x, p.z)) < 1.6 && Math.abs(bar.lz(p.x, p.z)) < bar.hz + 0.3) {
+      bar.on = false; L.emit('clack'); g.puff(bx, Y + 1.8, bz, 8, { c: ['#ffdd89', '#ffefbd'], s: 0.14 });
+    }
+    if (!bar.on && beam.visible) { beam.scale.z = Math.max(0, beam.scale.z - dt * 4); beam.position.z = bar.hz * (1 - beam.scale.z); beam.visible = beam.scale.z > 0; }
+  });
+  L.line(0, Y, -154, 0, H, -158.5, 3); L.btn(1.15, H, -161); L.ring(0, Y + 0.2, Z, 2.6, 4);
+  const breeze = L.gust(0, Y + 3.4, -191, PI, 24, { hw: 5, hh: 1.8, v: 3, k: 0, slope: 0.16 });
+  const putTip = () => { const [x, z] = at(R.ang, tip - 0.35); b.put(x + Math.cos(R.ang) * 0.85, H, z + Math.sin(R.ang) * 0.85, -R.ang); };
+  const open = () => { R.open = L.goalOn = true; for (const h of R.up) L.arm(h, true); g.c.wide = 4; g.wind0 = 1; breeze.k = 1; };
+  // 跌落只退到当前这一段的开头。八点存到针上，十二点存到出发的扣子上
+  const reset = () => {
+    R.running = R.talking = R.flying = false; R.shake = R.end = 0; b.shake = b.hug = 0;
+    bar.on = beam.visible = !R.seven; beam.position.z = 0; beam.scale.z = 1;
+    R.elapsed = R.done ? 30 : R.seven ? 10 : 0; R.ang = PI + R.elapsed * step; R.m = R.done ? step : 0;
+    if (R.done) { open(); g.cp.pitch = g.c.pitch = -0.03; g.snd.layer = 1; g.setSky('sky2'); b.put(3.4, Y + 11, -262, 0.3); }
+    else if (R.seven) { putTip(); g.setSky('sky'); }
+    else if (R.seen || g.cp.z < -140) b.put(3, Y, -155, 0);
+    else if (g.cp.z < -90) b.put(7.8, 20, -98.4);
+    else if (g.cp.z < -55) b.put(-1.4, 16, -65.4);
+    else if (g.cp.z < -30) b.put(9.6, 4.4, -38.6);
+  };
+  L.ents.push({ reset }); L.mem(() => R.done ? 4 : R.seven ? 3 : R.seen ? 2 : 1, n => { R.done = n === 4; R.seven = n >= 3; R.seen = n >= 2; reset(); });
+  // 特写里顺着背缝数七道针脚，跟随小熊的躯干，随本章一起卸下
+  const seams = lights(geo.stitch(), 7, '#edb569');
+  for (let i = 0; i < 7; i++) { const y = 0.14 - 0.05 * i; seams.setMatrixAt(i, M(-0.13, y, -0.328 + 0.11 * y + 0.55 * y * y, -PI / 2, -0.26, 0, 0.4)); }
+  seams.matrixAutoUpdate = seams.visible = false;
+  L.ents.push({ tick: () => { seams.visible = !!g.vis?.seams; if (!seams.visible) return; const body = g.bear.torso; body.updateWorldMatrix(true, false); seams.matrix.copy(body.matrixWorld); seams.matrixWorldNeedsUpdate = true; seams.count = clamp(Math.floor((g.vis.t - 0.8) / 0.32), 0, 7); } });
+  const confess = p => {
+    R.talking = true; p.yaw = Math.atan2(b.x - p.x, b.z - p.z);
+    const x = b.x, z = b.z, s = Math.sin(p.yaw), c = Math.cos(p.yaw);
+    g.cine([{ from: [x + 2.5, H + 1.9, z + 3.3], look: [x, H + 0.6, z], time: 3.7, say: ['钟不是坏的。……是我按住的。'] },
+      { from: [x + 3, H + 2.5, z - 4.6], look: [(x + p.x) / 2, H + 0.8, (z + p.z) / 2], time: 6.4, say: ['钟一走，小满就一天一天长大。', '长大了，就不要我们了。'] },
+      { seams: true, from: [p.x - s * 1.65 + c * 0.22, p.y + 0.82, p.z - c * 1.65 - s * 0.22], look: [p.x, p.y + 0.38, p.z], time: 4.2, say: ['……你背上那些针脚。一、二、三……七道？'] },
+      { from: [x + 2.4, H + 1.9, z + 3.6], look: [x, H + 0.7, z], time: 8.4, say: ['每缝一次，小满就大了一点。', '可是每一次，小满都来缝你。', '……走吧。'] }]);
+  };
+  L.drive((t, dt) => {
+    const p = L.p; if (!p || g.done || g.dead) return;
+    const on = p.ground === R.sec;
+    if (!R.seen && (p.ground === R.six || on)) {
+      R.seen = true; b.put(3, Y, -155, 0);
+      if (!R.lamp.on) { R.lamp.light(true); g.checkpoint({ x: -3.3, y: Y, z: R.lamp.z, yaw: PI }); }
+      g.cine({ from: [-12, Y + 28, -132], look: [0, Y, -173], time: 3.6, say: ['三点零七分。……只差半圈了。'] });
+    }
+    if (R.done) {
+      if (R.open) { if (on || p.ground === R.twelve) g.c.wide = 0.6; return; }
+      R.end += dt; R.m = step * ss((R.end - 0.85) / 0.36);
+      if (R.end >= 2 - 1e-6) {
+        open(); g.snd.play('coo'); g.puff(0, H + 1.6, -196, 25, { v: 3, vz: -6, up: 0.8, g: 0.15, life: 2.2, s: 0.17 });
+        g.talk(['……那是什么声音？', '风。风又走了。']); b.go([[2, Y + 6, -206], [5, Y + 14, -232], [3.4, Y + 11, -262]], null, 14);
+      }
+      return;
+    }
+    if (g.vis) return;
+    if (R.talking) {
+      R.talking = false; R.seven = true; b.hug = 0; g.talkQ.length = 0;
+      const [x, z] = at(eight, 17.4); g.checkpoint({ x, y: H, z, yaw: PI });
+      R.running = false;
+    }
+    if (R.elapsed === 10 && !R.seven) {
+      R.shake = Math.min(0.72, R.shake + dt); const u = R.shake / 0.72;
+      R.ang = eight + 0.012 * Math.sin(u * 4 * PI) * (1 - u); b.shake = 1 - u; b.hug = 1; putTip();
+      if (u === 1 && (on || p.ground === R.eight) && Math.hypot(p.x - b.x, p.z - b.z) < 3) confess(p);
+      return;
+    }
+    if (!on && p.ground) {
+      // 离开红针去别的落脚点，针也停下等。退回六点则重新搭车
+      if (R.running && p.ground === R.six && !R.seven) reset();
+      R.running = false; return;
+    }
+    if (!R.running) {
+      if (!on) return;
+      R.running = true; if (R.seven && R.elapsed === 10) g.setSky('sky2', 20);
+    }
+    // 松手站稳后，脚下的绒布把熊轻轻带到正中，给七点那一跳留足落脚的地方
+    if (on && p.speed < 0.2 && R.elapsed < 4) { const dx = R.sec.lx(p.x, p.z) * 2.2 * dt; p.x -= R.sec.c * dx; p.z += R.sec.s * dx; }
+    const n = Math.floor(R.elapsed), limit = R.seven ? 30 : 10;
+    R.elapsed = Math.min(limit, R.elapsed + dt); if (Math.ceil(R.elapsed) - R.elapsed < 1e-6) R.elapsed = Math.ceil(R.elapsed);
+    const q = Math.floor(R.elapsed); R.ang = PI + (q + ss((R.elapsed - q - 0.35) / 0.65)) * step;
+    if (q > n) {
+      L.emit(q % 2 ? 'tick2' : 'tock');
+      if (q === 6) { const [x, z] = at(eight, tip); b.go([[-4, H + 6, -156], [x, H, z]], null, 9); }
+      if (q === 10) { b.hug = 1; putTip(); }
+      if (q === 30) {
+        R.done = true; g.mill(5, 1); g.wind0 = L.def.calm;
+        g.checkpoint({ x: 0, y: Y, z: Z - 22, yaw: PI });
+        g.cine({ from: [0, Y + (g.cam.aspect < 1 ? 53 : 33), -158], look: [2, Y, Z - 2], time: 2.7, say: ['嘀。……嗒。三点零八分。'] });
+      }
+    }
+    if (R.seven) putTip();
+  });
+  R.sec = hand(() => R.ang, tip - 3.4, 3.2, C.red, true);
+  // 一格里有动有停。原地起跳带走的是整段弧线，别让起跳那一瞬的速度把人甩出去
+  const d = {};
+  L.drive((t, dt) => {
+    const p = L.p; if (!p || !R.running || R.done) return;
+    if (p.ground) R.flying = p.ground === R.sec;
+    else if (R.flying && !p.hook && !p.ledge && !p.dive && p.y > H) {
+      R.sec.delta(p.x, p.z, d); p.vx += d.x / dt - p.cx; p.vz += d.z / dt - p.cz; p.cx = d.x / dt; p.cz = d.z / dt;
+    } else R.flying = false;
+    // 松开方向时，先让人看见要跳的积木，再顺着针看向嘀嗒。手动转镜头优先
+    if (g.state !== 'play' || g.vis || p.ground !== R.sec || p.speed > 0.5 || performance.now() - g.input.look < 1600) return;
+    const c = g.c, home = ss((R.elapsed - 23) / 6), yaw = R.seven ? (TAU - R.ang) * 0.54 : R.elapsed >= 8 ? TAU - eight : PI * 1.5 - R.ang;
+    if (R.seven && home > 0) p.yaw += Math.atan2(Math.sin(PI - p.yaw), Math.cos(PI - p.yaw)) * dt * home * 2;
+    c.yaw += Math.atan2(Math.sin(yaw - c.yaw), Math.cos(yaw - c.yaw)) * dt * 2.2; c.pitch += (0.48 - home * 0.52 - c.pitch) * dt * 2;
+    if (R.elapsed < 8 || R.elapsed > 11) c.wide = 0.6;
+  });
+}
+
 const C6 = {
-  name: '三点零八分', chSub: '站到指针上去', seed: 101, sky: NIGHT, sky2: DAWN, calm: 0.6, music: { root: 57, bpm: 100, mode: 0 },
+  name: '走完最后半分钟', chSub: '三点零七分，夜还没过完', rev: 1, seed: 101, sky: NIGHT, sky2: { ...DAWN, sun: [-0.45, 0.18, -0.95] }, skyKeep: true, calm: 0, music: { root: 57, bpm: 100, mode: 0 },
   hints: [],
   build(L) {
     const { nook, near, door } = parts(L), R = L.R = {}, reel = (x, y, z, r, c) => L.spool(x, y, z, r, y + 34, { c, cam: false }), bal = (x, y, z, s, c) => { L.hook(x, y, z, 1.6); L.balloon(x, y + s * 1.6 + 1.2, z, s, c); }; L.spawn = { x: 0, y: 0, z: 0.6, yaw: PI, pitch: 0.12, back: 0 }; L.scenery(20, -260);
-    L.cushion(0, 0, 0, 15, 14, { c: '#7f8aa0', h: 1.8, pat: 'knit' }); door(0, 0, 5.4); nook([-6, 0, -4.8], [6, 0, 4]); const b = L.mouse(3, 0, -2.4, 0); near(0, 0, -1, 4.6, g => g.talk(['大钟的机芯在月亮边上。', '路上只有气球了。小心，它们会往上飘。']));
+    L.cushion(0, 0, 0, 15, 14, { c: '#7f8aa0', h: 1.8, pat: 'knit' }); door(0, 0, 5.4); nook([-6, 0, -4.8], [6, 0, 4]); const b = L.mouse(3, 0, -2.4, 0, { paws: true }); near(0, 0, -1, 4.6, g => g.talk(['大钟的机芯在月亮边上。', '路上只有气球了。小心，它们会往上飘。']));
     // 气球一只接一只
     bal(0, 9.6, -14.4, 3.2, C.red); bal(5.4, 11.8, -27, 3, C.gold); reel(8, 4.4, -40, 3.4, C.teal); L.check(10, 4.4, -41.4); nook([6, 4.4, -38]); L.zone(0, 2, -5, 7, 5, 2.4, () => b.go([[2, 8, -14], [7, 10, -27], [9.6, 4.4, -38.6]], null, 11));
     // 挂上去就往上飘的气球
@@ -220,20 +376,10 @@ const C6 = {
     // 皮筋环：拽过去，嘣
     R.s1 = L.sling(-3, 25.4, -71.4, [6, 20, -100], 1.7, { c: '#d0607a' }); reel(6, 20, -100, 4, C.blue); L.check(8.4, 20, -101.4); nook([4, 20, -98]); near(-3, 16, -63, 3, g => { b.put(-1.4, 16, -65.4); g.talk('粉的是皮筋。它一拽你，你就抓紧。'); }); L.zone(6, 22, -100, 4, 4, 4, () => b.go([[0, 26, -76], [4, 30, -90], [7.8, 20, -98.4]], null, 14));
     R.s2 = L.sling(5, 29.6, -108.4, [-7, 29, -128], 1.5, { c: '#d0607a' }); R.s3 = L.sling(-8, 35.4, -134, [0, 26, -152.6], 1.5, { c: '#d0607a' }); L.line(2, 30, -114, -4, 31.6, -124, 3); 
-    // 躺着的大钟：十二个钟点围成一圈，指针扫过来就能搭车
-    const cx = 0, cz = -176, Y = 26, RR = 22, at = (h, r = RR) => { const a = h / 12 * TAU; return [cx + Math.sin(a) * r, cz - Math.cos(a) * r]; }; L.gear(cx, Y + 0.2, cz, 4.4, 0, { c: C.gold, move: () => [0, 0, 0, R.ang * 0.5 || 0] }); L.stem(cx, Y - 0.8, cz, 1, '#b98d5a'); R.num = []; for (let h = 1; h <= 12; h++) { const [x, z] = at(h), big = h % 4 === 0; if (h % 6 === 1 || h % 6 === 5) { L.deco(x, Y - 1.2, z, k => k.add(L.btnGeo(), 'button', C.gold, M(0, 0, 0, 0, h, 0, 1.1))); continue; } if (h === 6) { L.pad(x, Y, z + 1, 11, 8.6, { pat: 'quilt_toy', h: 60 }); L.check(-4.6, Y, z + 2.4); } else { L.button(x, Y, z, big ? 3 : 2.3, { c: big ? C.teal : C.red }); L.stem(x, Y - 0.3, z, 0.24); } } L.deco(cx, Y - 1.4, cz, k => { for (const q of [18.6, 25.4]) k.add(geo.torus(1, 0.009, 120, 8), 'metal', '#d9b25e', M(0, 0, 0, PI / 2, 0, 0, q)); });
-    // 时针和分针停在三点零七分，搭成两座桥；秒针还在扫
-    const hand = (a, l, w, c, y = Y + 0.15) => L.place(cx, y, cz, { hx: w / 2, hz: l / 2, r: 0.4, h: 0.5 }, k => { k.add(geo.rbox(w, 0.5, l, 0.18, 2), 'wood', c, M(0, -0.25, 0), { ao: 0.2 }); k.add(geo.rbox(w * 0.5, 0.05, l * 0.8, 0.02, 1), 'felt', '#efe2c6', M(0, 0, 0)); k.add(starGeo(1, 0.5, 0.1, 0.05), 'plain', '#fff1d4', M(0, 0.01, l / 2 - 1, -PI / 2, 0, 0, 0.7, 0.7, 0.15)); }, { move: t => { const q = PI - a(t), r = l / 2 + 3.4; return [Math.sin(q) * r, 0, Math.cos(q) * r, q]; } });
-    const T = [(3 + 7 / 60) / 12 * TAU, 7 / 60 * TAU]; R.m = 0; R.ang = 0; hand(() => T[0] + R.m / 12, 14.6, 2.6, C.plum); hand(() => T[1] + R.m, 15.4, 2, C.blue); R.sec = [0, PI].map(o => hand(() => R.ang + o, 15, 1.8, C.red, Y + 0.55)); L.drive((t, dt) => { R.v = (R.v || 0) + ((R.go ? (R.go > 1 ? 0.5 : 0) : 0.34) - (R.v || 0)) * Math.min(1, dt * 2); R.ang += R.v * dt; if (R.go) R.m += ((TAU / 60) - R.m) * Math.min(1, dt * 1.1); });
-    L.zone(0, Y + 2, cz + RR, 7, 5, 5, g => { b.put(3, Y, cz + RR - 1, 0); g.cine([{ from: [-26, Y + 22, -146], look: [0, Y, -180], time: 4, say: ['大钟的机芯。三点零七分。', '钥匙在四点、八点，还有十二点上。红指针扫过来，你就站上去。'] }]); }); const [x4, z4] = at(4), [x8, z8] = at(8), [x12, z12] = at(12); let lx = x12, lz = z12;
-    const turn = job(L, 3, { part: n => { if (n === 1) L.game?.talk(['……紧了一把。', '我没事。你拧你的。']); else L.game?.cine([{ from: [b.x + 3, b.y + 3, b.z + 5], look: [b.x, b.y + 0.8, b.z], time: 5.2, say: ['等一下。最后那一把，先别拧。', '钟不是坏的。……是我按住的。'] }, { from: [b.x - 3.4, b.y + 2.2, b.z + 4], look: [b.x, b.y + 0.7, b.z], time: 6.4, say: ['钟一走，小满就一天一天长大。长大了，就不要我们了。', '灯碎的那一下，我把摆抱住了。这样就永远是三点零七分。'] }]); }, cut: () => [{ from: [lx - 7, Y + 5, lz + 9], look: [lx, Y + 1.4, lz], time: 4.6, say: ['嘀。', '……嗒。'], fn: () => { L.game?.snd.play('bell1'); } }, { from: [-20, Y + 20, -150], look: [0, Y, -180], time: 4.8, say: ['三点零八分。', '……原来往前走一分钟，也没有那么疼。'] }, { from: [-9, Y + 12, -190], look: [0, Y + 14, -262], time: 4, say: ['月亮那边！星光在月亮上！'], fn: () => b.go([[2, Y + 6, -206], [5, Y + 14, -232], [4, Y + 12, -254]], null, 14) }], done: q => { R.go = 2; L.goalOn = true; R.up.forEach(h => L.arm(h, true)); if (q) b.put(4, Y + 12, -254); } });
-    R.k1 = L.key(x4, Y, z4, turn); R.k2 = L.key(x8, Y, z8, turn); R.k3 = L.key(x12, Y, z12, turn); L.btn(...((q) => [q[0], Y, q[1]])(at(2))); L.btn(...((q) => [q[0], Y, q[1]])(at(10))); L.ring(cx, Y + 0.2, cz, 2.6, 4); L.ring(8, 4.4, -40, 2, 3); L.ring(6, 20, -100, 2.4, 4); L.line(0, 0, 3, 0, 0, -4, 3); L.line(-3.4, Y, cz + 24, 3.4, Y, cz + 24, 3); 
-    // 走到最后一把跟前，它才看清小熊背上的针脚。等小熊在扣子上站稳了再开口，这样话说完之前不会被拧钥匙打断
-    L.drive(() => { const l = [R.k1, R.k2, R.k3].filter(k => !k.done); if (l.length) { lx = l[0].x; lz = l[0].z; } if (l.length !== 1 || R.seven || !L.p?.ground || Math.hypot(L.p.x - lx, L.p.z - lz) > 3.3 || Math.abs(L.p.y - Y) > 1 || L.game?.state !== 'play' || L.game.vis) return; R.seven = 1; const p = L.p, s = Math.sin(p.yaw), c = Math.cos(p.yaw), mx = lx + (lx > 0 ? -1.9 : 1.9), mz = lz + 0.6; b.put(mx, Y, mz, 0.6);
-      L.game.cine([{ from: [p.x - s * 3.4 + c * 0.7, Y + 1.8, p.z - c * 3.4 - s * 0.7], look: [p.x, Y + 0.8, p.z], time: 4.4, say: ['……你背上那些针脚。一、二、三……七道？'] }, { from: [mx + 2.6, Y + 1.9, mz + 4], look: [mx, Y + 0.8, mz], time: 7.2, say: ['每缝一次，小满就大了一点。可是每一次，小满都来缝你。', '……拧吧。'] }]); });
+    const Y = 26; lastMinute(L, b); L.ring(8, 4.4, -40, 2, 3); L.ring(6, 20, -100, 2.4, 4); L.line(0, 0, 3, 0, 0, -4, 3);
     // 尽情飞：一串气球，一直到月亮上
     R.up = []; for (const [x, y, z, s, c, d] of [[2, Y + 11, -207, 2.8, C.gold, 1], [-4, Y + 14, -219, 2.8, C.red], [3, Y + 17, -231, 2.8, C.teal], [-2, Y + 20, -243, 3, C.plum]]) { const h = L.hook(x, y, z, 1.6); L.balloon(x, y + s * 1.6 + 1.2, z, s, c); L.arm(h, false); R.up.push(h); L.btn(x, y - 7, z); }
-    const GY = Y + 11; L.place(0, GY, -261, { hx: 9, hz: 9, r: 9, h: 1.6 }, k => { k.add(L.disc(9, 1.6, 0.5), 'felt', '#ffeaa8', M(0, -0.8, 0), { ao: 0.15 }); for (let i = 0; i < 13; i++) k.add(geo.cyl(20), 'felt', '#f7d57e', M(Math.cos(i * 2.4) * (1.8 + i * 0.5), 0, Math.sin(i * 2.4) * (1.8 + i * 0.5), 0, 0, 0, 0.4 + (i % 3) * 0.24, 0.05, 0.4 + (i % 3) * 0.24)); for (let i = 0; i < 60; i++) { const a = i / 60 * TAU; k.add(geo.stitch(), 'thread', '#f4ead2', M(Math.cos(a) * 8.4, 0.02, Math.sin(a) * 8.4, 0, -a + PI / 2, 0, 1.6)); } }); L.goal(0, GY, -264); L.goalOn = false; nook([6.4, GY, -262], [-6.6, GY, -258]); L.zone(0, GY + 2, -257, 8, 5, 4, g => { b.put(3.4, GY, -262, 0.3); g.talk(['拿去吧。小满还等着灯亮呢。', '小满长大了，我也还是守夜的。对吧？']); });
+    const GY = Y + 11; L.place(0, GY, -261, { hx: 9, hz: 9, r: 9, h: 1.6 }, k => { k.add(L.disc(9, 1.6, 0.5), 'felt', '#ffeaa8', M(0, -0.8, 0), { ao: 0.15 }); for (let i = 0; i < 13; i++) k.add(geo.cyl(20), 'felt', '#f7d57e', M(Math.cos(i * 2.4) * (1.8 + i * 0.5), 0, Math.sin(i * 2.4) * (1.8 + i * 0.5), 0, 0, 0, 0.4 + (i % 3) * 0.24, 0.05, 0.4 + (i % 3) * 0.24)); for (let i = 0; i < 60; i++) { const a = i / 60 * TAU; k.add(geo.stitch(), 'thread', '#f4ead2', M(Math.cos(a) * 8.4, 0.02, Math.sin(a) * 8.4, 0, -a + PI / 2, 0, 1.6)); } }); L.goal(0, GY, -264); L.goalOn = false; nook([6.4, GY, -262], [-6.6, GY, -258]); L.zone(0, GY + 2, -257, 8, 5, 4, g => { b.put(3.4, GY, -262, 0.3); g.talk(['原来往前走一分钟，也没有那么疼。', '小满长大了，我也还是守夜的。对吧？']); });
     far(L, [[-26, 34, -60, 'star', 1.8, '#e6b451'], [28, 40, -86, 'cloud', 3, '#c8cdf5'], [-30, 46, -120, 'cloud', 2.8, '#c8cdf5'], [34, 60, -180, 'star', 2.2, '#e6b451'], [-36, 62, -200, 'cloud', 3.2, '#c8cdf5'], [26, 66, -240, 'star', 2, '#e6b451']]); for (const [x, y, z, s, c] of [[-22, 20, -30, 3.2, C.blue], [26, 30, -120, 3.4, C.red], [-32, 40, -150, 3, C.teal]]) L.balloon(x, y, z, s, c);
     L.killY = () => { const y = L.game?.cp?.y ?? 0; return y > 2 ? y - 13 : -12; };
   },
