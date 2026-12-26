@@ -3,7 +3,7 @@
 import * as THREE from './vendor/three.js';
 import { Collider } from './physics.js';
 import { Level } from './level.js';
-import { Kit, M, mat, toon, tex, geo, halo, furry, starGeo, BEAR, TIME } from './art.js';
+import { Kit, M, mat, toon, tex, geo, rrect, halo, furry, starGeo, BEAR, TIME } from './art.js';
 import { tube, lathe, softBox, weld, nf, tint } from './props.js';
 
 const TAU = Math.PI * 2, PI = Math.PI, v = (x, y, z) => new THREE.Vector3(x, y, z), lerp = (a, b, k) => a + (b - a) * k, clamp = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x, ss = x => { x = clamp(x); return x * x * (3 - 2 * x); }, wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
@@ -112,6 +112,61 @@ Object.assign(Level.prototype, {
     const k = new Kit(), P = this.pal.colors; k.add(lathe([[0, 1.5], [r * 0.16, 1.2], [r * 0.52, 0.42], [r * 0.56, 0.1], [r * 0.5, 0.04], [0, 0.1]], 36), 'stripe', c, M(0, H, 0), { ao: 0.2, size: 0.8 }); k.add(geo.sphere(2), 'button', BRASS, M(0, H + 1.7, 0, 0, 0, 0, 0.3)); for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; k.add(geo.sphere(1), 'glow', ['#ffcf86', '#ff9a8a', '#ffe9b0'][i % 3], M(Math.sin(a) * r * 0.55, H + 0.06, Math.cos(a) * r * 0.55, 0, 0, 0, 0.13)); }
     for (let i = 0; i < n; i++) { const a = i / n * TAU; k.add(geo.rbox(0.2, 0.2, r, 0.06, 1), 'wood', WOOD, M(Math.sin(a) * r / 2, H, Math.cos(a) * r / 2, 0, a, 0)); k.add(tube([[Math.sin(a) * r * 0.1, H + 1.3, Math.cos(a) * r * 0.1], [Math.sin(a) * r * 0.55, H + 0.75, Math.cos(a) * r * 0.55], [Math.sin(a) * r, H + 0.1, Math.cos(a) * r]], 0.035, 10, 5), 'thread', '#e0c890', null, { size: 0.3 }); k.add(this.btnGeo(), 'button', P[i % P.length], M(Math.sin(a) * r, H + 0.12, Math.cos(a) * r, 0, 0, 0, 0.28)); } const g = k.build(); g.position.set(x, y, z); this.root.add(g); this.ents.push({ tick: () => { g.rotation.y = S.a; g.position.y = y + (S.y || 0); } });
     this.world.colliders.push(new Collider({ x, y: y + H, z, hx: 0.42, hz: 0.42, r: 0.42, h: y + H + 34, noGrab: true })); this.stem(x, y + H, z, 0.4, o.pole || '#b98d5a'); if (o.pole !== false) this.deco(x, 0, z, q => { for (let i = 0; i < 8; i++) q.add(geo.torus(1, 0.08, 24, 8), 'thread', i % 2 ? CREAM : c, M(0, y + H - 0.8 - i * 0.7, 0, PI / 2 + 0.2, 0, 0, 0.42), { size: 0.3 }); }); return S;
+  },
+  /** 钟声扫过的地方亮六秒，再用两秒暗下去。只画针脚，不给每块板子加灯 */
+  echo(x, y, z, o = {}) {
+    const S = this.R.sound, waves = S.waves;
+    let w = waves.find(q => !q.mesh.visible);
+    if (!w) {
+      const mesh = new THREE.Mesh(new THREE.RingGeometry(0.977, 1, 80), new THREE.MeshBasicMaterial({ color: '#ffda81', transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
+      mesh.rotation.x = -PI / 2; this.root.add(mesh); waves.push(w = { mesh });
+    }
+    Object.assign(w, { x, y, z, r: 0, speed: o.speed || 10, reach: o.reach || 30 });
+    w.mesh.position.set(x, y, z); w.mesh.visible = true; w.mesh.scale.setScalar(0.01);
+    this.game.puff(x, y, z, 16, { c: ['#ffda79', '#fff2c1'], v: 6, up: 1.5, life: 1, s: 0.16 });
+  },
+  chimes() {
+    const S = this.R.sound = { points: [], waves: [], caps: [] }, points = S.points;
+    const add = (x, y, z, yaw, roll = 0, floor = null) => points.push({ x, y, z, yaw, roll, floor, left: 0 });
+    S.gear = (x, y, z, r) => { for (let i = 0; i < 26; i++) { const a = i / 26 * TAU; add(x - Math.sign(x) * 0.54, y + Math.sin(a) * r, z + Math.cos(a) * r, PI / 2, a + PI / 2); } };
+    S.cap = (x, z, s, halo) => {
+      S.caps.push({ x, z, halo, left: 0 });
+      for (let i = 0; i < 10; i++) { const a = i * TAU / 10; add(x + Math.sin(a) * 0.6 * s, 0.84 * s, z + Math.cos(a) * 0.6 * s, a); }
+    };
+    S.finish = () => {
+      for (const c of this.world.colliders) {
+        if (c.y >= 32 || c.hx < 1.2 || c.hz < 1.2 || c.h > 3.1) continue;
+        const edge = this.R.lift === c ? c : null;
+        for (const [x, z, nx, nz] of rrect(c.hx - 0.13, c.hz - 0.13, Math.max(0.05, c.r - 0.13), 0.72))
+          add(c.x + x, edge ? 0.075 : c.y + 0.075, c.z + z, Math.atan2(nx, nz), 0, edge);
+      }
+      // 门洞两边和地板中央也缝一串，铃声走过时能看见方向
+      for (let z = 2; z >= -43; z -= 0.78) for (const x of [-2.8, 2.8]) add(x, 0.06, z, PI / 2);
+      const dots = new THREE.InstancedMesh(geo.stitch().clone(), new THREE.MeshBasicMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }), points.length);
+      dots.frustumCulled = false; dots.count = 0; this.root.add(dots);
+      const hue = new THREE.Color(), warm = new THREE.Color('#ffce76'), faint = new THREE.Color('#82cdff'), m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), pos = v(), scale = v(1.9, 1.8, 1.8);
+      const clear = () => { for (const w of S.waves) w.mesh.visible = false; for (const a of [...points, ...S.caps]) a.left = 0; };
+      this.ents.push({ reset: clear, tick: dt => {
+        const p = this.p; if (!p) return;
+        for (const w of S.waves) if (w.mesh.visible) {
+          const prev = w.r; w.r = Math.min(w.reach, w.r + dt * w.speed); w.mesh.scale.setScalar(Math.max(0.01, w.r)); w.mesh.material.opacity = Math.min(0.86, (w.reach - w.r) / 5);
+          const hit = (a, y) => { const d = Math.hypot(a.x - w.x, y - w.y, a.z - w.z); if (d <= w.r && d >= prev - 0.06) a.left = 8; };
+          for (const a of points) hit(a, a.y + (a.floor?.y || 0));
+          for (const a of S.caps) hit(a, 1);
+          if (w.r >= w.reach) w.mesh.visible = false;
+        }
+        let n = 0;
+        for (const a of points) {
+          const y = a.y + (a.floor?.y || 0), k = this.R.litAll ? 1 : clamp((a.left -= dt) / 2);
+          if (!k && (a.x - p.x) ** 2 + (a.z - p.z) ** 2 + (y - p.y) ** 2 > 16) continue;
+          hue.copy(faint).multiplyScalar(0.18).lerp(warm, k).multiplyScalar(1 + 2 * k);
+          dots.setColorAt(n, hue); dots.setMatrixAt(n++, m.compose(pos.set(a.x, y, a.z), q.setFromEuler(e.set(0, a.yaw, a.roll)), scale));
+        }
+        dots.count = n; if (n) dots.instanceColor.needsUpdate = dots.instanceMatrix.needsUpdate = true;
+        for (const a of S.caps) a.halo.material.opacity = 0.05 + 0.72 * (this.R.litAll ? 1 : clamp((a.left -= dt) / 2));
+      } });
+    };
+    return S;
   },
   /** 钟绳：挂上去，绳子被身子坠下来，到底就「当——」。fn(n) 每响一次叫一次 */
   pull(x, y, z, drop, fn, o = {}) {
@@ -268,7 +323,7 @@ Object.assign(Level.prototype, {
   /** 钉在墙上的木架子：side 是墙在哪边（-1 左，1 右，0 不画撑脚） */
   ledge(x, y, z, w, d, side, c, pat = 'dots') { return this.place(x, y, z, { hx: w / 2, hz: d / 2, h: 0.6, r: 0.15 }, k => { k.add(geo.rbox(w, 0.6, d, 0.14, 2), 'wood', '#9a6444', M(0, -0.32, 0), { ao: 0.12 }); k.add(geo.rbox(w - 1, 0.07, d - 1, 0.03, 1), pat, c || this.pick(), M(0, 0, 0)); if (side) for (const q of [-1, 1]) k.add(geo.rbox(w * 0.9, 0.36, 0.36, 0.08, 1), 'wood', '#7a4a34', M(side * 0.8, -2.4, q * d * 0.36, 0, 0, -side * 0.5)); }); },
   /** 被钟绳牵着的东西：up() 为真时移到 to，否则回到原处 */
-  tug(x, y, z, col, draw, to, on, o = {}) { let k = 0; const sp = o.sp || 1, bk = o.back || 0.4; const c = this.place(x, y, z, col, draw, { ...o, move: () => { const q = ss(k); return [to[0] * q, to[1] * q, to[2] * q]; } }); this.drive((t, dt) => { k = clamp(k + (on() ? dt * sp : -dt * bk)); }); c.k = () => k; return c; },
+  tug(x, y, z, col, draw, to, on, o = {}) { let k = 0; const sp = o.sp || 1, bk = o.back || 0.4; const c = this.place(x, y, z, col, draw, { ...o, move: () => { const q = ss(k); return [to[0] * q, to[1] * q, to[2] * q]; } }); this.drive((t, dt) => { k = clamp(k + (on() ? dt * sp : -dt * bk)); }); c.k = () => k; c.snap = value => { k = value; c.ent.fixed(0); c.begin(); }; return c; },
 
   // ---------- 伙伴 ----------
   /** 伙伴的公共部分：沿着点飞过去、放到某处、说话时点头。anim(E, dt, S) 摆姿势 */

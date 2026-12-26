@@ -1,5 +1,5 @@
 // 第二关「停摆钟楼」：灯碎的那一刻，钟停在了三点零七分。陪守夜的发条鼠嘀嗒，把钟一座一座拧到大钟跟前。
-// 六章：三点零七分（学会甩钩索）→ 追末班缆车（滑车）→ 陪它坐完十一圈（旋转木马）→ 踩着拍子（嘀嗒伸缩的抽板）→ 钟肚子里（黑，钟绳）→ 走完最后半分钟（气球、皮筋环、骑秒针）。
+// 六章：三点零七分（学会甩钩索）→ 追末班缆车（滑车）→ 陪它坐完十一圈（旋转木马）→ 踩着拍子（嘀嗒伸缩的抽板）→ 用钟声照路（黑，钟绳）→ 走完最后半分钟（气球、皮筋环、骑秒针）。
 // 每一章单独加载；前进方向基本是 -Z。落脚的地方都是从谷底垒上来的书、屋子和线轴。
 import * as THREE from './vendor/three.js';
 import './props.js';
@@ -305,39 +305,70 @@ const C4 = {
 };
 
 // ------------------------------------------------------------------ 第五章
-const DARK = { ...AMBER, hemi: ['#a890c8', '#4a3450', 0.36], env: 0.4, expo: 1.8, rays: 0 }, GLOW = { ...AMBER, hemi: ['#ffdcae', '#a8683c', 1.3], env: 1.8, expo: 2.1, rays: 0.1 }, dusk = k => { const o = { ...DARK }; for (const q of ['env', 'expo']) o[q] = DARK[q] + (GLOW[q] - DARK[q]) * k; o.hemi = [k > 0 ? GLOW.hemi[0] : DARK.hemi[0], k > 0 ? GLOW.hemi[1] : DARK.hemi[1], DARK.hemi[2] + (GLOW.hemi[2] - DARK.hemi[2]) * k]; return o; };
+const DARK = { ...AMBER, fog: '#211b3e', near: 6, far: 46, dir: ['#ab9bd9', 0.36], hemi: ['#9480b7', '#4a3450', 0.19], env: 0.16, expo: 1.32, rays: 0 }, GLOW = { ...AMBER, hemi: ['#ffdcae', '#a8683c', 1.3], env: 1.8, expo: 2.1, rays: 0.1 };
 const C5 = {
-  name: '钟肚子里', chSub: '黑漆漆的，好在有人数拍子', seed: 83, sky: DARK, sky2: NIGHT, skyKeep: true, calm: 0, music: { root: 50, bpm: 88, mode: 1 },
+  name: '用钟声照路', chSub: '当——听，路亮起来了', rev: 1, checkR: 7, seed: 83, sky: DARK, sky2: NIGHT, skyKeep: true, calm: 0, music: { root: 50, bpm: 88, mode: 1 },
   hints: [[6, 0, -8, 6, 'rope', '跳起来按 <b>E</b>，挂住']],
   build(L) {
-    const { nook, near } = parts(L), R = L.R = { n: 0, dusk }, side = { pat: 'plank', c: '#7f5240' }; L.spawn = { x: 0, y: 11, z: 5, yaw: PI, pitch: 0.3, back: 0 }; L.scenery(20, -100); L.ticking(0, 10, -20, 60);
+    const { nook, near } = parts(L), R = L.R = {}, sound = L.chimes(), side = { pat: 'plank', c: '#7f5240' }; L.spawn = { x: 0, y: 11, z: 5, yaw: PI, pitch: 0.3, back: 0 }; L.scenery(20, -100); L.ticking(0, 10, -20, 60);
     const wall = (x, y, z, w, d, h, o) => L.wall(x, y, z, w, d, h, { pat: 'quilt_toy', beam: 1, ...o }); L.wall(0, 0, -22, 36, 74, 3, { pat: 'plank', c: '#8f6a50', ao: 0, r: 0.1 }); wall(-18, 32, -22, 1.6, 74, 32, side); wall(18, 32, -22, 1.6, 74, 32, side); wall(0, 32, 14.4, 37, 1.6, 32); wall(0, 32, -58.4, 37, 1.6, 32);
     const roof = (x, z, w, d) => L.wall(x, 33.4, z, w, d, 1.6, { c: '#a06a50', pat: 'plank', r: 0.15, ao: 0 }); roof(0, -12.4, 37.6, 55); roof(-11.4, -44, 15, 8.4); roof(11.4, -44, 15, 8.4); roof(0, -54, 37.6, 11.6); L.zone(0, 16, -22, 18, 16.6, 37, null); R.cave = L.zones.at(-1); R.cave.cave = true;
-    for (const [s, y, z, r, c, v] of [[-1, 9, -4, 3.6, C.gold, 0.4], [-1, 14, -10.6, 4.4, C.red, -0.32], [1, 7, -4, 4.2, C.teal, 0.35], [1, 13, -11, 3.8, C.gold, -0.4], [-1, 6, -48, 3.6, C.plum, 0.42], [1, 24, -52, 4, C.rust, -0.36], [-1, 25, -52, 4.6, C.gold, 0.3], [1, 26, 4, 4.4, C.blue, 0.25]]) L.cog(s * 17, y, z, r, 'x', () => R.n >= 3 ? v * 1.4 : 0, c);
-    for (const [x, z, s, c] of [[-9, 7, 1.3, '#ffcf5a'], [8, 3, 1.4, '#ff9ec4'], [-12, -6, 1.2, '#5fd8d0'], [11, -12, 1.3, '#ffcf5a'], [-8, -14, 1.1, '#ff9ec4'], [13, -24, 1.4, '#5fd8d0'], [-13.6, -33, 1.2, '#ffcf5a'], [5, -30, 1.0, '#ff9ec4'], [-7, -53, 1.4, '#5fd8d0'], [10, -52, 1.3, '#ffcf5a']]) L.mushroom(x, 0, z, s, c);
+    for (const [s, y, z, r, c, v] of [[-1, 9, -4, 3.6, C.gold, 0.4], [-1, 14, -10.6, 4.4, C.red, -0.32], [1, 7, -4, 4.2, C.teal, 0.35], [1, 13, -11, 3.8, C.gold, -0.4], [-1, 6, -48, 3.6, C.plum, 0.42], [1, 24, -52, 4, C.rust, -0.36], [-1, 25, -52, 4.6, C.gold, 0.3], [1, 26, 4, 4.4, C.blue, 0.25]]) { sound.gear(s * 17, y, z, r); L.cog(s * 17, y, z, r, 'x', () => R.litAll ? v * 1.4 : 0, c); }
+    for (const [x, z, s, c] of [[-9, 7, 1.3, '#ffcf5a'], [8, 3, 1.4, '#ff9ec4'], [-12, -6, 1.2, '#5fd8d0'], [11, -12, 1.3, '#ffcf5a'], [-8, -14, 1.1, '#ff9ec4'], [13, -24, 1.4, '#5fd8d0'], [-13.6, -33, 1.2, '#ffcf5a'], [5, -30, 1.0, '#ff9ec4'], [-7, -53, 1.4, '#5fd8d0'], [10, -52, 1.3, '#ffcf5a']]) { L.mushroom(x, 0, z, s, c); sound.cap(x, z, s, L.root.children.at(-1)); }
     L.block(-13, 1.8, 4, 1.8, { ch: '梦', c: C.blue }); L.block(13.4, 2.4, -7, 2.4, { ch: '光', c: C.plum }); L.toy('horse', -12, 0, -12.6, 0.8, 1); L.toy('duck', 12, 0, 8.4, -2.4, 1); nook([13.4, 2.4, -7], [-15.6, 0, 11], [15.6, 0, 11.6], [-15.8, 0, -15]); L.check(4, 0, 2);
     // 看不见它，但听得见它数拍子
-    const b = L.mouse(-13, 15, -36, 0.8); L.zone(0, 2, 4, 7, 4, 5, g => g.talk(['喂——！你还好吗——！', '底下黑。你别动，我数拍子给你听。嘀，嗒，嘀，嗒……', '听见了吗？我在呢。拉一拉那根钟绳，声音走到哪儿，哪儿就亮一点。']));
+    const b = L.mouse(-13, 15, -36, 0.8);
+    L.zone(0, 2, 4, 7, 4, 5, g => g.talk(['喂——！你还好吗——！', '这边！听我的，嘀，嗒。', '拉一下钟绳，声音走到哪儿，哪儿就亮。']));
+    const pulse = rope => { const h = rope.h; L.echo(h.x, h.y - 5.6, h.z); };
+    // 第一根绳靠右墙。拉开闸门时把视线领回左前方的门洞。
+    L.drive(() => {
+      const p = L.p;
+      L.gaze = R.p1.left > 0 && p.z > -16 && p.z < -4 && p.y < 9
+        ? { yaw: Math.atan2(p.x, Math.max(1, p.z + 17)), pitch: 0.26, k: 4 } : null;
+    });
     // 第一根钟绳：拉下来，闸门就升上去一会儿
-    wall(-10.6, 15, -17, 13.6, 1.6, 15, { beam: 0 }); wall(10.6, 15, -17, 13.6, 1.6, 15, { beam: 0 }); wall(0, 15, -17, 8, 1.6, 7.6, { beam: 0 }); R.p1 = L.pull(6.4, 10.6, -9, 4.4, () => { L.game?.learn('rope'); }, { dur: 10, bell: [6.4, 17.4, -14.4, 1], top: 22, c: C.red }); R.g1 = L.tug(0, 7.6, -17, { hx: 4, hz: 0.5, h: 7.6, r: 0.1, noGrab: true }, k => { for (let i = 0; i < 7; i++) k.add(geo.cyl(8), 'wood', [C.gold, C.red, C.teal][i % 3], M(-3.4 + i * 1.13, -3.8, 0, 0, 0, 0, 0.36, 7.4, 0.36)); for (const y of [-1.2, -6]) k.add(geo.rbox(8, 0.5, 0.9, 0.12, 2), 'metal', '#c89a52', M(0, y, 0)); }, [0, 6.8, 0], () => R.p1.k, { sp: 1.1, back: 0.5, cam: true }); L.wire([[6.4, 0, -9], [4, 0, -13], [2, 0, -16]], C.red);
-    L.ring(0, 0, 0, 4.4, 6); L.ring(0, 0, -44, 5.4, 8); L.line(-13, 15, -34, -13, 15, -41, 3); L.line(13, 18, -33, 13, 18, -41, 3); L.check(-3.6, 0, -21); near(0, 0, -22, 5, g => g.talk(['对，就是这样！再往前，左边有块板子能上来。', '那根绳子一拉，它就下来接你。'])); L.bunny(-4, -46, 4, -48, 0, 3); L.bunny(9, -36, 14, -44, 0, 3);
+    wall(-10.6, 15, -17, 13.6, 1.6, 15, { beam: 0 }); wall(10.6, 15, -17, 13.6, 1.6, 15, { beam: 0 }); wall(0, 15, -17, 8, 1.6, 7.6, { beam: 0 }); R.p1 = L.pull(6.4, 10.6, -9, 4.4, () => { L.game?.learn('rope'); pulse(R.p1); }, { dur: 10, bell: [6.4, 17.4, -14.4, 1], top: 22, c: C.red }); R.g1 = L.tug(0, 7.6, -17, { hx: 4, hz: 0.5, h: 7.6, r: 0.1, noGrab: true }, k => { for (let i = 0; i < 7; i++) k.add(geo.cyl(8), 'wood', [C.gold, C.red, C.teal][i % 3], M(-3.4 + i * 1.13, -3.8, 0, 0, 0, 0, 0.36, 7.4, 0.36)); for (const y of [-1.2, -6]) k.add(geo.rbox(8, 0.5, 0.9, 0.12, 2), 'metal', '#c89a52', M(0, y, 0)); }, [0, 6.8, 0], () => R.p1.k, { sp: 1.1, back: 0.5, cam: true }); L.wire([[6.4, 0, -9], [4, 0, -13], [2, 0, -16]], C.red);
+    L.ring(0, 0, 0, 4.4, 6); L.ring(0, 0, -44, 5.4, 8); L.line(-13, 15, -34, -13, 15, -41, 3); L.line(13, 18, -33, 13, 18, -41, 3); L.check(-5.5, 0, -22.6); near(0, 0, -22, 5, g => g.talk(['对，就是这样！再往前，左边有块板子能上来。', '那根绳子一拉，它就下来接你。'])); L.bunny(-4, -46, 4, -48, 0, 3); L.bunny(9, -36, 14, -44, 0, 3);
     // 第二根：板子下来接人，过一会儿自己回去
-    R.p2 = L.pull(-3, 10.8, -27, 4.6, null, { dur: 5.4, bell: [-3, 18, -22, 1], top: 22, c: C.teal }); R.lift = L.tug(-12.6, 15, -26.4, { hx: 2.6, hz: 2.6, h: 0.6, r: 0.2 }, k => { k.add(geo.rbox(5.2, 0.6, 5.2, 0.14, 2), 'wood', C.teal, M(0, -0.3, 0), { ao: 0.2 }); k.add(geo.rbox(4.6, 0.06, 4.6, 0.02, 1), 'felt', '#cfe3dc', M(0, 0, 0)); for (const [a, e] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) k.add(geo.cyl(6), 'thread', '#d9c7a0', M(a * 2.4, 14, e * 2.4, 0, 0, 0, 0.04, 28, 0.04)); }, [0, -14.6, 0], () => R.p2.k || R.p2.h === L.p?.hook, { sp: 0.7, back: 0.34 }); L.btn(-12.6, 15, -26.4);
-    L.ledge(-13, 15, -37, 8.6, 14, -1, C.red, 'plaid'); L.check(-15.4, 15, -32.6); nook([-16, 15, -42.6]); L.zone(-13, 17, -36, 4.6, 4, 7, g => { b.look = true; g.talk(['找到你了！……没摔坏吧？棉花没漏吧？', '三口钟，低的、中的、高的。都敲响，这儿就亮了。']); });
-    // 三口钟。每响一口，亮一片
-    const glow = [[-9, 24, -34], [9, 24, -12], [0, 26, -44]].map(([x, y, z]) => { const h = halo('#ffc878', 34, 0); h.position.set(x, y, z); L.root.add(h); return h; }); R.lit = [0, 0, 0]; L.ents.push({ tick: dt => glow.forEach((h, i) => { h.material.opacity += ((R.lit[i] ? 0.16 : 0) - h.material.opacity) * Math.min(1, dt * 1.6); h.visible = h.material.opacity > 0.01; }) });
-    const say = ['低的那口！咚——', '中的那口！当——', '高的那口！叮——'], done = q => { R.n = R.lit.reduce((a, c) => a + c, 0); L.caveK = [1, 0.7, 0.4, 0][R.n]; L.game?.setSky(dusk(R.n / 3), q ? 0 : 2.4); if (R.n < 3) { if (!q) L.game?.mill(5, R.n / 3); return; } if (!q) { L.game?.snd.play('mill'); L.game?.cine([{ from: [11, 12, -30], look: [0, 1, -44], time: 4, say: ['全亮了！……原来里头是这个样子。', '你看那面鼓。盖子开了，踩上去，它能把人送到顶上。'], fn: () => b.go([[-8, 20, -40], [0, 14, -40], [4.6, 0, -39]], null, 10) }]); setTimeout(() => L.game?.keep(), 0); } else b.put(4.6, 0, -39); }, ring = i => q => { if (R.lit[i]) return; R.lit[i] = 1; if (q !== true) L.game?.talk(say[i]); done(q === true); };
-    const bell = (i, x, y, z, bz, c) => { const f = ring(i); L.mem(() => R.lit[i], () => f(true)); return L.pull(x, y, z, 4, () => f(), { note: 'bell' + (i + 1), bell: bz, top: 10, c }); };
+    R.p2 = L.pull(-3, 10.8, -27, 4.6, () => pulse(R.p2), { dur: 5.4, bell: [-3, 18, -22, 1], top: 22, c: C.teal }); R.lift = L.tug(-12.6, 15, -26.4, { hx: 2.6, hz: 2.6, h: 0.6, r: 0.2 }, k => { k.add(geo.rbox(5.2, 0.6, 5.2, 0.14, 2), 'wood', C.teal, M(0, -0.3, 0), { ao: 0.2 }); k.add(geo.rbox(4.6, 0.06, 4.6, 0.02, 1), 'felt', '#cfe3dc', M(0, 0, 0)); for (const [a, e] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) k.add(geo.cyl(6), 'thread', '#d9c7a0', M(a * 2.4, 14, e * 2.4, 0, 0, 0, 0.04, 28, 0.04)); }, [0, -14.6, 0], () => R.p2.k || R.p2.h === L.p?.hook, { sp: 0.7, back: 0.34 }); L.btn(-12.6, 15, -26.4);
+    L.ledge(-13, 15, -37, 8.6, 14, -1, C.red, 'plaid'); L.check(-15.4, 15, -32.6); nook([-16, 15, -42.6]);
+    L.zone(-13, 17, -36, 4.6, 4, 7, g => { if (!R.litAll) g.talk(['找到你了！……棉花没漏吧？', '亮光会走远。记住对面的边。']); });
+    // 最后一口大钟才把灯留住，中途每一根绳子都能再拉
+    const light = quiet => {
+      if (R.litAll) return; R.litAll = true; L.caveK = 0;
+      const g = L.game; g.setSky(GLOW, quiet ? 0 : 2); g.snd.layer = 1;
+      if (quiet) { R.lid.snap(1); b.put(4.6, 0, -39); return; }
+      g.keep(); g.cine({ from: [11, 12, -30], look: [0, 1, -44], time: 4.8, say: ['这一次，光没走！', '鼓盖开了，踩上去就能出去！'], fn: () => b.go([[0, 23, -33], [0, 12, -39], [4.6, 0, -39]], null, 10) });
+    };
+    const bell = (i, x, y, z, bz, c) => L.pull(x, y, z, 4, () => {
+      pulse(R['b' + (i + 1)]);
+      if (i === 2) light(false);
+      else if (!R.litAll) {
+        if (!i) { b.go([[-4, 24, -36], [6, 24, -36], [10.6, 18, -33]], null, 11); L.game.talk('这边！跟着亮起来的线走。'); }
+        else { b.go([[-7, 23, -7], [-12, 19, -7]], null, 10); L.game.talk('往里荡。听见最大的那口了吗？'); }
+      }
+    }, { note: ['bell3', 'bell2', 'bell1'][i], bell: bz, top: 10, c });
     //   低：从左边的架子跳出去就是
-    R.b1 = bell(0, -2.6, 26, -36, [-2.6, 31.6, -39.4, 1.5], C.red); L.ledge(13, 18, -37, 8.6, 14, 1, C.gold, 'stripe'); L.check(15.4, 18, -40.4); nook([16, 18, -31.6]); L.zone(13, 20, -37, 4.6, 4, 7, () => b.go([[-4, 24, -36], [6, 24, -36], [10.6, 18, -33]], null, 11));
+    R.b1 = bell(0, -2.6, 26, -36, [-2.6, 31.6, -39.4, 1.1], C.red); L.ledge(13, 18, -37, 8.6, 14, 1, C.gold, 'stripe'); L.check(15.4, 18, -40.4); nook([16, 18, -31.6]);
     //   中：滑车倒着往回走
     R.c1 = L.cart([10.6, 29, -28.4], [10.6, 28.4, -8], { c: C.teal, poles: false, sag: 0.4 }); L.ledge(8, 18, -3, 14, 8, 1, C.blue, 'dots'); L.check(13, 18, -0.6); nook([14, 18, -5.6]); R.b2 = bell(1, -2.4, 28, -5, [-2.4, 31.8, -1.6, 1.2], C.teal); L.ledge(-12, 19, -4, 10, 9, -1, C.plum, 'plaid'); L.check(-15.4, 19, -7); nook([-16, 19, -0.8]); L.button(-13.4, 25.4, -12.4, 1.8, { c: C.gold }); L.stem(-13.4, 25.2, -12.4); L.star(-13.4, 25.4, -12.4, 2); L.hook(-7.6, 31.6, -10.4, 1.4);
     //   高：沿着横梁一只一只荡过去
-    L.hook(-9.4, 30.6, -17.6, 2); L.hook(-3.6, 31, -26.6, 2); R.b3 = bell(2, 3.4, 30, -31.4, [3.4, 31.9, -27.8, 0.9], C.gold);
+    L.hook(-9.4, 30.6, -17.6, 2); L.hook(-3.6, 31, -26.6, 2); R.b3 = bell(2, 3.4, 30, -31.4, [3.4, 31.9, -27.8, 1.65], C.gold);
     // 鼓：盖子开了才能弹
-    R.drum = L.drum(0, 1.3, -44, 3.2, 47, { tube: 0.62 }); R.drum.bounce = 0; R.lid = L.tug(0, 1.75, -44, { hx: 3.4, hz: 3.4, r: 3.4, h: 0.4 }, k => { k.add(L.disc(3.4, 0.4, 0.1), 'wood', '#8a5a3e', M(0, -0.2, 0)); k.add(geo.torus(1, 0.05, 40, 8), 'metal', '#d9b25e', M(0, 0.02, 0, PI / 2, 0, 0, 2.6)); }, [6.6, -1.1, 3.2], () => R.n >= 3, { sp: 0.8 }); L.drive(() => { R.drum.bounce = R.n >= 3 && R.lid.k() > 0.6 ? 47 : 0; });
+    R.drum = L.drum(0, 1.3, -44, 3.2, 47, { tube: 0.62 }); R.drum.bounce = 0; R.lid = L.tug(0, 1.75, -44, { hx: 3.4, hz: 3.4, r: 3.4, h: 0.4 }, k => { k.add(L.disc(3.4, 0.4, 0.1), 'wood', '#8a5a3e', M(0, -0.2, 0)); k.add(geo.torus(1, 0.05, 40, 8), 'metal', '#d9b25e', M(0, 0.02, 0, PI / 2, 0, 0, 2.6)); }, [6.6, -1.1, 3.2], () => R.litAll, { sp: 0.8 }); L.drive(() => { R.drum.bounce = R.litAll && R.lid.k() > 0.6 ? 47 : 0; });
+    sound.finish();
+    const reset = () => {
+      for (const rope of [R.p1, R.p2, R.b1, R.b2, R.b3]) { rope.k = rope.left = 0; rope.hit = false; }
+      R.g1.snap(0); R.lift.snap(0); const cp = L.game.cp;
+      if (cp.y > 30) b.put(3.6, 35, -58.6);
+      else if (R.litAll) b.put(4.6, 0, -39);
+      else if (cp.y >= 19) b.put(-12, 19, -7);
+      else if (cp.y >= 18) b.put(10.6, 18, cp.z > -10 ? -5 : -33);
+      else b.put(-13, 15, -36);
+    };
+    L.ents.push({ reset }); L.mem(() => R.litAll ? 2 : 1, n => { if (n === 2) light(true); reset(); });
     // 破顶而出：外头是夜里了
-    L.mem(() => R.out ? 1 : 0, () => { R.out = 1; L.game?.setSky('sky2'); }); L.zone(0, 40, -44, 10, 6, 10, g => { if (R.n < 3) return; R.out = 1; g.setSky('sky2', 2); g.slow(0.32, 1.7); g.vista({ air: true, time: 3 }); }); L.cushion(0, 35, -60, 13, 11, { c: '#7f8aa0', h: 1.8, pat: 'knit' }); L.check(-4.6, 35, -56.4); nook([4.6, 35, -64]); L.portal(0, 35, -63.6, 0, { c: C.blue }); near(0, 35, -59, 5, g => { b.go([[2, 38, -46], [3, 40, -52], [3.6, 35, -58.6]], null, 10); g.talk(['……呼。月亮。', '有件事，我得跟你说。……到了上头再说。']); });
+    L.mem(() => R.out ? 1 : 0, () => { R.out = 1; L.game?.setSky('sky2'); }); L.zone(0, 40, -44, 10, 6, 10, g => { if (!R.litAll) return; R.out = 1; g.setSky('sky2', 2); g.slow(0.32, 1.7); g.vista({ air: true, time: 3 }); }); L.cushion(0, 35, -60, 13, 11, { c: '#7f8aa0', h: 1.8, pat: 'knit' }); L.check(-4.6, 35, -56.4); nook([4.6, 35, -64]); L.portal(0, 35, -63.6, 0, { c: C.blue }); near(0, 35, -59, 5, g => { b.go([[2, 38, -46], [3, 40, -52], [3.6, 35, -58.6]], null, 10); g.talk(['……呼。月亮。', '有件事，我得跟你说。……到了上头再说。']); });
     far(L, [[-30, 50, -90, 'star', 2, '#e6b451'], [30, 54, -100, 'cloud', 3, '#c8cdf5'], [-26, 58, -120, 'cloud', 2.6, '#c8cdf5']]); L.killY = () => -12;
   },
 };
