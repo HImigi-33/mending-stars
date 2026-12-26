@@ -2,7 +2,7 @@
 import * as THREE from './vendor/three.js';
 import { M, geo, rng, starGeo } from './art.js';
 import { LITE } from './lite.js';
-import { Fast, paint, petal, spin, at, shafts, motes, lace, drape, under, BRASS, CREAM } from './halls.js';
+import { Fast, paint, petal, spin, at, shafts, motes, bubbles, lace, drape, under, BRASS, CREAM } from './halls.js';
 
 const PI = Math.PI, TAU = 2 * PI, honey = '#ffd58b', plum = '#593852';
 const cube = new THREE.BoxGeometry(), bead = new THREE.SphereGeometry(1, 8, 6);
@@ -196,4 +196,76 @@ export function lensRoom(L) {
   } });
   shafts(L, [[70, 89, -63, -126, -110, 63, 13, 32], [-74, 82, -77, 135, -101, 36, 7, 23]], '#fff6c3', 0.24);
   motes(L, 'dust', 430, [92, 57, 92], 0.06, '#dcefff', [0.26, 0.22, 0.11], 0.8);
+}
+
+// 三 · 横放的玻璃瓶。瓶肩收向一枚软木塞，水光贴着弯曲的瓶壁走。
+function bottleGlass() {
+  return paint('sea-glass', 1024, 1024, g => {
+    const a = g.createLinearGradient(0, 0, 1024, 0);
+    for (const [p, c] of [[0, '#255d79'], [0.24, '#58acae'], [0.35, '#b1d4af'], [0.5, '#ffedc0'], [0.65, '#b1d4af'], [0.76, '#58acae'], [1, '#255d79']]) a.addColorStop(p, c);
+    g.fillStyle = a; g.fillRect(0, 0, 1024, 1024);
+    const r = rng(34);
+    for (const x of [202, 274, 298, 664, 740, 806]) {
+      const w = r() * 45 + 3;
+      const l = g.createLinearGradient(x, 0, x + w, 0); l.addColorStop(0, '#ffffff00'); l.addColorStop(0.65, '#ffffff60'); l.addColorStop(1, '#deffff00');
+      g.fillStyle = l; g.fillRect(x, 0, w, 1024);
+    }
+    for (let i = 0; i < 176; i++) {
+      const x = r() * 1024, y = r() * 1024, radius = r() ** 3 * 18 + 2;
+      g.beginPath(); g.arc(x, y, radius, 0, TAU); g.strokeStyle = '#22778066'; g.lineWidth = radius * 0.22; g.stroke();
+      circle(g, x - radius * 0.35, y - radius * 0.48, radius * 0.24, '#ffffff9c');
+    }
+  });
+}
+function caustics() {
+  return paint('sea-caustics', 1024, 1024, g => {
+    // 两组相交的波纹，边缘在纹理的首尾衔接。
+    for (const tilt of [-1, 1]) for (let i = -1; i <= 10; i++) {
+      const phase = i * TAU / 10;
+      g.beginPath();
+      for (let j = 0; j <= 150; j++) {
+        const a = j * TAU / 150;
+        const wave = 28 * Math.sin(3 * a + phase) + 19 * Math.sin(a * 5 - phase * 2) + 7 * Math.cos(8 * a + phase);
+        g.lineTo(1024 * j / 150, 1024 * i / 10 + wave * tilt);
+      }
+      g.strokeStyle = '#b7ffe660'; g.lineWidth = 5; g.stroke(); g.strokeStyle = '#d7fff62c'; g.lineWidth = 15; g.stroke();
+    }
+  });
+}
+function cork() {
+  return paint('cork-anchor', 768, 768, g => {
+    const r = rng(65); g.translate(384, 384); circle(g, 0, 0, 384, '#dc9564');
+    for (let i = 0; i < 2600; i++) circle(g, r() * 768 - 384, r() * 768 - 384, r() * 5, '#783d3331');
+    circle(g, 0, 0, 309, '#f3d3a2'); circle(g, 0, 0, 286, '#235469');
+    g.strokeStyle = '#fff0c2'; g.lineWidth = 26; g.beginPath(); g.arc(0, -144, 46, 0, TAU); g.stroke();
+    g.lineCap = 'round'; g.lineWidth = 34; g.beginPath(); g.moveTo(0, -98); g.lineTo(0, 172); g.moveTo(-80, -50); g.lineTo(80, -50);
+    g.moveTo(-170, 41); g.quadraticCurveTo(-132, 168, 0, 177); g.quadraticCurveTo(132, 168, 170, 41); g.stroke();
+    for (const s of [-1, 1]) star(g, s * 167, 45, 53, honey);
+    spin(g, 40, () => circle(g, 0, -341, 6, '#ffe3ad'));
+  }, false);
+}
+export function bottleSea(L) {
+  if (LITE) L.skipRand(2624); // 补回原山谷叶片在 flushInst 中的洗牌次数
+  const fabric = room(L, '#91c9c1', '#3a6493'), y = 24, W = 93, skin = bottleGlass(), shimmer = caustics();
+  skin.repeat.y = 2; shimmer.repeat.set(6, 3);
+  // 瓶身、瓶肩和颈圈都绕同一根长轴。
+  const shell = (r, neck = false) => grid(72, neck ? 14 : 6, (u, v) => {
+    const a = TAU * u, x = neck ? r - 59 * (1 - Math.cos(v * PI)) / 2 : r;
+    return [x * Math.sin(a), -x * Math.cos(a), neck ? -231 - 47 * v : 55 - 286 * v];
+  });
+  fabric(shell(W), skin, 0, y, 0, '#4877bc');
+  fabric(shell(W, true), skin, 0, y, 0, '#4877bc');
+  const light = fabric(shell(W - 2), shimmer, 0, y, 0, '#82bdfd', { transparent: true, opacity: 0.56, depthWrite: false, blending: THREE.AdditiveBlending });
+  L.ents.push({ tick: () => { light.rotation.z = Math.sin(L.t * 0.48) * 0.05; shimmer.offset.y = Math.sin(L.t * 0.56) * 0.026; } });
+  const k = new Fast();
+  for (const z of [52, 45, -224, -230]) {
+    k.add(geo.torus(90, 1.9, 88, 6), 'metal', '#559c99', M(0, y, z));
+    k.add(geo.torus(88, 0.41, 88, 5), 'lum', '#9cf4dd', M(0, y, z + 2));
+  }
+  for (let j = 0; j < 7; j++) k.add(geo.torus(35, 2.3, 64, 6), 'thread', j % 2 ? '#a76b43' : '#e6b779', M(0, y, -278 - 2.6 * j));
+  mount(L, k); seal(L, fabric, cork(), 0, y, -284, 34, '#e5bcac');
+  fabric(new THREE.CircleGeometry(95, 72), skin, 0, y, 54);
+  for (const s of [-1, 1]) bubbles(L, LITE ? 10 : 21, [s * 46, s * 74, -7, 44, 17, -210]);
+  shafts(L, Array.from({ length: 8 }, (_, i) => [58, 88, 23 - i * 32, -106, -112, -24, 6 + i % 3 * 4, 34]), '#adf3de', 0.32);
+  motes(L, 'bubble', 210, [73, 40, 76], 0.23, '#c3ffff', [0.41, 0.61, 0.15], 0.5);
 }

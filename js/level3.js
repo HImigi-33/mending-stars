@@ -8,7 +8,7 @@ import './mech2.js';
 import './mech3.js';
 import { M, geo, halo, starGeo } from './art.js';
 import { parts } from './level1.js';
-import { paperGallery, lensRoom } from './halls3.js';
+import { paperGallery, lensRoom, bottleSea } from './halls3.js';
 
 const PI = Math.PI, TAU = PI * 2, S = 0, N = 1, DAY = '#cf8a48', DARK = '#6d84b8', clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v;
 const SKY = { top: '#5a9fce', mid: '#f3bfae', low: '#ffe6bc', sun: [0.42, 0.36, -0.82], sunCol: '#ffe2ac', stars: 0, moon: 0, fog: '#efc8b4', near: 32, far: 300, hemi: ['#ffe0ea', '#a87068', 0.55], dir: ['#ffdfb0', 4.0], rim: '#ffe6c8', light: [24, 30, 9], env: 1.0, expo: 1.8, rays: 0.5 };
@@ -197,7 +197,7 @@ const C3 = {
   name: '把搁浅的船抬起来', rev: 1, chSub: '潮起', seed: 51, sky: mix(SKY, { top: '#4f9cc4', low: '#fff0cc', fog: '#e6d0c0' }), music: { root: 60, bpm: 92, mode: 2 },
   hints: [],
   build(L) {
-    const { nook, near, door } = parts(L), { moon, both } = kit(L), R = L.R = {}; L.spawn = { x: 0, y: 3, z: 1.4, yaw: PI, pitch: 0.2, back: 1 }; L.scenery(20, -190); const LO = -7, HI = 1.2, B = -5.2, T = L.tide(LO, HI, 60, -330);
+    const { nook, near, door } = parts(L), { moon, both } = kit(L), R = L.R = {}; L.spawn = { x: 0, y: 3, z: 1.4, yaw: PI, pitch: 0.2, back: 1 }; L.skipRand(5174); const LO = -7, HI = 1.2, B = -5.2, T = L.tide(LO, HI, 60, -330);
     const bed = (x, z, w, d, o) => L.pad(x, B, z, w, d, { pat: 'knit', c: '#d8b48c', h: 20, ...o });
     L.pad(0, 3, 0, 15, 14, { pat: 'quilt_dream' }); door(0, 3, 5.6); nook([-6.2, 3, -4.6], [6.2, 3, 3.6]); const b = L.fish(3, 3, -3, 0.2); both(0, 3, -1.4, 5, ['涨潮啦！海是我叫醒的，厉害吧？', '救生圈会跟着水走，跳上去！'], ['……退潮了。海也要睡觉的。']);
     R.b1 = L.buoy(0.6, -12.4); R.b2 = L.buoy(-1.4, -18.8); L.btn(0.6, 1.6, -12.4); L.pad(0, 3, -29, 13, 12, { pat: 'stripe', c: '#e0b48c' }); L.check(-4.4, 3, -25.4); L.tree(4.8, 3, -25.4, 0.9); nook([5, 3, -33]); L.zone(0, 5, -27, 6, 4, 4, () => b.go([[3, 6, -10], [4, 5, -22], [3.6, 3, -31]], null, 11));
@@ -283,6 +283,7 @@ const C3 = {
     });
     L.pad(0, 3, -206.6, 15, 13, { pat: 'quilt_dream' }); L.check(-5, 3, -203); nook([5.8, 3, -210.4], [-5.6, 3, -210]); L.tree(5.4, 3, -202.8, 0.9); L.portal(0, 3, -211, 0, { c: '#d4664e' }); L.zone(0, 5, -204, 7, 4, 4, () => b.put(3.4, 3, -207)); both(0, 3, -206, 5, ['靠岸啦！你看，那儿有座灯塔。', '灯塔是给晚上用的。可晚上我睡着了，从来没见它亮过。'], ['那座灯塔很久没亮了。', '……要是亮着，白天也能看见吗？']);
     far(L, [[-26, 24, -40, 'cloud', 2.8], [26, 28, -80, 'star', 1.8, '#ffd98a'], [-28, 30, -120, 'cloud', 3], [28, 32, -160, 'cloud', 3], [-24, 34, -200, 'star', 2, '#ffc4d4']]); L.ring(20, B, -100, 3.2, 5); L.ring(0, 3, -100, 4.6, 6); L.line(0, 7.8, -56, 0, 7.8, -52, 2); L.killY = () => T.y - 2.7;
+    bottleSea(L);
   },
 };
 
