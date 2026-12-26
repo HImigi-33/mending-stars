@@ -2,6 +2,7 @@
 import * as THREE from './vendor/three.js';
 import { M, geo, halo, rng, starGeo } from './art.js';
 import { LITE } from './lite.js';
+import { BEAT } from './mech2.js';
 import { Fast, paint, spin, at, petal, shafts, motes, under, floss, BRASS, CREAM } from './halls.js';
 
 const PI = Math.PI, TAU = 2 * PI, gold = '#ffcf79', ink = '#28325c';
@@ -425,4 +426,78 @@ export function clockChamber(L) {
   box(casework, '#332348', 0, 107, -37, 120, 2, 180);
   mount(L, casework); medallion(L, 0, 55, -117, 32, face); dust(L, '#ffc873', 0.4);
   under(L, 0, -26, 54, -134, 68, '#351f3c');
+}
+
+// 四 · 塔心。只读取抽板的节拍，不给远处的齿轮加碰撞或第二套计时器。
+function wheelModel(c) {
+  const k = new Fast();
+  rim(k, 16.35, 1.95, c); rim(k, 15.3, 0.25, gold, 1.6);
+  k.add(geo.cyl(20), 'metal', c, M(0, 0, 0, PI / 2, 0, 0, 4.8, 3.7, 4.8));
+  k.add(geo.cyl(12), 'metal', '#784032', M(0, 0, 2.2, PI / 2, 0, 0, 2.3, 1.8, 2.3));
+  rim(k, 3.9, 0.28, '#ffa44a', 2.03, 'lum');
+  for (let j = 0; j < 24; j++) {
+    const a = j * TAU / 24;
+    k.base = M(0, 0, 0, 0, 0, a);
+    box(k, c, 0, 18.55, 0, 2.2, 3.15, 2.7, 'metal');
+    dot(k, '#face76', 0, 16.2, 1.9, 0.42, j % 3 ? 'metal' : 'lum');
+    if (j % 3 === 0) {
+      box(k, c, 0, 9, 0, 2.55, 13, 2.5, 'metal');
+      box(k, '#834a35', 0, 9.3, 1.28, 0.84, 9, 0.13, 'metal');
+    }
+  }
+  return k.build(false);
+}
+export function gearTower(L) {
+  if (LITE) L.skipRand(3041); // 补回原山谷叶片在 flushInst 中的洗牌次数
+  mist(L, '#a86850', '#c67d52', 55, 415);
+  const models = [wheelModel('#c58543'), wheelModel('#40958b')], gears = [];
+  function cog(x, y, z, yaw, i, scale = 1) {
+    const frame = new THREE.Group(), q = models[i % 2].clone();
+    frame.position.set(x, y, z); frame.rotation.y = yaw; frame.scale.setScalar(scale);
+    frame.add(q); L.root.add(frame); gears.push([q, i % 2 ? -1 : 1]);
+  }
+  for (const s of [-1, 1]) {
+    for (let j = 0; j < 7; j++) {
+      const z = 57 - j * 37.6, y = -3 + j * 4;
+      cog(s * 52, y, z, -s * PI / 2, j);
+      if (!(j % 2)) cog(s * 54, y + 36, z - 2, -s * PI / 2, j + 1, 0.89);
+    }
+    for (let j = -1; j <= 1; j++) cog(37.6 * j, s < 0 ? 32 : 8, s < 0 ? -184 : 94, s < 0 ? 0 : PI, j + 1);
+  }
+  L.span(101, -195, 74, (k, a, b) => {
+    for (const s of [-1, 1]) {
+      box(k, '#492846', s * 62, 21, (a + b) / 2, 4, 132, a - b);
+      for (let j = 0; j < 6; j++) {
+        const z = b + (j + 0.5) * (a - b) / 6;
+        box(k, j % 2 ? '#84604d' : '#784645', s * 59, 18, z, 1.5, 134, 8);
+        box(k, '#ffa351', s * 58, 18, z, 0.6, 136, 0.5, 'lum');
+      }
+      for (const z of [a, a - 3]) {
+        k.add(geo.cyl(10), 'metal', '#9f6445', M(41 * s, 26, z, 0, 0, 0, 0.48, 128, 0.48));
+        for (let j = 0; j < 13; j++) k.add(geo.torus(1, 0.22, 10, 4), 'metal', BRASS, M(41 * s, -28 + j * 9, z, 0, j * PI / 2, 0, 1.3, 4.9, 1.3));
+      }
+    }
+    box(k, '#412741', 0, 87, (a + b) / 2, 126, 4, a - b);
+    box(k, '#95553c', 0, 72, a, 122, 5, 5);
+  });
+  const frame = new Fast();
+  for (const z of [100, -192]) box(frame, '#623a43', 0, 25, z, 127, 128, 3);
+  mount(L, frame);
+  const k = new Fast();
+  box(k, BRASS, 0, -24, 0, 1.92, 48, 1.8, 'metal');
+  k.base = M(0, -49, 0);
+  rim(k, 11.8, 1.24); rim(k, 10.4, 0.45, gold, 0, 'glow');
+  k.add(geo.cyl(32), 'metal', '#b55236', M(0, 0, -0.4, PI / 2, 0, 0, 10.7, 1.8, 10.7));
+  k.add(starGeo(), 'lum', gold, M(0, 0, 0.72, 0, 0, 0, 8.2));
+  const bob = mount(L, k, 0, 79, -174);
+  L.ents.push({ tick: () => {
+    const t = L.t / BEAT, f = Math.min(1, (L.t % BEAT) / 0.24);
+    const step = Math.floor(t) + f * f * (3 - 2 * f);
+    for (const [wheel, dir] of gears) wheel.rotation.z = (dir * step + (dir < 0 ? 0.5 : 0)) * TAU / 24;
+    bob.rotation.z = Math.cos(t * PI) * 0.29;
+  } });
+  under(L, 0, -30, 101, -195, 67, '#592f39');
+  floss(L, 100, -192, 59, -28, 147, ['#582d36', '#935345', '#b76834'], 7, 235);
+  shafts(L, Array.from({ length: 7 }, (_, i) => [57, 62, 70 - i * 38, -115, -88, -12, 7, 24]), '#fec275', 0.3);
+  dust(L, '#ffbf59');
 }

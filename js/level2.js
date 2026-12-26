@@ -9,7 +9,7 @@ import './mech3.js';
 import { L3 } from './level3.js';
 import { M, geo, mat, halo, starGeo } from './art.js';
 import { parts } from './level1.js';
-import { planetarium, bigTop, dollhouses, clockChamber } from './halls2.js';
+import { planetarium, bigTop, dollhouses, clockChamber, gearTower } from './halls2.js';
 
 const PI = Math.PI, TAU = PI * 2, clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v, ss = x => { x = clamp(x); return x * x * (3 - 2 * x); };
 const DUSK = { top: '#3b3f86', mid: '#c9707a', low: '#ffb566', sun: [-0.4, 0.2, -0.85], sunCol: '#ffb868', stars: 0.2, moon: 0, fog: '#c98a78', near: 30, far: 300, hemi: ['#e0b0d0', '#7a4a50', 0.55], dir: ['#ffb877', 4.6], rim: '#ffcf96', light: [-25, 27, 9], env: 1.0, expo: 2.0, rays: 0.6 };
@@ -298,7 +298,7 @@ const C4 = {
   name: '踩着拍子', chSub: '嘀的时候红，嗒的时候绿', seed: 67, sky: AMBER, sky2: AMBER, calm: 0.8,
   hints: [],
   build(L) {
-    const { nook, near, door } = parts(L), R = L.R = {}, wall = (x, y, z, w, d, h, o) => L.wall(x, y, z, w, d, h, { pat: 'quilt_toy', beam: 1, ...o }); L.spawn = { x: 0, y: -1.6, z: 47, yaw: PI, pitch: 0.16, back: 0 }; L.scenery(70, -200); L.ticking(0, 12, -50, 150); L.exit = { x: 0, y: 12, z: -135.5 };
+    const { nook, near, door } = parts(L), R = L.R = {}, wall = (x, y, z, w, d, h, o) => L.wall(x, y, z, w, d, h, { pat: 'quilt_toy', beam: 1, ...o }); L.spawn = { x: 0, y: -1.6, z: 47, yaw: PI, pitch: 0.16, back: 0 }; L.skipRand(6054); L.ticking(0, 12, -50, 150); L.exit = { x: 0, y: 12, z: -135.5 };
     // 先练一练：抽板，环，抽板
     L.tower(0, -1.6, 46, 14, 13, { c: C.teal }); door(0, -1.6, 51.4); L.toy('soldier', -5, -1.6, 48, 0.4); L.block(5, 0.2, 48.6, 1.8, { ch: '拍' }); nook([5, 0.2, 48.6], [-5.6, -1.6, 41.2]); wall(9, 12, 24, 6, 30, 46); for (const [z, y, r, cc] of [[33, 6, 2.8, '#c89a52'], [27.4, 8.4, 3.2, '#a86a4a'], [20.4, 6.4, 3.4, '#c89a52'], [14, 8, 2.6, '#b58a4e']]) L.cog(5.9, y, z, r, 'x', () => 0, cc);
     R.p = [L.tock(3.1, -1.2, 34.4, 5, 3.8, 0, 1, 0), L.tock(3.1, -0.8, 28.6, 5, 3.8, 1, 1, 0), L.tock(3.1, -0.4, 10.4, 5, 3.8, 0, 1, 0)]; L.hook(1.6, 9.4, 19.6, 24); L.btn(3.1, -0.8, 28.6); L.line(1.6, 3.4, 22, 1.6, 3.4, 16, 2);
@@ -322,6 +322,7 @@ const C4 = {
     wall(0, 52, -140.4, 24, 2.2, 22); L.dial(0, 41, -139.1, 8.6); L.wall(0, 54, -140.4, 27, 3.4, 2, { pat: 'wood', c: '#8a4a34', cam: false }); L.deco(0, 54, -141, k => { const p = new THREE.CylinderGeometry(0.02, 1, 1, 4, 1).rotateY(PI / 4); k.add(p, 'shingle', C.red, M(0, 5, 0, 0, 0, 0, 18, 10, 6)); });
     far(L, [[-30, 34, -40, 'cloud', 3, '#ffd8b8'], [32, 40, -80, 'cloud', 3, '#ffd8b8'], [-36, 50, -130, 'star', 2.2, '#e6b451'], [36, 56, -150, 'cloud', 3, '#ffd8b8']]); for (const [x, y, z, s, c] of [[24, 20, -28, 3, C.teal], [-28, 30, -92, 3.2, C.gold]]) L.balloon(x, y, z, s, c);
     L.ring(0, 11, -120, 3.6, 6); L.ring(0, 30, -128, 1.6, 4); L.killY = () => { const y = L.game?.cp?.y ?? 0; return y > 8 ? y - 13 : -13; };
+    gearTower(L);
   },
 };
 
