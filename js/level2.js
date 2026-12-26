@@ -31,12 +31,17 @@ const C1 = {
   build(L) {
     const { nook, near } = parts(L), R = L.R = {}; L.spawn = { x: 0, y: 0, z: 3.5, yaw: PI, pitch: 0.12, back: 3 }; L.scenery(20, -190); const tw = (...a) => L.tower(...a);
     tw(0, 0, 0, 13, 14, { c: C.teal }); L.gift(0, 0, -1.4, 'hook'); L.block(-4.6, 2, 3.6, 2, { ch: '棉' }); L.block(-4.4, 1.6, 1.4, 1.6, { ch: '跳' }); L.yarn(4.6, 0, 3.4, 1.1, C.red); L.post(5.6, 0, -5.8, 4.2); L.post(-5.6, 0, -5.8, 4.2); L.bunting([-5.6, 4.1, -5.8], [5.6, 4.1, -5.8], 9); nook([-5.5, 0, -1.6], [5.6, 0, 6], [-4.6, 2, 3.6]);
+    // 上一程毛绒飞完了，留下的那根光杆插在小熊身旁。
+    L.deco(1.2, 0, 2.8, k => {
+      k.add(geo.cyl(8), 'plain', '#8fbf5a', M(0, 0.62, 0, 0, 0, 0.12, 0.035, 1.25, 0.035));
+      k.add(geo.sphere(2), 'plain', '#c9a86a', M(-0.075, 1.25, 0, 0, 0, 0, 0.11));
+    });
     // 发条走完了的小老鼠。拧两下，它就醒了，替你把环放下来
-    const b = L.mouse(2.2, 0, -4.2, PI * 0.9, { off: true }); R.h1 = L.folded(0, 9, -14.6, 8); b.look = false; let wound = 0, cool = 0; const wake = q => { if (!b.off) return; b.off = false; b.look = true; R.h1.open(q); L.game?.learn('wake'); if (q) return; L.game?.talk(['嘀、嗒、嘀、嗒——啊。谁把我拧醒了？', '现在是三点零七分。……我睡着之前，也是三点零七分。', '灯碎的那一下，大钟停了，街上就全停了。我是守夜的，我也停了。', '星光？掉进钟楼里去了。你有毛线，那就好办。']); b.go([[1.6, 4, -8], [0.4, 9.6, -13.6], [-1.6, 5, -10], [-3.2, 0, -4.6]], null, 7); };
+    const b = L.mouse(2.2, 0, -4.2, PI * 0.9, { off: true }); R.h1 = L.folded(0, 9, -14.6, 8); b.look = false; let wound = 0, cool = 0; const wake = q => { if (!b.off) return; b.off = false; b.look = true; R.h1.open(q); L.game?.learn('wake'); if (q) return; L.game?.talk(['嘀、嗒、嘀、嗒——啊。谁把我拧醒了？', '风？这儿好久没有风了。风也停在三点零七分。', '现在是三点零七分。……我睡着之前，也是三点零七分。', '灯碎的那一下，大钟停了，街上就全停了。我是守夜的，我也停了。']); b.go([[1.6, 4, -8], [0.4, 9.6, -13.6], [-1.6, 5, -10], [-3.2, 0, -4.6]], null, 7); };
     R.nap = { x: 2.2, y: 0, z: -4.2, n: 0 }; { const c = L.block(2.2, -40, -4.2, 0.5, {}); c.h = c.y = 1.8; c.hx = c.hz = c.r = 0.55; c.br = 0.78; c.noGrab = true; c.begin(); L.drive((t, dt) => { cool -= dt; if (!b.off) c.on = false; }); c.hit = () => { if (cool > 0) return 'bounce'; cool = 0.35; b.shake = 1; L.after(0.3, () => { b.shake = 0; }); L.emit?.('wind'); R.nap.n = ++wound; L.game?.puff(2.2, 1.2, -4.2, 8, { v: 3, up: 1, s: 0.12, c: ['#ffe9a8', '#fff3c4'] }); if (wound >= 2) wake(false); else L.game?.talk('……嘀……', '？？'); return 'bounce'; }; L.mem(() => b.off ? 0 : 1, () => { wake(true); b.put(-3.2, 0, -4.6); }); }
     near(1.6, 0, -4, 3.4, g => { if (b.off) g.talk('……发……条……', '？？'); });
     // 荡过去：一只环，再两只环
-    tw(0, 0, -29.5, 11, 10, { c: C.red }); L.check(-3.8, 0, -27); L.block(3.9, 1.8, -32.4, 1.8, { ch: '线' }); L.bunny(-3, -31.4, 3, -28, 0); nook([4.7, 0, -26], [-4.6, 0, -33.6]); near(0, 0, -28, 5, g => { b.go([[2, 6, -20], [3.4, 0, -29.6]], null, 11); g.talk('背上的发条拧一圈，能飞一段。你别等我，我追得上。'); });
+    tw(0, 0, -29.5, 11, 10, { c: C.red }); L.check(-3.8, 0, -27); L.block(3.9, 1.8, -32.4, 1.8, { ch: '线' }); L.bunny(-3, -31.4, 3, -28, 0); nook([4.7, 0, -26], [-4.6, 0, -33.6]); near(0, 0, -28, 5, g => { b.go([[2, 6, -20], [3.4, 0, -29.6]], null, 11); g.talk(['星光？掉进钟楼里去了。你有毛线，那就好办。', '背上的发条拧一圈，能飞一段。你别等我，我追得上。']); });
     L.hook(0, 10, -42.6); L.hook(0, 12.4, -55); L.zone(0, 3, -33.4, 5, 5, 1.8, () => b.go([[1.4, 7, -40], [1.4, 9, -52], [3.6, 3, -64]], null, 11));
     L.button(10, 5.6, -48, 1.9, { c: C.gold }); L.stem(10, 5.4, -48); L.star(10, 5.6, -48, 0);
     tw(0, 3, -66.5, 11, 10, { c: C.plum }); L.check(-3.8, 3, -64); L.yarn(3.6, 3, -69.6, 0.9, C.gold); nook([4.6, 3, -62.6]);
