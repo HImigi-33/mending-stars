@@ -581,7 +581,7 @@ const C6 = {
 // 月亮等人。前半程的复活点也跟着月亮走，最后一荡只从海边的扣子重来。
 const B2 = {
   bridge: true, name: '拴住月亮', chSub: '留下一根线，牵动一片海', rev: 1, seed: 113,
-  sky: { ...NIGHT, moon: 0 }, sky2: DAWN, calm: 0.7, music: { root: 57, bpm: 80, mode: 0 }, pal: L3.pal,
+  sky: { ...NIGHT, moon: 0, near: 58, far: 188 }, sky2: { ...DAWN, near: 58, far: 188 }, calm: 0.7, music: { root: 57, bpm: 80, mode: 0 }, pal: L3.pal,
   hints: [[0, 0, -13, 4, 'hook', '跳起来按 <b>E</b> 牵住月亮']],
   build(L) {
     const g = L.game, R = L.R = { t: 0, tied: false, tide: 0 }, duration = 35;
@@ -595,6 +595,16 @@ const B2 = {
     }
     far(L, [[-19, 51, -18, 'cloud', 2, '#ffd2d6'], [20, 35, -27, 'star', 2, C.gold], [25, 21, -39, 'cloud', 3, '#fff0ea'], [-24, 14, -43, 'cloud', 2.5, '#dedafa']]);
     R.sea = L.sea(-4.8, 60, -160);
+    // 保留岸边布浪的密度，把外层布褶逐渐拉到雾外，俯瞰时四角不会露出来。
+    const reach = (v, limit) => v + Math.sign(v) * 0.36 * Math.max(0, Math.abs(v) - limit) ** 2;
+    for (const strip of R.sea.g) for (const m of strip.children) {
+      const p = m.geometry.attributes.position;
+      for (let i = 0; i < p.count; i++) {
+        const z = p.getZ(i);
+        p.setXYZ(i, reach(p.getX(i), 66), p.getY(i), reach(z, z > 0 ? 22 : 116));
+      }
+      p.needsUpdate = true; m.geometry.computeBoundingSphere();
+    }
     R.step = L.button(0, 0.4, -12.6, 4.2, { c: C.gold });
     R.last = L.hook(0, 7.8, -21.6, 0);
     const lead = L.cord([0, 6.7, -8.2], [0, 8.5, -21.6], '#ffd68a', 0.08, 0.55);
@@ -649,7 +659,9 @@ const B2 = {
         R.tied = true; rig(); g.cp = { x: 0, y: 0, z: -34, yaw: PI }; g.lose(); g.checkpoint(g.cp);
         g.puff(3.6, 1.8, -32, 24, { c: [yarn, '#ffefb8'], v: 4, up: 1, s: 0.14 });
         g.snd.play('tide'); g.talk(['毛线用完了。……不过，海动了。'], 'himigi');
-        g.vista({ from: [-9, 5, -41], look: [1, 3, -21], time: 3.6 });
+        // 窄屏沿红线回望岸边，木桩在中央，小熊在它身旁。
+        const portrait = g.cam.aspect < 1;
+        g.vista({ from: portrait ? [-8, 7, -52] : [-9, 5, -41], look: portrait ? [3.25, 1.5, -32] : [1, 3, -21], time: 3.6 });
       }
       if (R.tied) { R.tide += dt; R.sea.y = -4.8 + 2.8 * (1 - Math.cos(R.tide * 0.86)) / 2; }
     });
