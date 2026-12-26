@@ -132,3 +132,68 @@ export function paperGallery(L) {
   shafts(L, [[59, 50, -14, -107, -67, -12, 10, 34], [-59, 51, -71, 100, -61, -19, 12, 39], [59, 52, -148, -110, -57, 0, 17, 43]], '#f6b98f', 0.32);
   motes(L, 'petal', 110, [82, 48, 80], 0.2, '#ffd2b1', [0.38, -0.62, 0], 0.58);
 }
+
+// 四 · 巨型菲涅耳透镜。每一圈棱镜都有自己的高光，旋转光斑始终和能站的光同向。
+function prismGlass() {
+  return paint('fresnel', 1024, 1024, g => {
+    const a = g.createLinearGradient(0, 0, 0, 1024);
+    ['#36406b', '#588ba8', '#f8c6a4', '#6caaaf', '#315c85'].forEach((c, i) => a.addColorStop(i / 4, c));
+    g.fillStyle = a; g.fillRect(0, 0, 1024, 1024);
+    for (let i = -12; i <= 12; i++) {
+      const y = 512 + (i < 0 ? -1 : 1) * 56 * Math.pow(Math.abs(i), 0.9);
+      const s = g.createLinearGradient(0, y, 0, y + 45);
+      s.addColorStop(0, '#1629489e'); s.addColorStop(0.14, '#fcffed99'); s.addColorStop(0.31, '#a9f6ff59'); s.addColorStop(1, '#43859400');
+      g.fillStyle = s; g.fillRect(0, y, 1024, 45);
+    }
+    for (const x of [76, 432, 706, 753]) {
+      const s = g.createLinearGradient(x, 0, x + 132, 0); s.addColorStop(0, '#ffffff00'); s.addColorStop(0.38, '#fffcd36b'); s.addColorStop(0.42, '#ffffff22'); s.addColorStop(1, '#ffffff00');
+      g.fillStyle = s; g.fillRect(x, 0, 132, 1024);
+    }
+    g.translate(512, 512);
+    for (let i = 1; i <= 13; i++) {
+      g.beginPath(); g.ellipse(0, 0, 34 * i, 31 * i, 0, 0, TAU);
+      g.lineWidth = 13; g.strokeStyle = '#3d4c7470'; g.stroke(); g.lineWidth = 4; g.strokeStyle = '#fff5ccac'; g.stroke();
+    }
+  });
+}
+export function lensRoom(L) {
+  if (LITE) L.skipRand(1745); // 补回原山谷叶片在 flushInst 中的洗牌次数
+  const fabric = room(L, '#b5b8bc', '#33478f'), z = -31, W = 104, glass = prismGlass();
+  glass.repeat.x = 8;
+  const rings = grid(96, 64, (u, v) => {
+    const a = (u - 0.0625) * TAU, r = W + (Math.round(v * 64) % 2 ? 2.3 : -0.5);
+    return [r * Math.sin(a), v * 138 - 23, z + r * Math.cos(a)];
+  });
+  fabric(rings, glass, 0, 0, 0, '#394b9d');
+  const metal = new Fast();
+  for (let i = 0; i < 16; i++) {
+    const a = (i - 1) * PI / 8;
+    metal.base = M(0, 0, z, 0, a, 0);
+    bar(metal, '#3a465d', 0, 45, 101, 2.8, 140, 3.6, 'metal');
+    for (const s of [-1, 1]) bar(metal, BRASS, s * 1.5, 45, 99, 0.52, 140, 0.6, 'metal');
+    bar(metal, '#70474f', 0, 105, 53, 2.6, 3, 103);
+    for (const y of [-7, 25, 67, 96]) gem(metal, 0, y, 98, 1.2);
+  }
+  metal.base = null;
+  for (const y of [-8, 24, 68, 97]) {
+    metal.add(geo.torus(101, 1.5, 112, 5), 'metal', '#72505a', M(0, y, z, PI / 2));
+    metal.add(geo.torus(99, 0.38, 112, 5), 'metal', BRASS, M(0, y + 1.5, z, PI / 2));
+  }
+  mount(L, metal);
+  fabric(new THREE.CircleGeometry(108, 64), glass, 0, 112, z).rotation.x = PI / 2;
+  under(L, 0, -16, 81, -146, 111, '#508898');
+  // 只画玻璃里反射的亮纹，不另加光源，也不改变光束的碰撞。
+  const glint = paint('lens-flare', 512, 512, g => {
+    const r = g.createRadialGradient(256, 256, 6, 256, 256, 249);
+    ['#ffffd6', '#ffd882af', '#ffb4564a', '#ff874600'].forEach((c, i) => r.addColorStop([0, 0.14, 0.46, 1][i], c));
+    g.fillStyle = r; g.fillRect(0, 0, 512, 512);
+  }, false);
+  const stripe = grid(32, 1, (u, v) => [96 * Math.sin(u - 0.5), 81 * (v - 0.5), 96 * Math.cos(u - 0.5)]);
+  const glimmer = fabric(stripe, glint, 0, 45, z, '#ffe4bd', { blending: THREE.AdditiveBlending, depthWrite: false, transparent: true });
+  L.ents.push({ tick: () => {
+    glimmer.visible = !!L.R.lit; glimmer.rotation.y = L.R.beam.a;
+    glimmer.material.opacity = L.world.phase ? 0.93 : 0.38;
+  } });
+  shafts(L, [[70, 89, -63, -126, -110, 63, 13, 32], [-74, 82, -77, 135, -101, 36, 7, 23]], '#fff6c3', 0.24);
+  motes(L, 'dust', 430, [92, 57, 92], 0.06, '#dcefff', [0.26, 0.22, 0.11], 0.8);
+}

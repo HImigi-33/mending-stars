@@ -8,7 +8,7 @@ import './mech2.js';
 import './mech3.js';
 import { M, geo, halo, starGeo } from './art.js';
 import { parts } from './level1.js';
-import { paperGallery } from './halls3.js';
+import { paperGallery, lensRoom } from './halls3.js';
 
 const PI = Math.PI, TAU = PI * 2, S = 0, N = 1, DAY = '#cf8a48', DARK = '#6d84b8', clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v;
 const SKY = { top: '#5a9fce', mid: '#f3bfae', low: '#ffe6bc', sun: [0.42, 0.36, -0.82], sunCol: '#ffe2ac', stars: 0, moon: 0, fog: '#efc8b4', near: 32, far: 300, hemi: ['#ffe0ea', '#a87068', 0.55], dir: ['#ffdfb0', 4.0], rim: '#ffe6c8', light: [24, 30, 9], env: 1.0, expo: 1.8, rays: 0.5 };
@@ -291,7 +291,7 @@ const C4 = {
   name: '站在光上', rev: 1, chSub: '光扫过去，海就亮了', seed: 61, sky: mix(SKY, { top: '#5a8fc8', mid: '#f0b8b4', low: '#ffdcb0' }), sky2: mix(SKY2, { top: '#0a0e38', stars: 1.2 }), music: { root: 64, bpm: 88, mode: 2 },
   hints: [],
   build(L) {
-    const { nook, door } = parts(L), { sun, moon, both } = kit(L), R = L.R = {}, cx = 0, cz = -31, at = (a, r) => [cx + Math.sin(a) * r, cz + Math.cos(a) * r]; L.spawn = { x: 0, y: 0, z: 1.6, yaw: PI, pitch: 0.02, back: 3 }; L.scenery(20, -100); L.sea(-12.6, 60, -240);
+    const { nook, door } = parts(L), { sun, moon, both } = kit(L), R = L.R = {}, cx = 0, cz = -31, at = (a, r) => [cx + Math.sin(a) * r, cz + Math.cos(a) * r]; L.spawn = { x: 0, y: 0, z: 1.6, yaw: PI, pitch: 0.02, back: 3 }; L.skipRand(3602); L.sea(-12.6, 60, -240);
     L.island(0, 0, 0, 15, 14); door(0, 0, 5.4); L.tree(-5.2, 0, -3, 1); L.tree(5.4, 0, 1, 1.1); nook([-5.8, 0, 3.6], [6, 0, -4.6]); const b = L.fish(2.8, 0, -3.4, 0.2); both(0, 0, -1.4, 5, ['好——高——啊！', '一圈一圈绕上去就行。橙的归我，蓝的归阿眠，你来回翻！'], ['上头有一盏灯。小满怕黑的时候，会望着它。', '……后来有了床头那盏，就忘了这一盏。']);
     // 塔身：一只巨大的线轴，两圈木沿，顶上是灯室
     const ring = (y, r, h = 1) => { L.place(cx, y, cz, { hx: r, hz: r, r, h }, k => { k.add(L.disc(r, h, 0.2), 'wood', '#b9805a', M(0, -h / 2, 0), { ao: 0.2 }); k.add(L.disc(r - 0.5, 0.06, 0.02), 'plank', '#d8a878', M(0, 0.0, 0)); for (let i = 0; i < 40; i++) { const a = i / 40 * TAU; k.add(geo.stitch(), 'thread', '#fff1dc', M(Math.sin(a) * (r - 0.8), 0.05, Math.cos(a) * (r - 0.8), 0, a + PI / 2, 0, 1.4), { size: 0.3 }); } }, { cam: false }); }, drumb = (y1, y0, r, c, pat) => L.place(cx, y1, cz, { hx: r, hz: r, r, h: y1 - y0, noGrab: true }, k => { const n = Math.round((y1 - y0) / 3); for (let i = 0; i < n; i++) { const h = (y1 - y0) / n; k.add(geo.cyl(40), i % 2 ? 'knit' : pat, i % 2 ? '#ead9b4' : c, M(0, -h * (i + 0.5), 0, 0, 0, 0, r - (i % 2) * 0.08, h, r - (i % 2) * 0.08), { ao: 0.15 }); k.add(geo.torus(1, 0.03, 60, 8), 'thread', '#fff1dc', M(0, -h * i - 0.02, 0, PI / 2, 0, 0, r + 0.02), { size: 0.4 }); } for (let i = 0; i < 6; i++) { const a = i * 1.7 + 0.4, y = -3.4 - i * 2.6; if (y > y0 - y1 + 2) { k.add(geo.rbox(1.3, 1.8, 0.2, 0.1, 1), 'wood', '#fff1dc', M(Math.sin(a) * (r + 0.02), y, Math.cos(a) * (r + 0.02), 0, a, 0)); k.add(geo.rbox(0.9, 1.4, 0.1, 0.06, 1), 'glow', '#e8b070', M(Math.sin(a) * (r + 0.13), y, Math.cos(a) * (r + 0.13), 0, a, 0)); } } }, { cam: true });
@@ -354,6 +354,7 @@ const C4 = {
     L.ents.push({ tick: () => { hand.rotation.z = -0.7 + Math.sin(L.t * 7) * 0.58; } });
     L.pad(0, Y, -84, 15, 14, { pat: 'quilt_dream' }); L.check(-4.8, Y, -80); nook([5.8, Y, -88]); L.portal(0, Y, -88.6, 0, { c: '#d0728c' }); both(0, Y, -83, 5, ['下面那片灰……我有点怕。', '白天它们都睡着。天一黑，我就不知道了。'], ['晴晴说什么了？……嗯。我听见了。', '下面那片灰，夜里会醒。你别回头。']);
     far(L, [[-24, 22, -40, 'cloud', 2.8], [26, 34, -70, 'star', 1.8, '#ffd98a'], [-26, 50, -80, 'cloud', 3], [28, 58, -110, 'star', 2, '#ffc4d4'], [-24, 66, -120, 'star', 2, '#bfe3ff']]); L.killY = () => { const y = L.game?.cp?.y ?? 0; return y > 6 ? y - 15 : -11.4; };
+    lensRoom(L);
   },
 };
 
