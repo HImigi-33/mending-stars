@@ -8,6 +8,7 @@ import './mech2.js';
 import './mech3.js';
 import { M, geo, halo, starGeo } from './art.js';
 import { parts } from './level1.js';
+import { paperGallery } from './halls3.js';
 
 const PI = Math.PI, TAU = PI * 2, S = 0, N = 1, DAY = '#cf8a48', DARK = '#6d84b8', clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v;
 const SKY = { top: '#5a9fce', mid: '#f3bfae', low: '#ffe6bc', sun: [0.42, 0.36, -0.82], sunCol: '#ffe2ac', stars: 0, moon: 0, fog: '#efc8b4', near: 32, far: 300, hemi: ['#ffe0ea', '#a87068', 0.55], dir: ['#ffdfb0', 4.0], rim: '#ffe6c8', light: [24, 30, 9], env: 1.0, expo: 1.8, rays: 0.5 };
@@ -78,7 +79,7 @@ const C2 = {
   name: '套娃房子', rev: 1, chSub: '晴晴和阿眠，中间隔了几层布？', seed: 43, music: { root: 62, bpm: 90, mode: 2 },
   hints: [],
   build(L) {
-    const { nook, near, door } = parts(L), { sun, moon, wl, both } = kit(L), R = L.R = {}; L.spawn = { x: 0, y: 0, z: 1.4, yaw: PI, pitch: 0.2, back: 1 }; L.scenery(20, -190); L.sea(-12.6, 60, -320);
+    const { nook, near, door } = parts(L), { sun, moon, wl, both } = kit(L), R = L.R = {}; L.spawn = { x: 0, y: 0, z: 1.4, yaw: PI, pitch: 0.2, back: 1 }; L.skipRand(5090); L.sea(-12.6, 60, -320);
     L.pad(0, 0, 0, 14, 15, { pat: 'quilt_dream' }); door(0, 0, 6); nook([-5.8, 0, -3.8], [6, 0, 4.4]); const b = L.fish(2.8, 0, -2.4, 0.3); near(0, 0, -1, 4.6, g => g.talk(['第一堵墙！橙色的，归我管。', '我在，它就在。……所以呢，你得找阿眠帮忙。'])); wl(0, 7.4, -5.4, 14, 7.4, S); both(0, 0, -6.6, 2.6, null, ['过来了？……前面那把尺子归晴晴管。']);
     L.ruler(0, 0, -13.6, 3.4, 12, { phase: S, c: '#e8a244' }); L.line(0, 0, -10.4, 0, 0, -17, 3); L.pad(0, 0, -26, 14, 13, { pat: 'dots', c: '#d9b8c8' }); L.check(-4.6, 0, -22); L.tree(5, 0, -22.4, 0.9); nook([-5.8, 0, -28], [5.6, 0, -31]); wl(0, 7.4, -29, 14, 7.4, N); L.zone(0, 2, -23, 6, 4, 4, () => b.go([[3, 4, -10], [4, 4, -20], [4.4, 0, -25.6]], null, 11));
     // 墙立在半空里：过墙是一面，落脚是另一面
@@ -187,6 +188,7 @@ const C2 = {
       }
     });
     far(L, [[-26, 24, -40, 'cloud', 2.8], [26, 30, -70, 'star', 1.8, '#ffd98a'], [-28, 42, -110, 'star', 1.8, '#ffc4d4'], [30, 46, -150, 'cloud', 3.2], [-28, 48, -190, 'cloud', 3]]); L.killY = () => { const y = L.game?.cp?.y ?? 0; return y > 10 ? y - 14 : -11.4; };
+    paperGallery(L);
   },
 };
 
