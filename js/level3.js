@@ -8,7 +8,7 @@ import './mech2.js';
 import './mech3.js';
 import { M, geo, halo, starGeo } from './art.js';
 import { parts } from './level1.js';
-import { paperGallery, lensRoom, bottleSea } from './halls3.js';
+import { paperGallery, lensRoom, bottleSea, quiltSea } from './halls3.js';
 
 const PI = Math.PI, TAU = PI * 2, S = 0, N = 1, DAY = '#cf8a48', DARK = '#6d84b8', clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v;
 const SKY = { top: '#5a9fce', mid: '#f3bfae', low: '#ffe6bc', sun: [0.42, 0.36, -0.82], sunCol: '#ffe2ac', stars: 0, moon: 0, fog: '#efc8b4', near: 32, far: 300, hemi: ['#ffe0ea', '#a87068', 0.55], dir: ['#ffdfb0', 4.0], rim: '#ffe6c8', light: [24, 30, 9], env: 1.0, expo: 1.8, rays: 0.5 };
@@ -32,7 +32,7 @@ const C1 = {
   name: '两面滩', chSub: '天亮一面，天黑一面', seed: 37,
   hints: [[0, 0, -4.5, 4, 'flip', '<b>E</b> 翻面']],
   build(L) {
-    const { nook, reel, near } = parts(L), { sun, moon, both } = kit(L), R = L.R = {}; L.spawn = { x: 0, y: 0, z: 3.5, yaw: PI, pitch: 0.14, back: 2 }; L.scenery(20, -130); L.sea(-12.6, 60, -260);
+    const { nook, reel, near } = parts(L), { sun, moon, both } = kit(L), R = L.R = {}; L.spawn = { x: 0, y: 0, z: 3.5, yaw: PI, pitch: 0.14, back: 2 }; L.skipRand(4210); L.sea(-12.6, 60, -260);
     L.island(0, 0, 0, 14, 14); L.gift(0, 0, -2, 'flip'); L.tree(-4.8, 0, -3.6, 1.1); L.tree(5, 0, 3.2, 0.95); L.yarn(4.6, 0, -4, 0.8, '#8874c4'); for (let i = 0; i < 8; i++) L.flower(-5 + L.rand() * 10, 0, 3.4 + L.rand() * 2.4, 0.9); nook([-5.8, 0, -4.8], [5.9, 0, 5.2]);
     // 海的另一头，还是那根留在月亮上的毛线。
     const yarn = '#ff8675';
@@ -71,6 +71,7 @@ const C1 = {
     sun(-3.4, 5.6, -84.6, 3.4); moon(3, 8, -86.4, 3.4); sun(-3, 10.4, -88, 3.4); moon(2.6, 12.8, -85.6, 3.4); R.t3 = L.thread(2.6, 13, -85.6, N, pick); L.btn(-3, 10.4, -88);
     L.island(0, 3, -116, 13, 12); L.check(-4, 3, -112.4); L.tree(4.6, 3, -119.6, 1); nook([-5, 3, -119], [5.2, 3, -113]); L.portal(0, 3, -120, 0, { c: '#8874c4' }); both(0, 3, -115, 5, ['前面挂着好多布墙，推不动，也绕不过去。', '别怕，墙也有背面！'], ['墙只拦得住一面的人。', '你有两面。']);
     far(L, [[-22, 22, -30, 'star', 1.6, '#ffd98a'], [24, 26, -56, 'cloud', 2.6], [-26, 32, -100, 'cloud', 3], [24, 34, -124, 'star', 1.8, '#ffc4d4']]); L.killY = () => -11.4;
+    quiltSea(L);
   },
 };
 

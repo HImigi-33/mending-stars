@@ -269,3 +269,60 @@ export function bottleSea(L) {
   shafts(L, Array.from({ length: 8 }, (_, i) => [58, 88, 23 - i * 32, -106, -112, -24, 6 + i % 3 * 4, 34]), '#adf3de', 0.32);
   motes(L, 'bubble', 210, [73, 40, 76], 0.23, '#c3ffff', [0.41, 0.61, 0.15], 0.5);
 }
+
+// 一 · 被子被掀起，最下面两排拼布在布浪里折成了波峰。
+function quiltPatch() {
+  return paint('tidal-patch', 1536, 1536, g => {
+    const c = ['#cf7b79', '#f4c496', '#bf8292', '#80b1ad', '#bf626e', '#957caa'];
+    for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) {
+      const x = 256 * i, y = j * 256, n = (i * 5 + j * 3 + (i % 2) * 2) % 6;
+      g.fillStyle = c[n]; g.fillRect(x, y, 256, 256);
+      const p = g.createRadialGradient(x + 107, y + 100, 25, x + 128, y + 128, 175);
+      p.addColorStop(0, '#ffe4c826'); p.addColorStop(1, '#5f304b65');
+      g.fillStyle = p; g.fillRect(x, y, 256, 256);
+      stitch(g, x + 8, y + 8, 240, 240, '#ffebcb85');
+      if ((i + j) % 4 === 0) fish(g, x + 138, y + 127, j % 2 ? PI : 0, '#ffcf93');
+      else if (n % 2) at(g, x + 128, y + 128, () => spin(g, 6, () => { petal(g, 76, 44); g.fillStyle = '#fff3d673'; g.fill(); }));
+      else for (let t = 0; t < 5; t++) for (let a = 0; a < 5; a++) circle(g, x + 40 + t * 44, y + 40 + a * 44, 6, '#ffe9b64a');
+    }
+  });
+}
+function tideButton() {
+  return paint('two-fish', 768, 768, g => {
+    g.translate(384, 384); circle(g, 0, 0, 384, '#ffcf8b'); circle(g, 0, 0, 335, '#2c647e');
+    g.beginPath(); g.arc(0, 0, 335, 0, PI); g.fillStyle = '#c86760'; g.fill();
+    for (const s of [-1, 1]) {
+      fish(g, 0, 158 * s, s > 0 ? PI : 0, s > 0 ? '#8fdce2' : '#ffd18b', 1.85);
+      for (const u of [-1, 1]) circle(g, u * 42, s * 42, 18, plum);
+    }
+    spin(g, 40, () => circle(g, 0, -308, 6, '#fff3d1'));
+  }, false);
+}
+export function quiltSea(L) {
+  if (LITE) L.skipRand(2124); // 补回原山谷叶片在 flushInst 中的洗牌次数
+  const fabric = room(L, '#e5a2a4', '#635099'), cloth = quiltPatch();
+  cloth.repeat.set(2, 2);
+  const arch = grid(96, 84, (u, v) => {
+    const a = u * PI, puff = Math.abs(Math.sin(12 * PI * u) * Math.sin(12 * PI * v));
+    const w = 92 - 3.4 * puff + 4 * Math.sin(4 * PI * v);
+    return [w * Math.cos(a), (95 - puff * 4.2) * Math.sin(a) - 18, 48 - 234 * v];
+  });
+  fabric(arch, cloth, 0, 0, 0, '#6979bb');
+  for (const z of [47, -185]) fabric(new THREE.PlaneGeometry(194, 107), cloth, 0, 27, z, '#6478b8');
+  for (const s of [-1, 1]) {
+    lace(L, s * 76, 25, -69, 230, 11, -s * PI / 2);
+    for (let j = 0; j < 2; j++) {
+      const wave = grid(94, 6, (u, v) => {
+        const a = TAU * (11 * u + j * 0.31);
+        return [s * (74 + 6 * j + Math.sin(a + v * 1.8)), -16 + (16 + 6 * j + Math.sin(a) * 3) * v, 46 - u * 230];
+      });
+      const k = new Fast(); k.add(wave, 'knit', j ? '#8abdb2' : '#559ca3', null, { size: 2 });
+      const q = mount(L, k);
+      q.children.forEach(m => { m.material = m.material.clone(); m.material.side = THREE.DoubleSide; });
+      L.ents.push({ tick: () => { q.position.y = Math.sin(L.t + s + j) * 0.4; } });
+    }
+  }
+  seal(L, fabric, tideButton(), -12, 22, -176, 25);
+  shafts(L, [[44, 52, 13, -61, -67, -47, 12, 32], [-55, 55, -58, 82, -82, -24, 14, 43]], '#ffecb2', 0.29);
+  motes(L, 'petal', 135, [66, 42, 65], 0.21, '#fedba3', [0.47, -0.62, -0.16], 0.74);
+}
