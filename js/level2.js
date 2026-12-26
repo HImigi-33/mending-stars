@@ -1,5 +1,5 @@
 // 第二关「停摆钟楼」：灯碎的那一刻，钟停在了三点零七分。陪守夜的发条鼠嘀嗒，把钟一座一座拧到大钟跟前。
-// 六章：三点零七分（学会甩钩索）→ 屋檐上（滑车）→ 陪它坐完十一圈（旋转木马）→ 踩着拍子（嘀嗒伸缩的抽板）→ 钟肚子里（黑，钟绳）→ 走完最后半分钟（气球、皮筋环、骑秒针）。
+// 六章：三点零七分（学会甩钩索）→ 追末班缆车（滑车）→ 陪它坐完十一圈（旋转木马）→ 踩着拍子（嘀嗒伸缩的抽板）→ 钟肚子里（黑，钟绳）→ 走完最后半分钟（气球、皮筋环、骑秒针）。
 // 每一章单独加载；前进方向基本是 -Z。落脚的地方都是从谷底垒上来的书、屋子和线轴。
 import * as THREE from './vendor/three.js';
 import './props.js';
@@ -62,7 +62,7 @@ const C1 = {
 
 // ------------------------------------------------------------------ 第二章
 const C2 = {
-  name: '屋檐上', chSub: '挂上去，它认得路', seed: 41, sky: DUSK, sky2: ROSE, calm: 0.5,
+  name: '追末班缆车', chSub: '三点零七分，末班车还在走', rev: 1, checkR: 8.5, seed: 41, sky: DUSK, sky2: ROSE, calm: 0.5,
   hints: [[0, 6, -4.6, 5, 'cart', '跳起来按 <b>E</b>']],
   build(L) {
     const { nook, near, door } = parts(L), R = L.R = {}, hs = (x, y, z, w, d, o) => L.house(x, y, z, w, d, y + 13, o); L.spawn = { x: 0, y: 6, z: 0.6, yaw: PI, pitch: 0.12, back: 0 }; L.scenery(20, -400);
@@ -73,7 +73,7 @@ const C2 = {
     for (let i = 0; i < 9; i++) for (const s of [-1, 1]) if (!(i === 5)) back(s * (31 + L.rand() * 6), -1 + L.rand() * 9, -16 - i * 41 - L.rand() * 8, 11 + L.rand() * 4, 14 + L.rand() * 6);
     hs(0, 6, 0, 16, 15, { c: '#c98f72', roof: C.teal, pat: 'dots' }); door(0, 6, 6); L.chimney(-5.6, 6, -4, 2.2); nook([-5.6, 8.2, -4], [6.4, 6, 4.6]); L.bulbs([-7.4, 9, -7], [7.4, 9, -7], 12, 0.8); for (const s of [-1, 1]) L.post(s * 7.4, 6, -7, 3.1);
     // 第一辆滑车：嘀嗒先滑过去给你看
-    const b = L.mouse(3, 6, -2.6, 0); near(0, 6, -2.6, 4, g => { g.talk(['小满的玩具镇。灯还亮着，人都停在半路上。']); b.go([[2, 12, -8], [1.2, 12.6, -12], [1.2, 12.6, -40], [3.4, 5, -49]], null, 11); });
+    const b = L.mouse(3, 6, -2.6, 0); near(0, 6, -2.6, 4, g => { g.talk(['末班车！三点零七分的末班车。', '它居然还在走！']); b.go([[2, 12, -8], [1.2, 12.6, -12], [1.2, 12.6, -40], [3.4, 5, -49]], null, 11); });
     R.c1 = L.cart([0, 15.6, -10.4], [0, 15.6, -40], { c: C.red }); L.drive(() => { if (R.c1.s > 0.3) L.game?.learn('cart'); }); L.line(0, 8.4, -17, 0, 8.4, -35, 4);
     hs(0, 5, -51, 14, 13, { c: '#a8a07a', roof: C.red, pat: 'stripe' }); L.check(-5, 5, -47.4); L.chimney(4.6, 5, -54.4, 3); L.bunny(-4, -54, 1, -50, 5); nook([4.6, 8, -54.4], [-5.6, 5, -56]);
     // 往上的滑车，半路可以跳到烟囱上
@@ -83,19 +83,40 @@ const C2 = {
     R.c3 = L.cart([0, 21, -116], [0, 21, -140], { c: C.teal }); R.c4 = L.cart([0, 22.5, -151], [0, 19.5, -178], { c: C.rust }); L.line(0, 14, -142, 0, 14, -148, 2); L.zone(0, 12, -110, 6, 4, 3, () => b.go([[2, 18, -118], [2, 18, -140], [2, 19, -152], [2, 14, -176], [4, 8, -186]], null, 13));
     hs(0, 8, -189, 15, 14, { c: '#c9a06a', roof: C.plum, pat: 'dots' }); L.check(-5.4, 8, -185); L.chimney(5.6, 8, -193, 2.4); nook([5.6, 10.4, -193], [-6, 8, -194]);
     L.hook(0, 18, -204);
-    // 缆车站：三把钥匙在三个屋顶上
-    const Q = -232; L.pad(0, 4, Q, 38, 40, { pat: 'quilt_toy', r: 1.6, h: 17 }); L.check(-6, 4, -217); L.zone(0, 6, -215, 9, 6, 3, g => { b.put(-3, 4, -221, 0.2); g.cine([{ from: [-9, 11, -210], look: [0, 16, -246], time: 3.6, say: ['缆车站。拉到游乐场的那条绳子，就从这儿走。', '三把钥匙，三个屋顶。'] }]); });
+    // 从站台追到西边屋顶，沿玩具兵和亮扣子指的方向走
+    const Q = -232; L.pad(0, 4, Q, 38, 40, { pat: 'quilt_toy', r: 1.6, h: 17 }); L.check(-6, 4, -217);
+    L.zone(0, 6, -215, 12, 6, 4, g => {
+      b.put(-3, 4, -221, 0.2); if (R.station) return; R.station = true;
+      g.cine({ from: [3, 15, -212], look: [-16, 12, -240], time: 3.1, say: ['小兵在朝我们挥手。走左边！'] });
+    });
+    L.mem(() => R.station ? 1 : 0, () => { R.station = true; }); L.line(-3, 4, -220, -12, 4, -235.4, 6);
+    L.zone(-28, 14, -239, 7, 4, 6, () => b.go([[-19, 21, -243], [-10, 31, -251], [-3.6, 26, -254]], null, 14));
     R.clock = L.dial(0, 21.6, -249.4, 3, {}); hs(0, 26, -255, 14, 11, { c: '#a8605a', roof: C.gold, pat: 'stripe', lit: 0.8 }); for (const [k, x, z, a, s] of [['train', 6, -226, 0.5, 1.1], ['duck', -8, -230, 0.8, 1], ['soldier', 2.4, -238, 0, 1], ['soldier', -2.4, -238, 0, 1], ['horse', 12, -240, -0.8, 1.1]]) L.toy(k, x, 4, z, a, s); L.bunny(-12, -224, -4, -228, 4, 3); L.bunny(6, -232, 13, -234, 4, 3); nook([16, 4, -215], [-16.4, 4, -249], [16.6, 4, -249]); for (const s of [-1, 1]) L.bulbs([s * 18, 11, -214], [s * 5, 22, -249], 20, 2.4);
-    const turn = job(L, 3, { part: n => { R.clock.go(); L.game?.talk(n === 1 ? '一把。绳子动了一下。' : '两把。快了快了。'); }, cut: [{ from: [-10, 27, -238], look: [0, 25, -256], time: 3.6, say: ['缆车醒了！在最高那个屋顶上！'], fn: () => { R.clock.go(); b.go([[-3, 16, -230], [-4, 30, -248], [-3.6, 26, -254]], null, 14); } }], done: q => { L.arm(R.c9.h, true); if (q) b.put(-3.6, 26, -254); } });
-    //   东：一辆自己来回跑的滑车
-    R.c5 = L.cart([14, 14.6, -226], [32, 18, -226], { c: C.teal, poles: 'b', wait: 0.4 }); L.stem(14, 16.6, -226, 0.17, '#b98d5a'); hs(39, 8, -226, 10, 10, { c: '#9a8fb0', roof: C.rust, pat: 'dots' }); R.k1 = L.key(41, 8, -226, turn); nook([42.4, 8, -229.6]); L.hook(26.6, 18.4, -221.4);
+    L.btn(-14.6, 7, -238);
     //   西：烟囱一节一节跳上去，再荡过去
-    L.block(-14.6, 7, -238, 3, { ch: '跳', c: C.gold }); L.block(-15, 10.2, -242.6, 3.2, { ch: '上', c: C.teal, h: 6.2 }); L.hook(-22, 20, -240); hs(-31, 12, -238, 10, 10, { c: '#88a08a', roof: C.red, pat: 'plaid' }); R.k2 = L.key(-33, 12, -238, turn); nook([-33.6, 12, -241.6], [-15, 10.2, -242.6]);
+    L.block(-14.6, 7, -238, 3, { ch: '跳', c: C.gold }); L.block(-15, 10.2, -242.6, 3.2, { ch: '上', c: C.teal, h: 6.2 }); L.hook(-22, 20, -240); hs(-31, 12, -238, 10, 10, { c: '#88a08a', roof: C.red, pat: 'plaid' }); nook([-33.6, 12, -241.6], [-15, 10.2, -242.6]);
     //   从西边的屋顶，上最高的那一间
-    R.c6 = L.cart([-25, 22.6, -244.6], [-9, 36, -254], { c: C.gold, sag: 0.4, poles: 'a' }); L.stem(-8, 38, -254.6, 0.17, '#b98d5a'); R.k3 = L.key(3.6, 26, -257.6, turn); L.check(-5, 26, -251.4); nook([5.6, 26, -251.6]);
+    R.c6 = L.cart([-25, 22.6, -244.6], [-9, 36, -254], { c: C.gold, sag: 0.4, poles: 'a' }); L.stem(-8, 38, -254.6, 0.17, '#b98d5a'); L.check(-5, 26, -251.4); nook([5.6, 26, -251.6]);
     // 长长的缆车，一路滑出镇子
-    R.c9 = L.cart([0, 36.6, -263], [0, 17, -372], { c: C.red, v: 15, acc: 7, sag: 3, w: 3 }); L.arm(R.c9.h, false); for (let i = 0; i < 4; i++) { const z = -284 - i * 22, y = 36.6 - 19.6 * ((-263 - z) / 109) - Math.sin((-263 - z) / 109 * PI) * 3; L.btn(0, y - 7.6, z); L.btn(0, y - 7.4, z - 5); L.deco(0, y - 1, z, k => { const pts = []; for (let j = 0; j <= 16; j++) { const a = j / 16 * PI; pts.push([Math.cos(a) * 6, Math.sin(a) * 6 - 2, 0]); } k.add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[6, -9, 0], ...pts, [-6, -9, 0]].map(p => new THREE.Vector3(...p))), 50, 0.32, 10), 'stripe', [C.red, C.gold, C.teal, C.plum][i], null, { size: 0.5 }); for (let j = 0; j < 12; j++) { const a = (j + 0.5) / 12 * PI; k.add(geo.sphere(1), 'glow', '#ffcf86', M(Math.cos(a) * 5.6, Math.sin(a) * 5.6 - 2, 0, 0, 0, 0, 0.16)); } }); for (const s of [-1, 1]) L.stem(s * 6, y - 9, z, 0.2, '#b98d5a'); }
-    L.zone(0, 28, -258, 6, 4, 3, g => { if (R.c9.h && L.world.hooks.includes(R.c9.h)) b.go([[3, 34, -264], [3, 26, -300], [3, 16, -350], [4, 6, -383]], null, 15); }); L.zones.at(-1).once = false;
+    const rest = cp => {
+      const pos = [[3, 6, -2.6], [3.4, 5, -49], [-4, 10, -103], [4, 8, -186], [-3, 4, -221], [-3.6, 26, -254], [4, 6, -383]];
+      b.put(...pos[[-40, -90, -170, -210, -245, -370].filter(z => cp.z < z).length]);
+    };
+    R.tram = L.tram([[7, 16, -30], [8, 16.5, -64], [-7, 20, -111], [-8, 20, -150], [8, 18, -193], [9, 19, -220], [-10, 25, -239], [0, 36.6, -263]], {
+      to: [0, 17, -372], rest, near: () => L.game.talk(['它看见你了！', '……它怎么更快了！']),
+      board: again => {
+        if (!again) { L.game.mill(1, 1); R.clock.go(); L.game.talk(['坐稳。', '这趟车，小满每次都坐到终点。']); }
+        b.go([[3, 34, -264], [3, 26, -300], [3, 16, -350], [4, 6, -383]], null, 15);
+      },
+    });
+    L.drive(() => {
+      const p = L.p; if (!p) return;
+      const roof = p.z < -248 && p.z > -268 && p.y > 24, tail = p.hook === R.tram.h;
+      L.gaze = roof || tail ? { yaw: roof && !tail ? Math.atan2(p.x, Math.max(7, p.z + 263)) : 0, pitch: -0.055, k: 3.8 } : p.z > -190 && p.hook ? { yaw: 0, pitch: 0.05 } : null;
+      if (roof || tail) L.game.c.wide = 0.6;
+    });
+    for (let i = 0; i < 4; i++) { const z = -284 - i * 22, y = 36.6 - 19.6 * ((-263 - z) / 109) - Math.sin((-263 - z) / 109 * PI) * 3; L.btn(0, y - 7.6, z); L.btn(0, y - 7.4, z - 5); L.deco(0, y - 1, z, k => { const pts = []; for (let j = 0; j <= 16; j++) { const a = j / 16 * PI; pts.push([Math.cos(a) * 6, Math.sin(a) * 6 - 2, 0]); } k.add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[6, -9, 0], ...pts, [-6, -9, 0]].map(p => new THREE.Vector3(...p))), 50, 0.32, 10), 'stripe', [C.red, C.gold, C.teal, C.plum][i], null, { size: 0.5 }); for (let j = 0; j < 12; j++) { const a = (j + 0.5) / 12 * PI; k.add(geo.sphere(1), 'glow', '#ffcf86', M(Math.cos(a) * 5.6, Math.sin(a) * 5.6 - 2, 0, 0, 0, 0, 0.16)); } }); for (const s of [-1, 1]) L.stem(s * 6, y - 9, z, 0.2, '#b98d5a'); }
+    L.line(1.2, 26, -253, 1.2, 26, -259, 3);
     hs(0, 6, -385, 17, 15, { c: '#b58a6a', roof: C.teal, pat: 'stripe' }); L.check(6, 6, -381); nook([-6.6, 6, -379.6]); L.portal(0, 6, -389.4, 0, { c: C.plum }); near(0, 6, -384, 5, g => { b.put(4, 6, -383); g.talk(['闻到没有？棉花糖。', '小满三岁生日那天，那个旋转木马转了整整一个下午。']); });
     far(L, [[-30, 34, -60, 'cloud', 3, '#ffd8d0'], [34, 40, -140, 'cloud', 3, '#ffd8d0'], [-36, 42, -210, 'star', 2, '#e6b451'], [36, 46, -300, 'cloud', 3.4, '#ffd8d0']]); for (const [x, y, z, s, c] of [[-24, 26, -96, 3, C.gold], [24, 28, -164, 3.2, C.teal], [22, 30, -340, 3, C.red]]) L.balloon(x, y, z, s, c);
     L.killY = () => -9;

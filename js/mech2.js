@@ -40,6 +40,69 @@ Object.assign(Level.prototype, {
     const k = new Kit(); for (const s of [-1, 1]) { k.add(this.disc(0.3, 0.16, 0.05), 'metal', BRASS, M(ux * s * 0.42, 1.12, uz * s * 0.42, PI / 2, 0, Math.atan2(uz, ux))); k.add(geo.cyl(8), 'plain', '#6a4634', M(ux * s * 0.42, 1.12, uz * s * 0.42, PI / 2, 0, Math.atan2(uz, ux), 0.09, 0.3, 0.09)); } k.add(geo.rbox(1.2, 0.18, 0.1, 0.05, 1), 'wood', WOOD, M(0, 0.92, 0, 0, -Math.atan2(uz, ux), 0)); const body = k.build(); this.root.add(body); this.ents.push({ tick: () => body.position.set(h.x, h.y, h.z), reset: () => { S.s = o.s || 0; S.v = 0; S.idle = 9; } });
     this.cord([a[0] - ux * 1.6, a[1] + 1.42, a[2] - uz * 1.6], [b[0] + ux * 1.6, b[1] + 1.42, b[2] + uz * 1.6], o.rope || '#e0c890', 0.07, sag, Math.max(28, len | 0)); for (const [q, e] of [[a, -1], [b, 1]]) if (o.poles !== false && !(o.poles === 'a' && e > 0) && !(o.poles === 'b' && e < 0)) this.gallows(q[0] + ux * e * 1.8, q[1] + 1.42, q[2] + uz * e * 1.8, Math.atan2(ux, uz), c, o.w || 2.3); return S;
   },
+  /** 末班缆车。空车在屋檐旁等，最后一程把滑车的活动挂环接在车尾 */
+  tram(pts, o) {
+    const tail = this.cart(pts.at(-1), o.to, { c: '#a8323e', v: 15, acc: 7, sag: 3, w: 3 });
+    const S = { tail, h: tail.h, s: 0, v: 0, dock: false }, k = new Kit(), red = '#b8303d', dist = [0], h = tail.h;
+    this.arm(h, false);
+    for (let i = 1; i < pts.length; i++) {
+      const a = pts[i - 1], b = pts[i]; dist.push(dist[i - 1] + Math.hypot(...a.map((v, j) => v - b[j])));
+      this.cord([a[0], a[1] + 1.42, a[2]], [b[0], b[1] + 1.42, b[2]], '#e0c890', 0.065, 0, 20);
+    }
+    const box = (x, y, z, w, d, l, pat, c) => k.add(geo.rbox(w, d, l, 0.08, 2), pat, c, M(x, y, z));
+    box(0, -1.65, -2.4, 5.7, 1.22, 3.8, 'wood', red); box(0, -2.18, -2.4, 5.8, 0.15, 3.9, 'metal', BRASS);
+    box(0, 0.87, -2.4, 6.1, 0.36, 4.16, 'stripe', red); box(0, 0.66, -2.4, 6, 0.16, 4.08, 'wood', CREAM);
+    box(0, 0, -4.18, 5.6, 2, 0.16, 'glow', '#ffbb62');
+    for (const i of [-1.5, -0.5, 0.5, 1.5]) box(i * 1.82, -0.22, -0.62, 0.2, 1.82, 0.2, 'wood', WOOD);
+    for (const j of [-1, 1]) {
+      box(j * 2.7, -0.2, -4.1, 0.22, 1.8, 0.22, 'wood', WOOD);
+      k.add(geo.sphere(1), 'glow', '#ffdb78', M(j * 2.3, -1.64, -0.45, 0, 0, 0, 0.21));
+    }
+    for (let i = -1; i <= 1; i++) {
+      const toy = new Kit(); this.drawToy(toy, 'soldier', ['#c83948', '#286282', '#31806b'][i + 1]);
+      const m = M(1.82 * i, -2.12, -1.36, 0.13, -i * 0.12, 0, 0.91);
+      for (const [name, list] of toy.b) for (const shape of list) { shape.applyMatrix4(m); (k.b.get(name) || k.b.set(name, []).get(name)).push(shape); }
+      box(1.82 * i, -0.2, -2.12, 1.75, 1.75, 0.12, 'glow', '#ffcf88');
+    }
+    const car = k.build(); this.root.add(car); S.car = car;
+    // 小兵从窗台上伸出手，一路给小熊打气
+    const arms = [-1, 0, 1].map(i => {
+      const kit = new Kit(); kit.add(geo.cyl(8), 'felt', red, M(0, 0.33, 0, 0, 0, 0, 0.1, 0.66, 0.1)); kit.add(geo.sphere(1), 'felt', CREAM, M(0, 0.72, 0, 0, 0, 0, 0.15));
+      const arm = kit.build(); arm.position.set(i * 1.82 + 0.36, -0.86, -0.75); car.add(arm); return arm;
+    });
+    this.ents.push({ tick: () => arms.forEach((arm, i) => { arm.rotation.z = -0.42 + Math.sin(7 * this.t + i) * 0.48; }) });
+    const end = dist.at(-1), target = p => {
+      if (p.z < -248 && p.y > 22) return end;
+      const z = Math.max(-263, Math.min(-30, p.z - 30));
+      const j = pts.findIndex(q => q[2] <= z); if (j < 1) return 0;
+      return lerp(dist[j - 1], dist[j], (z - pts[j - 1][2]) / (pts[j][2] - pts[j - 1][2]));
+    };
+    const locate = () => {
+      if (S.dock) { car.position.set(h.x, h.y, h.z); return; }
+      const j = Math.max(1, dist.findIndex(d => d >= S.s)), f = (S.s - dist[j - 1]) / (dist[j] - dist[j - 1]);
+      car.position.set(...pts[j].map((v, i) => lerp(pts[j - 1][i], v, f)));
+    };
+    const reset = () => {
+      const cp = this.game.cp; S.s = target(cp); S.v = 0; S.dock = cp.z < -248 && cp.y > 22;
+      if (cp.z < -370) { S.dock = true; tail.s = 1; tail.idle = -1e6; h.x = o.to[0]; h.y = o.to[1]; h.z = o.to[2]; }
+      this.arm(h, S.dock); locate(); o.rest(cp);
+    };
+    locate(); this.ents.push({ reset }); this.mem(() => 1, reset);
+    this.drive((t, dt) => {
+      const p = this.p; if (!p) return;
+      if (!S.dock) {
+        const left = Math.max(0, target(p) - S.s);
+        S.v += clamp(Math.min(10, left * 3) - S.v, -dt * 15, dt * 12);
+        S.s = Math.min(end, S.s + Math.min(left, S.v * dt)); if (end - S.s < 0.05) S.s = end;
+        if (p.z < -247 && p.y > 22 && (S.s === end || p.ground && p.y >= 26)) { S.s = end; S.dock = true; this.arm(h, true); }
+      }
+      locate();
+      if (!S.rang && Math.hypot(car.position.x - p.x, car.position.z - p.z) < 27) { S.rang = true; this.emit?.('bell3'); this.after(0.26, () => this.emit?.('bell3')); if (!S.dock) o.near(); }
+      if (p.hook === h && !S.held) { o.board(S.caught); S.caught = true; } S.held = p.hook === h;
+    });
+    this.mem(() => (S.rang ? 1 : 0) + (S.caught ? 2 : 0), n => { S.rang = n & 1; S.caught = n & 2; if (S.caught) { this.game.wind0 = this.game.snd.layer = 1; this.game.setSky('sky2'); } });
+    return S;
+  },
   /** 立在谷底的木门架，横梁上拴绳子 */
   gallows(x, y, z, yaw, c = '#a8323e', w = 2.3) { const cx = Math.cos(yaw), sx = Math.sin(yaw); for (const s of [-1, 1]) this.stem(x + cx * s * w, y + 0.4, z - sx * s * w, 0.17, '#b98d5a'); this.deco(x, y, z, k => { k.add(geo.cyl(12), 'wood', '#b98d5a', M(0, 0, 0, 0, 0, PI / 2, 0.14, w * 2 + 0.7, 0.14)); for (const s of [-1, 1]) { k.add(geo.torus(1, 0.05, 20, 8), 'thread', c, M(s * w, 0, 0, 0, PI / 2, 0, 0.21), { size: 0.3 }); k.add(geo.sphere(2), 'button', c, M(s * w, 0.55, 0, 0, 0, 0, 0.24)); } }, yaw); },
   /** 飞椅：柱子顶上伸出几条臂，臂梢挂着环，绕着转。w() 是转速，正数逆时针（从上面看） */
