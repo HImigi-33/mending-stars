@@ -326,3 +326,83 @@ export function quiltSea(L) {
   shafts(L, [[44, 52, 13, -61, -67, -47, 12, 32], [-55, 55, -58, 82, -82, -24, 14, 43]], '#ffecb2', 0.29);
   motes(L, 'petal', 135, [66, 42, 65], 0.21, '#fedba3', [0.47, -0.62, -0.16], 0.74);
 }
+
+// 五 · 晾起来的薄纱。两层布之间有影子一路追，等阿眠回头，它们便停在了光里。
+function gauze() {
+  return paint('muslin', 1024, 512, g => {
+    for (let x = 0; x < 1024; x++) {
+      const a = x * TAU / 1024;
+      const l = 68 + 14 * Math.sin(a * 9) + 6 * Math.cos(a * 17) + 6 * Math.sin(a * 3);
+      g.fillStyle = 'hsl(338, 35%, ' + l + '%)'; g.fillRect(x, 0, 1, 512);
+    }
+    for (let y = 2; y < 512; y += 8) { g.fillStyle = '#f3ecff22'; g.fillRect(0, y, 1024, 2); }
+    stitch(g, 4, 8, 1016, 486, '#f6eacc');
+    for (let x = 32; x < 1024; x += 64) circle(g, x, 471, 5, '#fff3ce');
+  });
+}
+function shadowPuppets() {
+  return paint('dust-puppets', 1024, 512, g => {
+    const r = rng(540);
+    for (const [x, y, s] of [[225, 294, 134], [469, 331, 86], [865, 315, 114]]) {
+      for (let j = 0; j < 56; j++) {
+        const a = TAU * j / 56;
+        circle(g, x + s * Math.cos(a), y + s * Math.sin(a), s * (0.04 + r() * 0.12), '#302346');
+      }
+      circle(g, x, y, s * 1.06, '#302346');
+      for (const u of [-1, 1]) {
+        circle(g, x + s * u * 0.26, y - s * 0.21, s * 0.118, '#ffd693');
+        circle(g, x + s * (u * 0.26 - 0.03), y - s * 0.22, s * 0.069, '#342949');
+      }
+    }
+  }, false);
+}
+export function silkTheatre(L) {
+  if (LITE) L.skipRand(3127); // 补回原山谷叶片在 flushInst 中的洗牌次数
+  const fabric = room(L, '#af889e', '#39316e'), sheet = gauze(), puppets = [], rails = new Fast();
+  const scrim = grid(64, 6, (u, v) => [(u - 0.5) * 76, 94 * (v - 0.5) + (1 - v) * Math.cos(u * 6 * PI) * 3, Math.sin(18 * PI * u + v) * 1.7]);
+  for (const s of [-1, 1]) for (let i = 0; i < 5; i++) {
+    const z = 45 - 76 * (i + 0.5), side = -s * PI / 2;
+    fabric(scrim, sheet, s * 79, 25, z, '#584d94', { color: '#957e9e' }).rotation.y = side;
+    const veil = fabric(scrim, sheet, s * 53, 25, z, '#867abe', { transparent: true, opacity: 0.47, depthWrite: false });
+    veil.rotation.y = side; veil.renderOrder = 2;
+    const shade = fabric(new THREE.PlaneGeometry(62, 32), shadowPuppets(), s * 65, 9 + i * 3.3, z, '#d7c5ff', { transparent: true, depthWrite: false });
+    shade.rotation.y = side; shade.renderOrder = 1; puppets.push([shade, z, i + s]);
+    bar(rails, plum, s * 58, 30, z + 37, 2, 98, 2);
+    bar(rails, BRASS, s * 54, 71, z, 1, 1, 77, 'metal');
+  }
+  for (let i = 0; i < 8; i++) {
+    const z = 31 - i * 50;
+    const valance = grid(44, 4, (u, v) => [168 * u - 84, 73 - (1 - v) * (12 + Math.cos(u * TAU * 3) * 6), Math.sin(u * 32 * PI) * 1.5]);
+    fabric(valance, sheet, 0, 0, z, '#57548a'); bar(rails, BRASS, 0, 73, z, 170, 1.6, 2, 'metal');
+    for (const s of [-1, 1]) {
+      bar(rails, BRASS, s * 51, 58, z, 0.13, 24, 0.13, 'thread');
+      gem(rails, s * 51, 46, z, 1.8);
+    }
+  }
+  bar(rails, plum, 0, 79, -145, 169, 3, 387);
+  mount(L, rails);
+  for (const z of [43, -334]) fabric(new THREE.PlaneGeometry(162, 110), sheet, 0, 26, z, '#645593');
+  const wings = [-1, 1].map(s => {
+    const q = fabric(scrim, sheet, s * 39, 25, -322, '#7a639e');
+    lace(L, s * 43, 65, -318, 73, 12, 0); return q;
+  });
+  const lamp = paint('wind-through-silk', 512, 512, g => {
+    const a = g.createRadialGradient(256, 256, 15, 256, 256, 248);
+    a.addColorStop(0, '#fff7c5'); a.addColorStop(0.45, '#ffc579'); a.addColorStop(1, '#bb6b9100'); g.fillStyle = a; g.fillRect(0, 0, 512, 512);
+    for (let j = 0; j < 14; j++) star(g, 256 + Math.sin(j * 2.4) * (30 + 9 * j), 256 + Math.cos(j * 2.4) * (30 + 9 * j), 5 + j, '#fff8de');
+  }, false);
+  fabric(new THREE.PlaneGeometry(141, 100), lamp, 0, 29, -329, '#ffdcb6', { transparent: true, depthWrite: false });
+  let travel = 0, open = 0;
+  L.ents.push({ tick: dt => {
+    if (L.world.phase && !L.R.tame) travel += dt * 1.1;
+    if (L.R.tame) open = L.R.br.a > 90 ? 1 : Math.min(1, open + dt * 0.32);
+    for (const [p, z, t] of puppets) {
+      p.position.z = z + 5 * Math.sin(travel + t);
+      p.rotation.z = 0.07 * Math.sin(travel * 3 + t);
+      p.material.opacity = L.world.phase ? 0.95 : 0.42;
+    }
+    wings.forEach((q, i) => { q.position.x = (i ? 1 : -1) * (39 + 27 * open); });
+  } });
+  shafts(L, [[-28, 59, -316, 70, -83, 74, 12, 35], [2, 60, -328, -10, -69, 120, 6, 26]], '#ffd395', 0.26);
+  motes(L, 'dust', 500, [70, 43, 78], 0.075, '#e6cfea', [-0.3, 0.22, -0.36], 0.51);
+}

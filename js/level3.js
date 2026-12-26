@@ -8,7 +8,7 @@ import './mech2.js';
 import './mech3.js';
 import { M, geo, halo, starGeo } from './art.js';
 import { parts } from './level1.js';
-import { paperGallery, lensRoom, bottleSea, quiltSea } from './halls3.js';
+import { paperGallery, lensRoom, bottleSea, quiltSea, silkTheatre } from './halls3.js';
 
 const PI = Math.PI, TAU = PI * 2, S = 0, N = 1, DAY = '#cf8a48', DARK = '#6d84b8', clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v;
 const SKY = { top: '#5a9fce', mid: '#f3bfae', low: '#ffe6bc', sun: [0.42, 0.36, -0.82], sunCol: '#ffe2ac', stars: 0, moon: 0, fog: '#efc8b4', near: 32, far: 300, hemi: ['#ffe0ea', '#a87068', 0.55], dir: ['#ffdfb0', 4.0], rim: '#ffe6c8', light: [24, 30, 9], env: 1.0, expo: 1.8, rays: 0.5 };
@@ -365,7 +365,7 @@ const C5 = {
   name: '别回头', chSub: '灰只在夜里醒着', seed: 71, sky: mix(SKY, { top: '#8a90b4', mid: '#d8b4b0', low: '#f0d4b4', fog: '#cbb4b8', near: 24, far: 240, dir: ['#f4d4b4', 3.4], rays: 0.25 }), sky2: mix(SKY2, { top: '#0c0c30', mid: '#2a2a68', low: '#5a4f90', fog: '#34325e', near: 22, far: 220 }), music: { root: 57, bpm: 112, mode: 1 },
   hints: [],
   build(L) {
-    const { nook, near, door } = parts(L), { sun, moon, wl, both } = kit(L), R = L.R = {}; L.spawn = { x: 0, y: 0, z: 0.6, yaw: PI, pitch: 0.2, back: 1 }; L.scenery(20, -250); L.sea(-12.6, 60, -400, { c: ['#5a7f94', '#668a9c', '#4f7288', '#7397a4'] }); const pal = '#b9aebf', pad = (x, y, z, w, d, o) => L.pad(x, y, z, w, d, { pat: 'quilt_dream', c: '#e8dcec', ...o }), G = R.g = L.gloom(19, { back: 17, v: 6.2 });
+    const { nook, near, door } = parts(L), { sun, moon, wl, both } = kit(L), R = L.R = {}; L.spawn = { x: 0, y: 0, z: 0.6, yaw: PI, pitch: 0.2, back: 1 }; L.skipRand(6138); L.sea(-12.6, 60, -400, { c: ['#5a7f94', '#668a9c', '#4f7288', '#7397a4'] }); const pal = '#b9aebf', pad = (x, y, z, w, d, o) => L.pad(x, y, z, w, d, { pat: 'quilt_dream', c: '#e8dcec', ...o }), G = R.g = L.gloom(19, { back: 17, v: 6.2 });
     pad(0, 0, 0, 13, 13); nook([-5.2, 0, -4], [5.4, 0, 3.4]); const b = L.fish(2.6, 0, -3.6, 0.2); both(0, 0, -1, 5, ['嘘——。后头那一大片灰，看见没有？', '它们白天睡觉。我在的时候，你慢慢来。', '可前头的路，好些是蓝色的……'], ['它们醒了。', '……跑。']); const go = pts => b.go(pts, null, 13);
     moon(0, 0.4, -11.4, 4); moon(1.4, 0.9, -17.8, 4); L.btn(0, 0.4, -11.4); pad(0, 1.2, -27, 11, 10); L.check(-3.8, 1.2, -24); nook([4.4, 1.2, -24.4]); L.zone(0, 3, -25, 5, 4, 4, () => go([[2, 4, -12], [3.4, 1.2, -28.6]])); near(0, 1.2, -26, 4, g => g.talk(L.world.phase ? '歇不得。……要歇，就叫晴晴来。' : '喘口气吧，它们不动。'));
     wl(0, 8.4, -30.4, 11, 7.2, S); moon(0, 1.6, -37.4, 4); sun(0, 2, -43.8, 4); moon(0, 2.4, -50.2, 4); L.btn(0, 1.6, -37.4); L.btn(0, 2.4, -50.2); pad(0, 2.8, -59.4, 11, 9.6); L.check(3.8, 2.8, -56.6); nook([-4.4, 2.8, -62.4]); L.zone(0, 5, -57, 5, 4, 4, () => go([[4, 5, -40], [-3.4, 2.8, -60.6]]));
@@ -386,6 +386,7 @@ const C5 = {
     L.mem(() => R.tame ? 1 : 0, () => tame(true)); L.zone(0, Y + 2, Z - 1, 9, 5, 4.4, g => { if (R.tame) return; R.tame = 1; G.tame = true; g.flipTo(1); G.z = Math.min(G.z, Z + 30); L.drive((t, dt) => { if (G.z > Z + 13) G.z -= dt * 7; }); b.put(2.4, Y, Z - 3.4); g.cine([{ from: [9, Y + 7, Z - 9], look: [0, Y + 2, Z + 8], time: 4.4, say: ['……没路了。', '你站到我后头去。'], who: '阿眠' }, { from: [-7, Y + 3.4, Z - 5], look: [1, Y + 1.4, Z + 9], time: 4.6, say: ['等等。它们停下来了。'], who: '阿眠', fn: () => { pals.forEach(d => { d.g.visible = true; }); } }, { from: [-3.4, Y + 2.2, Z - 2.6], look: [-3.6, Y + 0.7, Z + 6.6], time: 9.34, say: ['它们不是在追你。天黑了，它们怕被落下。', '……听说山那边的灰，后来变成了风。', '小满也这样。灯一灭，就揪着你的耳朵不松手。'], who: '阿眠' }, { from: [-13, Y + 10, Z + 4], look: [0, Y + 3, Z - 24], time: 4.4, say: ['让它们跟着吧。……你看，它们给你搭了桥。'], who: '阿眠', fn: () => { G.off = true; R.br.open(); b.go([[4, Y + 4, Z - 14], [4.4, Y + 6, Z - 38]], null, 9); g.keep(); } }]); });
     pad(0, Y + 6.4, Z - 40.6, 14, 13); L.check(-4.6, Y + 6.4, Z - 36.8); nook([5.4, Y + 6.4, Z - 45]); L.dustling(5, Y + 6.4, Z - 38.6, 0.6); L.dustling(5.8, Y + 6.4, Z - 40, 0.45); L.portal(0, Y + 6.4, Z - 45, 0, { c: '#8874c4' }); both(0, Y + 6.4, Z - 40, 5, ['咦？怎么多了几只毛球？还挺软的。', '……阿眠说的？那就一起走吧！'], ['灰不坏。', '……只是没人在夜里跟它们说过话。']);
     far(L, [[-24, 22, -40, 'cloud', 2.8, '#c8c0d4'], [26, 26, -80, 'cloud', 2.6, '#c8c0d4'], [-26, 34, -130, 'star', 1.8, '#d9c6ff'], [28, 40, -170, 'cloud', 3, '#c8c0d4'], [-26, 40, -210, 'cloud', 3, '#c8c0d4'], [26, 46, -250, 'star', 2, '#d9c6ff']]); L.killY = () => { const y = L.game?.cp?.y ?? 0; return y > 8 ? y - 13 : -11.4; };
+    silkTheatre(L);
   },
 };
 
