@@ -28,6 +28,7 @@ const far = (L, l) => { for (const [x, y, z, k, s, c] of l) L.hang(x, y, z, k, s
 // ------------------------------------------------------------------ 第一章
 const C1 = {
   name: '三点零七分', chSub: '街上的钟全停了', seed: 23, sky: STUCK, sky2: DUSK, calm: 0.2,
+  debugInfo: L => L.R.h1.on ? '' : '首环未放下 · 发条 ' + L.R.nap.n + '/2',
   hints: [[1.6, 0, -4.2, 5, 'wake', '<b>Shift</b> 扑过去'], [0, 0, -5.4, 4, 'hook', '跳起来按 <b>E</b>'], [0, 0, -31, 6, 'unhook', '荡起来按 <b>空格</b> 松手'], [24, 13, -124, 6, 'key', '<b>Shift</b> 扑过去']],
   build(L) {
     const { nook, near } = parts(L), R = L.R = {}; L.spawn = { x: 0, y: 0, z: 3.5, yaw: PI, pitch: 0.12, back: 3 }; L.skipRand(4950); const tw = (...a) => L.tower(...a);

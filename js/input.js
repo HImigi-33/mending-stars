@@ -27,9 +27,21 @@ export class Input {
   }
   /** 换成触屏操作。手机一打开就换，带触摸屏的电脑等第一次摸屏幕再换 */
   useTouch() { if (this.touch) return; this.touch = true; document.body.classList.add('touch'); this.onTouch(); }
-  poll(dt) {
+  /** 每帧只读取一次，同一份按键状态给菜单和角色。受限的内嵌页面可能禁用手柄。 */
+  gamepad() {
+    if (this.padBlocked) return null;
+    try {
+      const pads = navigator.getGamepads?.();
+      if (pads) for (const pad of pads) if (pad?.connected && pad.axes.length >= 2) return pad;
+    } catch (e) {
+      if (e.name !== 'SecurityError') throw e;
+      this.padBlocked = true;
+    }
+    return null;
+  }
+  poll(dt, g = this.gamepad()) {
     const K = this.keys, h = (a, b) => (K.has(a) || K.has(b) ? 1 : 0); let x = h('KeyD', 'ArrowRight') - h('KeyA', 'ArrowLeft'), y = h('KeyS', 'ArrowDown') - h('KeyW', 'ArrowUp'); if (this.touch) { x += this.stick.x; y += this.stick.y; } let hold = K.has('Space') || this.tj, duck = K.has('KeyC') || K.has('KeyJ') || this.tc;
-    const g = [...(navigator.getGamepads?.() || [])].find(q => q && q.connected && q.axes.length >= 2); if (g) { const d = v => Math.abs(v) < 0.18 ? 0 : v; x += d(g.axes[0]); y += d(g.axes[1]); const rx = d(g.axes[2] || 0), ry = d(g.axes[3] || 0); if (rx || ry) { this.mx += rx * 900 * dt; this.my += ry * 600 * dt; this.look = performance.now(); } const B = i => !!g.buttons[i]?.pressed, now = { jump: B(0), dash: B(2) || B(5) || B(7), skill: B(3) || B(1) || B(4), pause: B(9) }; for (const k of ['jump', 'dash', 'skill']) if (now[k] && !this.gp[k]) { this.edge[k] = true; this.any = true; } if (now.pause && !this.gp.pause) this.onPause(); this.gp = now; hold ||= now.jump; duck ||= B(6); }
+    if (g) { const d = v => Math.abs(v) < 0.18 ? 0 : v; x += d(g.axes[0]); y += d(g.axes[1]); const rx = d(g.axes[2] || 0), ry = d(g.axes[3] || 0); if (rx || ry) { this.mx += rx * 900 * dt; this.my += ry * 600 * dt; this.look = performance.now(); } const B = i => !!g.buttons[i]?.pressed, now = { jump: B(0), dash: B(2) || B(5) || B(7), skill: B(3) || B(1) || B(4), pause: B(9) }; for (const k of ['jump', 'dash', 'skill']) if (now[k] && !this.gp[k]) { this.edge[k] = true; this.any = true; } if (now.pause && !this.gp.pause) this.onPause(); this.gp = now; hold ||= now.jump; duck ||= B(6); }
     const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } this.x = x; this.y = y; this.hold = hold; this.crouch = duck;
   }
   take() { const e = this.edge; this.edge = { jump: false, dash: false, skill: false }; return e; }
