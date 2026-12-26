@@ -360,3 +360,69 @@ export function dollhouses(L) {
   shafts(L, Array.from({ length: 10 }, (_, i) => { const s = i % 2 ? 1 : -1; return [s * 65, 67, -44 * i, -s * 105, -94, 19, 10, 31]; }), '#ffc687', 0.22);
   dust(L, '#ffdf97');
 }
+
+// 五 · 黄铜机芯。数字透光的薄盘贴在旧墙内侧，不改木架、闸门或钟绳的轮廓。
+function movementFace() {
+  return paint('pierced-numbers', 1024, 1024, g => {
+    g.translate(512, 512);
+    const metal = g.createLinearGradient(-280, -430, 210, 411);
+    ['#412032', '#ad6e36', '#572938', '#c78138', '#53253a'].forEach((c, i) => metal.addColorStop(i / 4, c));
+    disc(g, 0, 0, 510, metal); disc(g, 0, 0, 457, '#312339');
+    for (const r of [486, 459, 322, 297, 138]) braid(g, r, '#efa354', 6);
+    braid(g, 308, '#e58736', 11, [6, 16]); braid(g, 475, '#ffe195', 9, [8, 41]);
+    spin(g, 12, i => {
+      g.fillStyle = metal; g.fillRect(-19, -292, 38, 175); disc(g, 0, -244, 9, gold);
+      g.save(); g.fillStyle = '#fff2c3'; g.shadowColor = '#ffa224'; g.shadowBlur = 19;
+      g.font = 'bold 92px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText(['XII', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'][i], 0, -384, 162); g.restore();
+    });
+    disc(g, 0, 0, 120, metal); disc(g, 0, 0, 61, '#442132'); sparkle(g, 0, 0, 50, '#fff4bc');
+  }, false);
+}
+export function clockChamber(L) {
+  if (LITE) L.skipRand(1858); // 补回原山谷叶片在 flushInst 中的洗牌次数
+  L.def.sky2 = { ...L.def.sky2, near: 59, far: 426 };
+  const face = movementFace(), plates = [], rays = [];
+  for (const [x, y, z, r, yaw] of [[-10, 6, -16.13, 4.6, 0], [10, 6, -16.13, 4.6, 0], [0, 16, -57.49, 14.6, 0],
+    [-17.11, 19, -27, 10.8, PI / 2], [17.11, 19, -27, 10.8, -PI / 2], [0, 17, 13.52, 12.5, PI]]) {
+    const dial = print(L, new THREE.CircleGeometry(r, 48), face, x, y, z);
+    dial.rotation.y = yaw; plates.push(dial);
+    for (const a of [-0.52, 0, 0.52]) {
+      const u = Math.sin(a) * r * 0.75;
+      rays.push([x + u * Math.cos(yaw), y + Math.cos(a) * r * 0.75, z - u * Math.sin(yaw), Math.sin(yaw) * r, -r * 1.65, Math.cos(yaw) * r, 0.35, 1 + r * 0.36]);
+    }
+  }
+  const k = new Fast();
+  for (const s of [-1, 1]) {
+    // 两条铆钉压边贴着原来的门洞，正中的两道细金边一直引到鼓上方。
+    for (const x of [4.43, 15.5]) {
+      box(k, BRASS, s * x, 7.5, -16.12, 0.55, 14.7, 0.1, 'metal');
+      for (let j = 0; j < 7; j++) dot(k, gold, s * x, 1.2 + j * 2, -16.04, 0.105, 'metal');
+    }
+    for (const z of [5, -13.6, -40.6, -55.5]) for (const dx of [-0.4, 0.4]) {
+      k.add(geo.cyl(12), 'metal', BRASS, M(s * 17.17, 16, z + dx, 0, 0, 0, 0.16, 32, 0.16));
+    }
+    box(k, '#b87432', s * 3.5, 31.72, -13.2, 0.42, 0.12, 53, 'metal');
+  }
+  mount(L, k);
+  const light = shafts(L, rays, '#ffbb64', 0.12);
+  L.ents.push({ tick: () => {
+    const u = L.R.litAll ? 1 : 0;
+    for (const q of plates) q.material.color.setScalar(0.24 + u * 0.87);
+    light.value = 0.14 + u * 0.34;
+  } });
+  // 冲破鼓盖才看见机芯外壳上完整的数字。
+  const casework = new Fast();
+  for (const s of [-1, 1]) {
+    box(casework, '#5b3041', s * 61, 39, -37, 6, 144, 198);
+    for (let i = 0; i < 11; i++) {
+      const z = 52 - 18 * i;
+      casework.add(geo.cyl(12), 'metal', i % 2 ? '#a96639' : '#d59e51', M(s * 52, 37, z, 0, 0, 0, 5.5, 140, 5.5));
+      for (const y of [36, 39, 65]) casework.add(geo.torus(5.6, 0.5, 18, 5), 'metal', gold, M(s * 52, y, z, PI / 2));
+    }
+    box(casework, '#442039', 0, 39, -37 + s * 88, 124, 144, 4);
+  }
+  box(casework, '#332348', 0, 107, -37, 120, 2, 180);
+  mount(L, casework); medallion(L, 0, 55, -117, 32, face); dust(L, '#ffc873', 0.4);
+  under(L, 0, -26, 54, -134, 68, '#351f3c');
+}

@@ -9,7 +9,7 @@ import './mech3.js';
 import { L3 } from './level3.js';
 import { M, geo, mat, halo, starGeo } from './art.js';
 import { parts } from './level1.js';
-import { planetarium, bigTop, dollhouses } from './halls2.js';
+import { planetarium, bigTop, dollhouses, clockChamber } from './halls2.js';
 
 const PI = Math.PI, TAU = PI * 2, clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v, ss = x => { x = clamp(x); return x * x * (3 - 2 * x); };
 const DUSK = { top: '#3b3f86', mid: '#c9707a', low: '#ffb566', sun: [-0.4, 0.2, -0.85], sunCol: '#ffb868', stars: 0.2, moon: 0, fog: '#c98a78', near: 30, far: 300, hemi: ['#e0b0d0', '#7a4a50', 0.55], dir: ['#ffb877', 4.6], rim: '#ffcf96', light: [-25, 27, 9], env: 1.0, expo: 2.0, rays: 0.6 };
@@ -326,12 +326,12 @@ const C4 = {
 };
 
 // ------------------------------------------------------------------ 第五章
-const DARK = { ...AMBER, fog: '#211b3e', near: 6, far: 46, dir: ['#ab9bd9', 0.36], hemi: ['#9480b7', '#4a3450', 0.19], env: 0.16, expo: 1.32, rays: 0 }, GLOW = { ...AMBER, hemi: ['#ffdcae', '#a8683c', 1.3], env: 1.8, expo: 2.1, rays: 0.1 };
+const DARK = { ...AMBER, fog: '#211b3e', near: 6, far: 46, dir: ['#ab9bd9', 0.36], hemi: ['#9480b7', '#4a3450', 0.5], env: 0.45, expo: 1.75, rays: 0 }, GLOW = { ...AMBER, near: 58, far: 440, hemi: ['#ffdcae', '#a8683c', 1.3], env: 1.8, expo: 2.1, rays: 0.1 };
 const C5 = {
   name: '用钟声照路', chSub: '当——听，路亮起来了', rev: 1, checkR: 7, seed: 83, sky: DARK, sky2: NIGHT, skyKeep: true, calm: 0, music: { root: 50, bpm: 88, mode: 1 },
   hints: [[6, 0, -8, 6, 'rope', '跳起来按 <b>E</b>，挂住']],
   build(L) {
-    const { nook, near } = parts(L), R = L.R = {}, sound = L.chimes(), side = { pat: 'plank', c: '#7f5240' }; L.spawn = { x: 0, y: 11, z: 5, yaw: PI, pitch: 0.3, back: 0 }; L.scenery(20, -100); L.ticking(0, 10, -20, 60);
+    const { nook, near } = parts(L), R = L.R = {}, sound = L.chimes(), side = { pat: 'plank', c: '#7f5240' }; L.spawn = { x: 0, y: 11, z: 5, yaw: PI, pitch: 0.3, back: 0 }; L.skipRand(3714); L.ticking(0, 10, -20, 60);
     const wall = (x, y, z, w, d, h, o) => L.wall(x, y, z, w, d, h, { pat: 'quilt_toy', beam: 1, ...o }); L.wall(0, 0, -22, 36, 74, 3, { pat: 'plank', c: '#8f6a50', ao: 0, r: 0.1 }); wall(-18, 32, -22, 1.6, 74, 32, side); wall(18, 32, -22, 1.6, 74, 32, side); wall(0, 32, 14.4, 37, 1.6, 32); wall(0, 32, -58.4, 37, 1.6, 32);
     const roof = (x, z, w, d) => L.wall(x, 33.4, z, w, d, 1.6, { c: '#a06a50', pat: 'plank', r: 0.15, ao: 0 }); roof(0, -12.4, 37.6, 55); roof(-11.4, -44, 15, 8.4); roof(11.4, -44, 15, 8.4); roof(0, -54, 37.6, 11.6); L.zone(0, 16, -22, 18, 16.6, 37, null); R.cave = L.zones.at(-1); R.cave.cave = true;
     for (const [s, y, z, r, c, v] of [[-1, 9, -4, 3.6, C.gold, 0.4], [-1, 14, -10.6, 4.4, C.red, -0.32], [1, 7, -4, 4.2, C.teal, 0.35], [1, 13, -11, 3.8, C.gold, -0.4], [-1, 6, -48, 3.6, C.plum, 0.42], [1, 24, -52, 4, C.rust, -0.36], [-1, 25, -52, 4.6, C.gold, 0.3], [1, 26, 4, 4.4, C.blue, 0.25]]) { sound.gear(s * 17, y, z, r); L.cog(s * 17, y, z, r, 'x', () => R.litAll ? v * 1.4 : 0, c); }
@@ -391,6 +391,7 @@ const C5 = {
     // 破顶而出：外头是夜里了
     L.mem(() => R.out ? 1 : 0, () => { R.out = 1; L.game?.setSky('sky2'); }); L.zone(0, 40, -44, 10, 6, 10, g => { if (!R.litAll) return; R.out = 1; g.setSky('sky2', 2); g.slow(0.32, 1.7); g.vista({ air: true, time: 3 }); }); L.cushion(0, 35, -60, 13, 11, { c: '#7f8aa0', h: 1.8, pat: 'knit' }); L.check(-4.6, 35, -56.4); nook([4.6, 35, -64]); L.portal(0, 35, -63.6, 0, { c: C.blue }); near(0, 35, -59, 5, g => { b.go([[2, 38, -46], [3, 40, -52], [3.6, 35, -58.6]], null, 10); g.talk(['……呼。月亮。', '有件事，我得跟你说。……到了上头再说。']); });
     far(L, [[-30, 50, -90, 'star', 2, '#e6b451'], [30, 54, -100, 'cloud', 3, '#c8cdf5'], [-26, 58, -120, 'cloud', 2.6, '#c8cdf5']]); L.killY = () => -12;
+    clockChamber(L);
   },
 };
 
