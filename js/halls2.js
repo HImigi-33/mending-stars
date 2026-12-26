@@ -117,7 +117,7 @@ export function planetarium(L) {
     }
   });
   const mobiles = [];
-  for (const [i, radius, tilt, y] of [[0, 45, 0.16, 26], [1, 57, -0.43, 32], [2, 70, 0.34, 38]]) {
+  for (const [i, radius, tilt, y] of [[0, 45, 0.16, 13], [1, 57, -0.43, 32], [2, 70, 0.34, 38]]) {
     const k = new Fast(); rim(k, radius, 0.48);
     for (let j = 0; j < 52; j++) {
       const a = j / 52 * TAU; dot(k, gold, radius * Math.cos(a), radius * Math.sin(a), 0, j % 4 ? 0.18 : 0.52);

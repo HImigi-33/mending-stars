@@ -214,8 +214,10 @@ const C3 = {
     const g = L.game, Z = -116;
     L.pad(0, 3, -100, 20, 18, { pat: 'plank', c: '#c29a78', r: 1.4 }); L.check(-4.6, 3, -94.4);
     nook([8.4, 3, -92.8], [-8.4, 3, -107.6]); L.yarn(7.4, 3, -96, 1, '#d0728c');
-    L.zone(0, 5, -94, 9, 4, 3.4, () => {
-      if (R.port || R.go) return;
+    // 等小熊在码头上站稳再放过场，半空里放会锁住操作，掉回水里
+    L.drive(() => {
+      const p = L.p;
+      if (R.port || R.go || !p?.ground || g.dead || Math.abs(p.x) > 10 || Math.abs(p.z + 100) > 9 || Math.abs(p.y - 5) > 4) return;
       R.port = true; b.put(3, 3, -97, 0.2);
       g.cine({ from: [-8, 12, -91], look: [6, 0, -113], time: 4, say: ['那面小旗底下，有条纸船。', '退了潮，去木马那边看看。'] });
     });
