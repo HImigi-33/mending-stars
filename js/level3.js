@@ -1,5 +1,5 @@
 // 第三关「翻面海」：同一片海有白天和夜里两面。陪一条双面布鱼（白天叫晴晴，夜里叫阿眠，它们从没见过对方），一路翻着面走到小满床边。
-// 六章：两面滩（学会翻面）→ 套娃房子（把布墙翻成花）→ 涨潮落潮（潮汐、浮圈、纸船）→ 站在光上（跟着灯塔的光扫过海面）→ 别回头（灰只在夜里醒着）→ 天黑才看得见（全用上，翻到夜里走完星路）。
+// 六章：两面滩（学会翻面）→ 套娃房子（把布墙翻成花）→ 把搁浅的船抬起来（潮汐、浮圈、纸船）→ 站在光上（跟着灯塔的光扫过海面）→ 别回头（灰只在夜里醒着）→ 天黑才看得见（全用上，翻到夜里走完星路）。
 // 每一章单独加载；前进方向基本是 -Z。橙色格子布白天结实，蓝色圆点布夜里结实。
 import * as THREE from './vendor/three.js';
 import './props.js';
@@ -173,10 +173,10 @@ const C2 = {
 
 // ------------------------------------------------------------------ 第三章
 const C3 = {
-  name: '涨潮落潮', chSub: '天亮涨上来，天黑退下去', seed: 51, sky: mix(SKY, { top: '#4f9cc4', low: '#fff0cc', fog: '#e6d0c0' }), music: { root: 60, bpm: 92, mode: 2 },
+  name: '把搁浅的船抬起来', rev: 1, chSub: '天一亮，海把纸船托了起来', seed: 51, sky: mix(SKY, { top: '#4f9cc4', low: '#fff0cc', fog: '#e6d0c0' }), music: { root: 60, bpm: 92, mode: 2 },
   hints: [],
   build(L) {
-    const { nook, near, door, reel } = parts(L), { sun, moon, wl, both } = kit(L), R = L.R = {}; L.spawn = { x: 0, y: 3, z: 1.4, yaw: PI, pitch: 0.2, back: 1 }; L.scenery(20, -190); const LO = -7, HI = 1.2, B = -5.2, T = L.tide(LO, HI, 60, -330);
+    const { nook, near, door } = parts(L), { moon, both } = kit(L), R = L.R = {}; L.spawn = { x: 0, y: 3, z: 1.4, yaw: PI, pitch: 0.2, back: 1 }; L.scenery(20, -190); const LO = -7, HI = 1.2, B = -5.2, T = L.tide(LO, HI, 60, -330);
     const bed = (x, z, w, d, o) => L.pad(x, B, z, w, d, { pat: 'knit', c: '#d8b48c', h: 20, ...o });
     L.pad(0, 3, 0, 15, 14, { pat: 'quilt_dream' }); door(0, 3, 5.6); nook([-6.2, 3, -4.6], [6.2, 3, 3.6]); const b = L.fish(3, 3, -3, 0.2); both(0, 3, -1.4, 5, ['涨潮啦！海是我叫醒的，厉害吧？', '救生圈会跟着水走，跳上去！'], ['……退潮了。海也要睡觉的。']);
     R.b1 = L.buoy(0.6, -12.4); R.b2 = L.buoy(-1.4, -18.8); L.btn(0.6, 1.6, -12.4); L.pad(0, 3, -29, 13, 12, { pat: 'stripe', c: '#e0b48c' }); L.check(-4.4, 3, -25.4); L.tree(4.8, 3, -25.4, 0.9); nook([5, 3, -33]); L.zone(0, 5, -27, 6, 4, 4, () => b.go([[3, 6, -10], [4, 5, -22], [3.6, 3, -31]], null, 11));
@@ -188,14 +188,78 @@ const C3 = {
     both(0, 7.8, -55, 5, ['这堵墙好高！怎么都翻不过去……', '底下有个门洞？真的？我怎么从来没见过！'], ['墙底下有个门洞，退潮才露出来。']); both(0, B, -65, 5, null, ['这些都是小满弄丢的。小火车、小兵、一只鸭子。', '白天看不见。天黑了，它们才露出来。', '……丢了的东西，没有不见，只是在另一面。']);
     //   堤后的水井：站在井底把天翻亮，水会托着你上来
     bed(0, -83.4, 15, 11); for (const s of [-1, 1]) L.wall(s * 8, 12, -81.6, 1.4, 16, 32, { pat: 'plank', c: '#a87868', cam: true }); R.b4 = L.buoy(-4, -80, 1.8, { bed: B, pole: false }); moon(4.6, 7.6, -78.6, 3.2); L.star(4.6, 7.6, -78.6, 1); near(0, B, -80, 6, g => { if (L.world.phase) g.talk(['到井底了。', '把天翻亮吧。水会接着你的。']); });
-    // 港口：三根线头，一根在桅杆上，一根在海底，一根在两面之间
-    L.pad(0, 3, -100, 20, 18, { pat: 'plank', c: '#c29a78', r: 1.4 }); L.check(-6, 3, -94.4); nook([8.4, 3, -92.8], [-8.4, 3, -107.6]); L.yarn(7.4, 3, -96, 1, '#d0728c'); L.zone(0, 5, -94, 9, 4, 3.4, g => { b.put(3, 3, -97, 0.2); g.cine([{ from: [-16, 14, -84], look: [0, 1, -110], time: 4, say: L.world.phase ? ['那条船是报纸折的。系着。', '三根线头，解开它。'] : ['有船！报纸折的！', '可惜绳子打了结。找三根线头，把它解开吧！'] }]); });
-    const pick = job(L, 3, { part: n => L.game?.talk(n === 1 ? (L.world.phase ? '松了一点。' : '松了一点！') : (L.world.phase ? '还有一根。' : '就剩一根了！')), cut: () => [{ from: [-9, 9, -106], look: [0, 1, -118], time: 3.8, say: L.world.phase ? ['船能走了。', '遇到低的，就天黑；遇到礁石，就天亮。'] : ['开船啦！', '头顶有东西就翻到夜里，水底有石头就翻回来找我！'], fn: () => b.go([[4, 6, -106], [4.4, 4, -114]], null, 8) }], done: q => { R.go = 1; R.boat.c.on = true; if (q) b.put(4.4, 3, -106); } });
-    bed(-18, -100, 13, 13); R.b5 = L.buoy(-16.4, -99, 2.1, { bed: B }); reel(-23.4, 7.8, -101, 2.8, '#8874c4'); R.t1 = L.thread(-23.4, 7.8, -101, S, pick); L.btn(-20, B, -96);
-    bed(20, -100, 17, 16); L.tent(23.6, B + 3.4, -104, 2.6, 2.2, '#d4664e', { wall: 3.4 }); L.toy('horse', 24, B, -96, -0.9, 1.1); L.bunny(17, -103, 23, -99, B); R.t2 = L.thread(20.4, B, -105.4, N, pick); R.b6 = L.buoy(14, -97.6, 1.9, { bed: B }); L.btn(26, B, -101); both(20, B, -100, 6, null, ['一只木马。……它摇起来会响。', '小满早就不骑了。可我记得它响。']);
-    R.b7 = L.buoy(13.4, -113.6, 1.8); moon(18.6, 4.4, -118, 3.4); sun(23, 6.8, -122.6, 3.4); moon(18.6, 9.2, -127, 3.4); reel(13, 11.2, -131, 2.4, '#4f9c94'); R.t3 = L.thread(13, 11.2, -131, S, pick); L.btn(23, 6.8, -122.6);
+    // 港口。白天只见小旗，夜里沿木马旁边的锚链下到海底。
+    const g = L.game, Z = -116;
+    L.pad(0, 3, -100, 20, 18, { pat: 'plank', c: '#c29a78', r: 1.4 }); L.check(-4.6, 3, -94.4);
+    nook([8.4, 3, -92.8], [-8.4, 3, -107.6]); L.yarn(7.4, 3, -96, 1, '#d0728c');
+    L.zone(0, 5, -94, 9, 4, 3.4, () => {
+      if (R.port || R.go) return;
+      R.port = true; b.put(3, 3, -97, 0.2);
+      g.cine({ from: [-8, 12, -91], look: [6, 0, -113], time: 4, say: ['那面小旗底下，有条纸船。', '退了潮，去木马那边看看。'] });
+    });
+    bed(20, -100, 17, 16); bed(15, -115, 16, 14); bed(0, Z, 14, 14);
+    L.tent(23.6, B + 3.4, -104, 2.6, 2.2, '#d4664e', { wall: 3.4 }); L.toy('horse', 24, B, -96, -0.9, 1.1);
+    L.bunny(17, -103, 23, -99, B); R.b6 = L.buoy(14, -97.6, 1.9, { bed: B }); L.btn(26, B, -101);
+    both(20, B, -100, 6, null, ['一只木马。……它摇起来会响。', '小满早就不骑了。可我记得它响。']);
+    const chain = [[21, B, -99], [19, B, -105], [17, B, -111], [12, B, -114], [5.6, B, Z]];
+    L.wire(chain, '#645678');
+    for (let j = 1; j < chain.length; j++) {
+      const [x, , z] = chain[j - 1], dx = chain[j][0] - x, dz = chain[j][2] - z;
+      L.deco(x, B, z, k => {
+        for (let i = 0; i < 9; i++) k.add(geo.torus(0.27, 0.07, 12, 5), 'metal', i % 2 ? '#dda859' : '#8f7490', M(dx * i / 9, 0.12, dz * i / 9, PI / 2, 0, Math.atan2(-dz, dx), 1.5, 0.76, 1));
+      });
+    }
+    L.line(17, B, -111, 9, B, -115, 4);
+    const rope = L.cord([5.6, B + 1.6, Z], [2, B + 0.6, Z], '#ef9060', 0.12, 0.36);
+    R.knot = L.anchorKnot(5.6, B, Z, quiet => {
+      rope.visible = false;
+      if (!quiet) { g.talk(['松了。站到船里，把天翻亮。']); g.keep(); }
+    });
+    both(9.5, B, Z, 4.6, null, ['绳子打了死结。扑两下试试。']);
     // 纸船：天亮躲礁石，天黑躲低垂的被单
-    const Z1 = -196, rock = z => { L.wall(0, -2.6, z, 9, 3.4, 20, { pat: 'knit', c: '#a08a94', r: 1 }); L.btn(0, 1.8, z); }, line = (z, c, p) => { L.wall(0, 9.4, z, 8.6, 0.8, 6.6, { pat: p, c, cloth: 1, cam: false }); for (const s of [-1, 1]) L.stem(s * 5, 10.2, z, 0.17, '#b98d5a'); L.cord([-5, 9.6, z], [5, 9.6, z], '#d9c7a0', 0.05, 0.1); }; R.boat = L.boat(0, -113.4, Z1, [[-139, 2.4], [-161.6, 2.4], [-183.6, 2.4]]); L.cord([-1.2, 3, -109.2], [-1.4, 1.4, -111], '#d9c7a0', 0.06, 0.4); line(-128, '#d0728c', 'stripe'); rock(-139); line(-150.4, '#8874c4', 'dots'); rock(-161.6); line(-172.6, '#4f9c94', 'plaid'); rock(-183.6); L.line(0, 1.6, -120, 0, 1.6, -124, 2); L.drive(() => { if (!R.go) R.boat.z = -113.4; });
+    const Z1 = -196, rock = z => { L.wall(0, -2.6, z, 9, 3.4, 20, { pat: 'knit', c: '#a08a94', r: 1 }); L.btn(0, 1.8, z); }, line = (z, c, p) => { L.wall(0, 9.4, z, 8.6, 0.8, 6.6, { pat: p, c, cloth: 1, cam: false }); for (const s of [-1, 1]) L.stem(s * 5, 10.2, z, 0.17, '#b98d5a'); L.cord([-5, 9.6, z], [5, 9.6, z], '#d9c7a0', 0.05, 0.1); }; R.boat = L.boat(0, Z, Z1, [[-139, 2.4], [-161.6, 2.4], [-183.6, 2.4]], { bed: B }); line(-128, '#d0728c', 'stripe'); rock(-139); line(-150.4, '#8874c4', 'dots'); rock(-161.6); line(-172.6, '#4f9c94', 'plaid'); rock(-183.6); L.line(0, 1.6, -120, 0, 1.6, -124, 2);
+    let last = S;
+    function reset() {
+      const cp = g.cp;
+      if (cp.z < -198) {
+        b.put(3.4, 3, -207);
+        R.boat.z = Z1; R.boat.free = true; R.boat.go = false; R.boat.c.ent.fixed(0); R.boat.c.begin(); return;
+      }
+      if (R.port || cp.z < -93) b.put(3, 3, -97, 0.2);
+      else if (cp.y > 7) b.put(3, 7.8, -54.6);
+      else if (cp.z < -24) b.put(3.6, 3, -31);
+      if (!R.low) return;
+      // 水下复活时先退潮；开船后落水，直接回涨起的船上。
+      const ph = R.go ? S : N;
+      last = g.phase = ph; L.setPhase(ph); g.snd.night = ph; g.setSky(ph ? 'sky2' : 'sky');
+      T.hi = HI; T.v = T.sink = 0; T.y = T.sea.y = ph ? LO : HI;
+      T.c.set(0, T.y - 0.35, T.c.z); T.c.begin();
+      const s = R.boat;
+      s.go = s.free = !!R.go; s.z = Z; s.v = s.idle = 0; s.c.ent.fixed(0); s.c.begin();
+      if (R.go) b.put(4.4, 3, -106);
+    }
+    L.ents.push({ reset }); L.mem(() => [!!R.port, !!R.low, !!R.go], q => { [R.port, R.low, R.go] = q; reset(); });
+    L.drive(() => {
+      const p = L.p, s = R.boat, ph = L.world.phase, dawn = last === N && ph === S;
+      last = ph;
+      if (!R.low && ph && p.ground && p.y < -4 && p.x > 10 && p.z < -107) {
+        R.low = true; g.checkpoint({ x: 16, y: B, z: -111, yaw: PI * 1.35 });
+      }
+      if (!s.free && R.knot.done && p.ground === s.c && dawn) {
+        R.low = s.free = true; T.hi = 2.45; g.c.wide = 3;
+        g.puff(0, B + 0.6, Z, 24, { c: ['#d8f4ff', '#fff0be'], v: 4, up: 3, s: 0.16 }); g.snd.play('splash');
+      }
+      if (s.free && !R.go && s.c.y > 2.74) {
+        R.go = s.go = true; T.hi = HI; g.mill(2, 1); b.go([[4, 6, -106], [4.4, 3, -106]], null, 8);
+        g.talk(['开船啦！', '头顶有东西就翻到夜里，遇到礁石就天亮！']);
+        g.checkpoint({ x: 0, y: HI + 0.45, z: Z, yaw: PI });
+      }
+      if (!R.go && !s.free && p.z < -108 && p.y < -3) {
+        const yaw = p.x > 11 ? 1.14 : !R.knot.done || p.x > 3 ? PI / 2 : 0;
+        L.gaze = { yaw, pitch: 0.46, k: 3.6 };
+      }
+      else L.gaze = R.go && p.ground === s.c ? { yaw: 0, pitch: 0.28, k: 3 } : null;
+    });
     L.pad(0, 3, -206.6, 15, 13, { pat: 'quilt_dream' }); L.check(-5, 3, -203); nook([5.8, 3, -210.4], [-5.6, 3, -210]); L.tree(5.4, 3, -202.8, 0.9); L.portal(0, 3, -211, 0, { c: '#d4664e' }); L.zone(0, 5, -204, 7, 4, 4, () => b.put(3.4, 3, -207)); both(0, 3, -206, 5, ['靠岸啦！你看，那儿有座灯塔。', '灯塔是给晚上用的。可晚上我睡着了，从来没见它亮过。'], ['那座灯塔很久没亮了。', '……要是亮着，白天也能看见吗？']);
     far(L, [[-26, 24, -40, 'cloud', 2.8], [26, 28, -80, 'star', 1.8, '#ffd98a'], [-28, 30, -120, 'cloud', 3], [28, 32, -160, 'cloud', 3], [-24, 34, -200, 'star', 2, '#ffc4d4']]); L.ring(20, B, -100, 3.2, 5); L.ring(0, 3, -100, 4.6, 6); L.line(0, 7.8, -56, 0, 7.8, -52, 2); L.killY = () => T.y - 2.7;
   },
