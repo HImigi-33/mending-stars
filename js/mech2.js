@@ -10,6 +10,13 @@ const TAU = Math.PI * 2, PI = Math.PI, v = (x, y, z) => new THREE.Vector3(x, y, 
 const WOOD = '#b07c4e', BRASS = '#d9b25e', CREAM = '#efe2c6', T307 = [(3 + 7 / 60) / 12 * TAU, 7 / 60 * TAU];
 /** 一拍：先「嘀」后「嗒」 */
 export const BEAT = 1.5;
+/** 玩具的碰撞，每块的写法见 level.js 的 bulk */
+const TOY = {
+  soldier: [[0, 0, 0.5, 0.42, 0, 2.76]],
+  duck: [[0, -0.05, 0.5, 0.68, 0, 1.32], [0, 0.44, 0.32, 0.36, 1, 1.82]],
+  horse: [[0, 0, 0.44, 0.92, 0, 1.76, 0.3], [0, 0.78, 0.26, 0.34, 1.3, 2.3], [0, 1.16, 0.22, 0.42, 2.05, 2.55]],
+  train: [[0, 0, 0.6, 2.66, 0, 1.1, 0.12], [0, 1.45, 0.5, 0.3, 1, 2, 0.1], [0, 2.2, 0.42, 0.46, 1, 1.52, 0.1], [0, 0, 0.4, 0.4, 1, 1.7], [0, -1.9, 0.4, 0.4, 1, 1.7]],
+};
 const near = (x, z, r) => Math.hypot(BEAR.value.x - x, BEAR.value.z - z) < r;
 
 Object.assign(Level.prototype, {
@@ -106,7 +113,7 @@ Object.assign(Level.prototype, {
   /** 烟囱：屋顶上的小台阶 */
   chimney(x, y, z, h, o = {}) { const c = o.c || '#a05a48'; return this.place(x, y + h, z, { hx: 0.95, hz: 0.95, h, r: 0.15 }, k => { k.add(geo.rbox(1.6, h, 1.6, 0.1, 1), 'felt', c, M(0, -h / 2 - 0.05, 0), { ao: 0.2 }); k.add(geo.rbox(1.95, 0.34, 1.95, 0.1, 2), 'wood', '#c98f58', M(0, -0.17, 0)); k.add(geo.rbox(1.1, 0.06, 1.1, 0.02, 1), 'plain', '#4a3038', M(0, 0.0, 0)); }); },
   /** 停住的玩具：小兵、木马、拖轮鸭子。动不了，只是待在那里 */
-  toy(kind, x, y, z, yaw = 0, s = 1, c) { this.deco(x, y, z, k => this.drawToy(k, kind, c || this.pick()), yaw, s); },
+  toy(kind, x, y, z, yaw = 0, s = 1, c) { this.deco(x, y, z, k => this.drawToy(k, kind, c || this.pick()), yaw, s); this.bulk(x, y, z, yaw, s, TOY[kind]); },
   drawToy(k, kind, c) {
       if (kind === 'soldier') { k.add(this.disc(0.55, 0.16, 0.05), 'wood', '#6a8a5a', M(0, 0.08, 0)); for (const q of [-1, 1]) { k.add(geo.cyl(12), 'plain', '#2f3450', M(q * 0.17, 0.5, 0, q * 0.3, 0, 0, 0.14, 0.8, 0.14)); k.add(geo.cyl(10), 'felt', c, M(q * 0.43, 1.25, 0.05, -q * 0.5, 0, q * 0.12, 0.1, 0.74, 0.1)); } k.add(geo.cyl(20), 'felt', c, M(0, 1.28, 0, 0, 0, 0, 0.34, 0.9, 0.28), { ao: 0.15 }); for (let i = 0; i < 3; i++) k.add(geo.sphere(1), 'metal', BRASS, M(0, 1.02 + i * 0.22, 0.29, 0, 0, 0, 0.05)); k.add(geo.sphere(2), 'felt', '#f0c8a0', M(0, 1.98, 0, 0, 0, 0, 0.29)); for (const q of [-1, 1]) k.add(geo.sphere(1), 'plain', '#2a1c24', M(q * 0.1, 2.02, 0.26, 0, 0, 0, 0.035)); k.add(geo.cyl(20), 'plain', '#2f2a3c', M(0, 2.46, 0, 0, 0, 0, 0.27, 0.6, 0.27)); k.add(geo.sphere(1), 'felt', '#d3922c', M(0, 2.84, 0.06, 0, 0, 0, 0.11, 0.18, 0.11)); }
       else if (kind === 'duck') { for (const a of [-1, 1]) for (const b of [-1, 1]) k.add(this.disc(0.22, 0.12, 0.04), 'wood', '#a8323e', M(a * 0.4, 0.22, b * 0.42, 0, 0, PI / 2)); k.add(geo.rbox(0.72, 0.14, 1.3, 0.05, 1), 'wood', WOOD, M(0, 0.34, 0)); k.add(geo.sphere(2), 'felt', '#e8bc4c', M(0, 0.86, -0.08, 0, 0, 0, 0.5, 0.48, 0.68)); k.add(geo.sphere(2), 'felt', '#e8bc4c', M(0, 1.5, 0.42, 0, 0, 0, 0.33)); k.add(geo.rbox(0.3, 0.1, 0.34, 0.05, 2), 'felt', '#d9743a', M(0, 1.44, 0.78)); for (const q of [-1, 1]) { k.add(geo.sphere(1), 'plain', '#2a1c24', M(q * 0.2, 1.6, 0.64, 0, 0, 0, 0.045)); k.add(geo.sphere(2), 'dots', c, M(q * 0.46, 0.94, -0.12, 0.2, 0, 0, 0.1, 0.27, 0.42), { size: 0.4 }); } k.add(tube([[0, 0.34, 0.65], [0.2, 0.06, 1.2], [0.7, 0.04, 1.7], [0.4, 0.04, 2.3]], 0.03, 18, 5), 'thread', '#a8323e', null, { size: 0.3 }); }
@@ -122,6 +129,10 @@ Object.assign(Level.prototype, {
     S.base = this.place(x, y + 0.7, z, { hx: r, hz: r, r, h: 0.7 }, k => { k.add(this.disc(r, 0.7, 0.16), 'wood', '#b0744e', M(0, -0.35, 0), { ao: 0.2 }); k.add(this.disc(r * 0.94, 0.06, 0.02), 'stripe', '#e2c08c', M(0, 0.02, 0)); for (let i = 0; i < 28; i++) { const a = i / 28 * TAU; k.add(geo.sphere(1), 'glow', ['#ffcf86', '#ff9a8a', '#ffe9b0'][i % 3], M(Math.sin(a) * r * 1.01, -0.34, Math.cos(a) * r * 1.01, 0, 0, 0, 0.15)); }
       for (let i = 0; i < n; i++) { const a = i / n * TAU, h = new Kit(); this.drawToy(h, 'horse', this.pal.colors[i % 6]); const m = M(Math.sin(a) * r * 0.7, 0.3 + (i % 2) * 0.5, Math.cos(a) * r * 0.7, 0, a + PI / 2, 0, 0.95); for (const [q, l] of h.b) for (const g of l) { g.applyMatrix4(m); (k.b.get(q) || k.b.set(q, []).get(q)).push(g); } k.add(geo.cyl(10), 'metal', BRASS, M(Math.sin(a) * r * 0.7, H / 2, Math.cos(a) * r * 0.7, 0, 0, 0, 0.09, H, 0.09)); } k.add(geo.cyl(24), 'quilt_toy', '#ffffff', M(0, H / 2, 0, 0, 0, 0, r * 0.2, H, r * 0.2), { size: 0.4 }); }, mv);
     this.world.colliders.push(new Collider({ x, y: y + H, z, hx: r * 0.2, hz: r * 0.2, r: r * 0.2, h: H, noGrab: true, cam: true }));
+    for (let i = 0; i < n; i++) { // 木马跟着底盘转
+      const a0 = i / n * TAU, Y = y + 1 + (i % 2) * 0.5, at = a => [x + Math.sin(a) * r * 0.7, z + Math.cos(a) * r * 0.7, a + PI / 2], [X, Z, w0] = at(a0), cs = this.bulk(X, Y, Z, w0, 0.95, TOY.horse).map((q, j) => { q.ent = {}; return [q, TOY.horse[j]]; });
+      this.drive(() => { const [X, Z, w] = at(S.a + a0), c = Math.cos(w), n = Math.sin(w); for (const [q, [, b]] of cs) q.set(X + n * b * 0.95, q.y, Z + c * b * 0.95, w); });
+    }
     S.top = this.place(x, y + H + 1.5, z, { hx: r * 1.02, hz: r * 1.02, r: r * 1.02, h: 0.9 }, k => { k.add(this.disc(r * 1.02, 0.5, 0.14), 'felt', c, M(0, -0.25, 0)); for (let i = 0; i < 16; i++) k.add(new THREE.CylinderGeometry(r * 1.03, r * 1.0, 1, 3, 1, true, i / 16 * TAU, TAU / 16), 'felt', i % 2 ? CREAM : c, M(0, -0.72, 0)); for (let i = 0; i < 16; i += 2) k.add(new THREE.CylinderGeometry(r * 0.96, 0.4, 0.03, 3, 1, false, i / 16 * TAU, TAU / 16), 'felt', CREAM, M(0, 0.0, 0)); for (let i = 0; i < 24; i++) { const a = i / 24 * TAU; k.add(geo.sphere(1), 'glow', ['#ffcf86', '#ff9a8a', '#ffe9b0'][i % 3], M(Math.sin(a) * r * 1.05, -1.2, Math.cos(a) * r * 1.05, 0, 0, 0, 0.15)); } }, mv); return S;
   },
   /** 钉在墙上的木架子：side 是墙在哪边（-1 左，1 右，0 不画撑脚） */

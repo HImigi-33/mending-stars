@@ -29,6 +29,11 @@ export class Level {
     e.sync = a => { if (!c) return; if (o.move) { holder.position.set(c.px + (c.x - c.px) * a, c.py + (c.y - c.py) * a, c.pz + (c.z - c.pz) * a); holder.rotation.y = c.pyaw + (c.yaw - c.pyaw) * a; } else if (e.shake || e.fallen) holder.position.set(x + (e.shake ? Math.sin(this.t * 70) * 0.05 : 0), c.y, z); };
     return c;
   }
+  /** 给只画了模型的摆件补上碰撞。parts 每块是 [左右, 前后, 半宽, 半深, 底, 顶, 圆角]，用模型自己的坐标；圆角不写就是圆的 */
+  bulk(x, y, z, yaw, s, parts, o = {}) {
+    const c = Math.cos(yaw), n = Math.sin(yaw);
+    return parts.map(([a, b, hx, hz, lo, hi, r = 9]) => { const q = new Collider({ x: x + (c * a + n * b) * s, y: y + hi * s, z: z + (c * b - n * a) * s, yaw, hx: hx * s, hz: hz * s, r: r * s, h: (hi - lo) * s, noGrab: true, ...o }); this.world.colliders.push(q); return q; });
+  }
   ghost(e, col, phase) { // 正面=阳光布，反面=月光布；不在这一面时只剩一圈针脚
     const hx = col.hx, hz = col.hz, h = Math.min(col.h, 8), pts = rrect(hx, hz, col.r ?? 0.3, 0.5), k = new Kit(), cc = phase ? '#8fb2ff' : '#ffb35c', st = geo.stitch();
     for (const y of (h > 2 ? [0, -h * 0.25, -h * 0.5, -h * 0.75, -h] : [0, -h])) pts.forEach(([x, z, nx, nz]) => k.add(st, 'glow', cc, M(x, y, z, 0, Math.atan2(nx, nz), 0, 1, 0.8, 0.8)));
@@ -98,7 +103,7 @@ export class Level {
   }
   /** 小夜灯存档点 */
   check(x, y, z, yaw = Math.PI) {
-    const k = new Kit(); k.add(this.disc(0.62, 0.22), 'wood', '#b87b4d', M(0, 0.11, 0)); k.add(geo.cyl(14), 'wood', '#e9b981', M(0, 0.8, 0, 0, 0, 0, 0.085, 1.3, 0.085)); k.add(geo.sphere(1), 'plain', '#f5c04a', M(0, 1.46, 0, 0, 0, 0, 0.13)); const shade = new THREE.CylinderGeometry(0.3, 0.62, 0.62, 20, 1, true); k.add(geo.torus(1, 0.05, 28, 6), 'plain', '#fff4dc', M(0, 1.42, 0, Math.PI / 2, 0, 0, 0.62)); k.add(geo.torus(1, 0.08, 28, 6), 'plain', '#fff4dc', M(0, 2.02, 0, Math.PI / 2, 0, 0, 0.3)); const g = k.build(); const sm = toon({ ...tex('burlap'), roughness: 1, color: '#9fb4d8', side: THREE.DoubleSide, emissive: '#ff9d3c', emissiveIntensity: 0 }, 0.3), sh = new THREE.Mesh(shade, sm); sh.position.y = 1.72; sh.castShadow = true; const h = halo('#ffb84d', 5, 0); h.position.y = 1.6; g.add(sh, h); g.position.set(x, y, z); this.root.add(g);
+    const k = new Kit(); k.add(this.disc(0.62, 0.22), 'wood', '#b87b4d', M(0, 0.11, 0)); k.add(geo.cyl(14), 'wood', '#e9b981', M(0, 0.8, 0, 0, 0, 0, 0.085, 1.3, 0.085)); k.add(geo.sphere(1), 'plain', '#f5c04a', M(0, 1.46, 0, 0, 0, 0, 0.13)); const shade = new THREE.CylinderGeometry(0.3, 0.62, 0.62, 20, 1, true); k.add(geo.torus(1, 0.05, 28, 6), 'plain', '#fff4dc', M(0, 1.42, 0, Math.PI / 2, 0, 0, 0.62)); k.add(geo.torus(1, 0.08, 28, 6), 'plain', '#fff4dc', M(0, 2.02, 0, Math.PI / 2, 0, 0, 0.3)); const g = k.build(); const sm = toon({ ...tex('burlap'), roughness: 1, color: '#9fb4d8', side: THREE.DoubleSide, emissive: '#ff9d3c', emissiveIntensity: 0 }, 0.3), sh = new THREE.Mesh(shade, sm); sh.position.y = 1.72; sh.castShadow = true; const h = halo('#ffb84d', 5, 0); h.position.y = 1.6; g.add(sh, h); g.position.set(x, y, z); this.root.add(g); this.bulk(x, y, z, 0, 1, [[0, 0, 0.6, 0.6, 0, 0.22], [0, 0, 0.42, 0.42, 0, 2.04]]);
     const c = { x, y, z, yaw, on: false, i: this.checks.length }; c.light = v => { c.on = v; sm.color.set(v ? '#ffd98a' : '#9fb4d8'); sm.emissiveIntensity = v ? 0.55 : 0; h.material.opacity = v ? 0.6 : 0; }; this.checks.push(c); return c;
   }
   /** 开局礼物盒：给出本关专属能力 */
