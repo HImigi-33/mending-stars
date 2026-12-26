@@ -155,7 +155,7 @@ function eleven(L, b, z) {
   let note = 0, tones, last = -1;
   const hush = () => { if (snd.o) { note = snd.i; snd.song(null); } };
   const sing = () => { snd.song(L.def.music); snd.i = note; snd.layer = 1; };
-  const quietLap = () => { tones = [0, 2, 4, 7].map(q => snd.deg(q, 1)); hush(); };
+  const quietLap = () => { S.lights.count = 0; if (g.sayT > 0) g.say('', 0); tones = [0, 2, 4, 7].map(q => snd.deg(q, 1)); hush(); };
   L.zone(0, 11, -130, 12, 8, 4, () => {
     if (R.key.done) return;
     b.put(-2.4, 8, -136.8, 0.3); hush();
@@ -164,6 +164,7 @@ function eleven(L, b, z) {
   });
   L.mem(() => R.seen ? 1 : 0, () => { R.seen = true; b.put(-2.4, 8, -136.8, 0.3); hush(); });
   let seat = 0, riding = false, air = false, grace = 0, recover = 0;
+  let innerTime = 0, duckHint = false;
   const sit = () => { const s = S.seats[seat]; b.look = false; b.put(s.x, s.y, s.z, s.yaw); };
   R.key = L.key(0, 8, -138, quiet => {
     S.lights.count = 44; sing(); sit();
@@ -183,7 +184,7 @@ function eleven(L, b, z) {
   };
   L.mem(() => R.laps, n => { R.laps = n; if (n === 10) quietLap(); if (n === 11) finish(true); });
   L.ents.push({ reset: () => {
-    riding = air = false; grace = recover = 0;
+    riding = air = false; innerTime = grace = recover = 0;
     for (const q of S.guns) q.extend(false, 1);
     if (R.go) { if (g.cp.z < -200) b.put(7.4, 25, -209.6); else b.put(3.4, 8, -169.6); }
     else if (R.key.done) sit();
@@ -193,6 +194,16 @@ function eleven(L, b, z) {
   L.drive((t, dt) => {
     const p = L.p; if (!p || !R.key.done || g.dead) return;
     const on = p.ground === S.base, a = Math.atan2(p.x, p.z - z), r = Math.hypot(p.x, p.z - z);
+    // 红台阶也跟着转，但只有外圈的蓝布计圈。每次连续停留只提醒一次。
+    if (!R.go && !g.vis && p.ground === S.inner) {
+      if (innerTime < 4 && (innerTime += dt) >= 4 - 1e-6) {
+        innerTime = 4; g.talk('站到蓝布上来，外圈才算');
+      }
+    } else innerTime = 0;
+    // 在第三圈后半段先教蹲，避开报数。触屏由 keyText 把 C 换成实际的蹲下图标。
+    if (!duckHint && on && !g.vis && R.laps < 10 && (R.laps > 2 || R.laps === 2 && R.arc >= TAU * 0.56)) {
+      duckHint = true; g.say('蓝旗来了，按住 <b>C</b> 蹲下', 4.8);
+    }
     // 摔下台后回头看台沿。坐完以后抬头看飞椅，读档也能看见第一只环
     recover = Math.max(0, recover - dt);
     if (g.state === 'play' && !g.vis && p.ground === R.floor && p.speed < 0.5 && performance.now() - g.input.look > 1400) {
@@ -226,7 +237,7 @@ function eleven(L, b, z) {
       }
     }
     if (R.laps === 10) {
-      const k = Math.floor(11 * R.arc / TAU); S.lights.count = 44 - Math.min(44, Math.floor(45 * R.arc / TAU));
+      const k = Math.floor(11 * R.arc / TAU); S.lights.count = 0;
       if (k !== last) { last = k; if (snd.ctx?.state === 'running') snd.box(tones[[0, 1, 2, 3, 2, 1, 2, 1, 0, 1, 0][k]], snd.ctx.currentTime, 0.18); }
     }
     S.bob = clamp(S.bob + (R.laps >= 7 && R.laps < 10 ? dt : -dt) * 1.8);

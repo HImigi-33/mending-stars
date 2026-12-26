@@ -260,7 +260,7 @@ Object.assign(Level.prototype, {
       for (let i = 0; i < n; i++) { const a = i * TAU / n - 0.116; k.add(geo.cyl(10), 'metal', BRASS, M(Math.sin(a) * rail, H / 2, Math.cos(a) * rail, 0, 0, 0, 0.082, H, 0.082)); }
     }, mv);
     // 马脚下的红台阶不计圈，不能躲进马群里绕过长枪
-    this.place(x, Y + 0.4, z, { hx: 6.94, hz: 6.94, r: 6.94, h: 0.4, noGrab: true }, k => {
+    S.inner = this.place(x, Y + 0.4, z, { hx: 6.94, hz: 6.94, r: 6.94, h: 0.4, noGrab: true }, k => {
       k.add(this.disc(6.94, 0.4, 0.09), 'stripe', c, M(0, -0.2, 0));
       k.add(geo.torus(1, 0.011, 72, 6), 'metal', BRASS, M(0, -0.05, 0, PI / 2, 0, 0, 6.94));
     }, mv);
@@ -269,7 +269,7 @@ Object.assign(Level.prototype, {
       for (const h of [-1.92, -0.05]) k.add(geo.torus(1, 0.026, 72, 8), 'metal', BRASS, M(0, h, 0, PI / 2, 0, 0, 5.16));
       for (let i = 0; i < 24; i++) { const a = i * TAU / 24; k.add(geo.cyl(8), 'metal', BRASS, M(Math.sin(a) * 5.19, -1, Math.cos(a) * 5.19, 0, 0, 0, 0.06, 1.88, 0.06)); }
     }, mv);
-    this.place(x, y + H + 0.7, z, { hx: 1.8, hz: 1.8, r: 1.8, h: H - 2.4, noGrab: true, cam: true }, k => k.add(geo.cyl(24), 'quilt_toy', '#ffffff', M(0, -(H - 2.4) / 2, 0, 0, 0, 0, 1.8, H - 2.4, 1.8)), mv);
+    S.pole = this.place(x, y + H + 0.7, z, { hx: 1.8, hz: 1.8, r: 1.8, h: H - 2.4, noGrab: true, cam: true }, k => k.add(geo.cyl(24), 'quilt_toy', '#ffffff', M(0, -(H - 2.4) / 2, 0, 0, 0, 0, 1.8, H - 2.4, 1.8)), mv);
     for (let i = 0; i < n; i++) {
       const a = i * TAU / n, k = new Kit(), s = 0.9; this.drawToy(k, 'horse', this.pal.colors[i % 6]);
       const horse = k.build(); horse.scale.setScalar(s); horse.rotation.y = a + PI / 2; S.base.ent.holder.add(horse);

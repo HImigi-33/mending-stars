@@ -144,6 +144,10 @@ export function planetarium(L) {
   dust(L, '#fff1ab');
 }
 
+const blackout = new THREE.MeshBasicMaterial({ visible: false });
+const dimCloth = new THREE.MeshBasicMaterial({ color: '#312947', vertexColors: true, fog: false, side: THREE.DoubleSide });
+const dimWall = new THREE.MeshBasicMaterial({ color: '#0f0d24', fog: false, side: THREE.DoubleSide });
+
 // 三 · 条纹马戏篷。帐布顺着椭圆形的看台下垂，灯从篷顶一直牵到场边。
 function circusCloth() {
   return paint('big-top', 1024, 1024, g => {
@@ -206,7 +210,7 @@ export function bigTop(L) {
     festoons.push(mount(L, f));
   }
   mount(L, k);
-  const sign = medallion(L, 0, 33, -262, 26, ponySign());
+  medallion(L, 0, 33, -262, 26, ponySign());
   const curtain = new Fast();
   for (const s of [-1, 1]) {
     for (let i = 0; i < 4; i++) {
@@ -216,11 +220,34 @@ export function bigTop(L) {
     }
   }
   mount(L, curtain);
-  // 第十一圈灯串跟着木马逐排熄灭。最后一圈坐完，整座帐篷重新亮起来。
+  // 第十一圈全场熄灯。保留木马、小熊、嘀嗒，暗处仍看得见台沿，失足后能走回来。
+  const car = L.R.car, lit = new Set([car.base, car.inner, car.mirror, car.top, car.pole].map(c => c.ent.holder));
+  lit.add(L.birdE.g);
+  const pool = print(L, new THREE.PlaneGeometry(25, 25), paint('last-lap', 256, 256, g => {
+    const gradient = g.createRadialGradient(128, 128, 74, 128, 128, 127);
+    gradient.addColorStop(0, '#ffbb68a8'); gradient.addColorStop(0.65, '#f2753b33'); gradient.addColorStop(1, '#ea7e3600');
+    g.fillStyle = gradient; g.fillRect(0, 0, 256, 256);
+  }, false), 0, 8.12, -150, { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+  pool.rotation.x = -PI / 2; pool.visible = false; lit.add(pool);
+  const normal = new Map();
+  function midnight(obj) {
+    if (lit.has(obj)) return;
+    if (obj.material) {
+      normal.set(obj, obj.material);
+      obj.material = obj.isInstancedMesh || obj.material.transparent || !obj.isMesh ? blackout : obj.geometry.attributes.color ? dimCloth : dimWall;
+    }
+    for (const child of obj.children) midnight(child);
+  }
   L.ents.push({ tick: () => {
-    const hush = L.R.laps === 10, off = hush ? 1 + 16 * L.R.arc / TAU : 0;
-    festoons.forEach((q, i) => { q.visible = i >= off; });
-    sign.material.color.setScalar(hush ? 0.34 : 1);
+    const hush = L.R.laps === 10;
+    if (hush === pool.visible) return;
+    pool.visible = hush;
+    for (const lights of festoons) lights.visible = !hush;
+    if (hush) midnight(L.root);
+    else {
+      for (const [obj, material] of normal) obj.material = material;
+      normal.clear();
+    }
   } });
   under(L, 0, -28, 65, -291, 80, '#632545');
   floss(L, 45, -282, 70, -26, 160, ['#8f5360', '#d99882', '#713652', '#d4766e'], 7.4, 44);
