@@ -326,7 +326,7 @@ const C5 = {
 function lastMinute(L, b) {
   const R = L.R, g = L.game, Y = 26, Z = -176, H = Y + 0.32, step = TAU / 60, tip = 19.8;
   const at = (a, r = 22) => [Math.sin(a) * r, Z - Math.cos(a) * r], eight = PI + 10 * step;
-  R.ang = PI; R.elapsed = R.m = R.shake = R.end = 0;
+  R.ang = PI; R.elapsed = R.m = R.shake = R.end = R.wait = 0;
   // 钟面。红针和六点平台搭上一个边，朝着针走就能上去
   L.gear(0, Y + 0.2, Z, 4.4, 0, { c: C.gold, move: () => [0, 0, 0, (R.ang - PI) / 2] }); L.stem(0, Y - 0.8, Z, 1, '#b98d5a');
   for (let h = 1; h <= 12; h++) {
@@ -378,10 +378,10 @@ function lastMinute(L, b) {
   L.line(0, Y, -154, 0, H, -158.5, 3); L.btn(1.15, H, -161); L.ring(0, Y + 0.2, Z, 2.6, 4);
   const breeze = L.gust(0, Y + 3.4, -191, PI, 24, { hw: 5, hh: 1.8, v: 3, k: 0, slope: 0.16 });
   const putTip = () => { const [x, z] = at(R.ang, tip - 0.35); b.put(x + Math.cos(R.ang) * 0.85, H, z + Math.sin(R.ang) * 0.85, -R.ang); };
-  const open = () => { R.open = L.goalOn = true; for (const h of R.up) L.arm(h, true); g.c.wide = 4; g.wind0 = 1; breeze.k = 1; };
+  const open = () => { R.open = true; for (const h of R.up) L.arm(h, true); g.c.wide = 4; g.wind0 = 1; breeze.k = 1; };
   // 跌落只退到当前这一段的开头。八点存到针上，十二点存到出发的扣子上
   const reset = () => {
-    R.running = R.talking = R.flying = false; R.shake = R.end = 0; b.shake = b.hug = 0;
+    R.running = R.talking = R.flying = false; R.shake = R.end = R.wait = 0; b.shake = b.hug = 0;
     bar.on = beam.visible = !R.seven; beam.position.z = 0; beam.scale.z = 1;
     R.elapsed = R.done ? 30 : R.seven ? 10 : 0; R.ang = PI + R.elapsed * step; R.m = R.done ? step : 0;
     if (R.done) { open(); g.cp.pitch = g.c.pitch = -0.03; g.snd.layer = 1; g.setSky('sky2'); b.put(3.4, Y + 11, -262, 0.3); }
@@ -432,6 +432,7 @@ function lastMinute(L, b) {
       R.shake = Math.min(0.72, R.shake + dt); const u = R.shake / 0.72;
       R.ang = eight + 0.012 * Math.sin(u * 4 * PI) * (1 - u); b.shake = 1 - u; b.hug = 1; putTip();
       if (u === 1 && (on || p.ground === R.eight) && Math.hypot(p.x - b.x, p.z - b.z) < 3) confess(p);
+      else if (R.wait < 4 && (R.wait += dt) >= 4 - 1e-6) { R.wait = 4; g.talk('……能再靠近我一点吗？'); }
       return;
     }
     if (!on && p.ground) {
@@ -494,7 +495,16 @@ const C6 = {
     const Y = 26; lastMinute(L, b); L.ring(8, 4.4, -40, 2, 3); L.ring(6, 20, -100, 2.4, 4); L.line(0, 0, 3, 0, 0, -4, 3);
     // 尽情飞：一串气球，一直到月亮上
     R.up = []; for (const [x, y, z, s, c, d] of [[2, Y + 11, -207, 2.8, C.gold, 1], [-4, Y + 14, -219, 2.8, C.red], [3, Y + 17, -231, 2.8, C.teal], [-2, Y + 20, -243, 3, C.plum]]) { const h = L.hook(x, y, z, 1.6); L.balloon(x, y + s * 1.6 + 1.2, z, s, c); L.arm(h, false); R.up.push(h); L.btn(x, y - 7, z); }
-    const GY = Y + 11; L.place(0, GY, -261, { hx: 9, hz: 9, r: 9, h: 1.6 }, k => { k.add(L.disc(9, 1.6, 0.5), 'felt', '#ffeaa8', M(0, -0.8, 0), { ao: 0.15 }); for (let i = 0; i < 13; i++) k.add(geo.cyl(20), 'felt', '#f7d57e', M(Math.cos(i * 2.4) * (1.8 + i * 0.5), 0, Math.sin(i * 2.4) * (1.8 + i * 0.5), 0, 0, 0, 0.4 + (i % 3) * 0.24, 0.05, 0.4 + (i % 3) * 0.24)); for (let i = 0; i < 60; i++) { const a = i / 60 * TAU; k.add(geo.stitch(), 'thread', '#f4ead2', M(Math.cos(a) * 8.4, 0.02, Math.sin(a) * 8.4, 0, -a + PI / 2, 0, 1.6)); } }); L.goal(0, GY, -264); L.goalOn = false; nook([6.4, GY, -262], [-6.6, GY, -258]); L.zone(0, GY + 2, -257, 8, 5, 4, g => { b.put(3.4, GY, -262, 0.3); g.talk(['原来往前走一分钟，也没有那么疼。', '小满长大了，我也还是守夜的。对吧？']); });
+    const GY = Y + 11; L.place(0, GY, -261, { hx: 9, hz: 9, r: 9, h: 1.6 }, k => { k.add(L.disc(9, 1.6, 0.5), 'felt', '#ffeaa8', M(0, -0.8, 0), { ao: 0.15 }); for (let i = 0; i < 13; i++) k.add(geo.cyl(20), 'felt', '#f7d57e', M(Math.cos(i * 2.4) * (1.8 + i * 0.5), 0, Math.sin(i * 2.4) * (1.8 + i * 0.5), 0, 0, 0, 0.4 + (i % 3) * 0.24, 0.05, 0.4 + (i % 3) * 0.24)); for (let i = 0; i < 60; i++) { const a = i / 60 * TAU; k.add(geo.stitch(), 'thread', '#f4ead2', M(Math.cos(a) * 8.4, 0.02, Math.sin(a) * 8.4, 0, -a + PI / 2, 0, 1.6)); } }); L.goal(0, GY, -264); L.goalOn = false; nook([6.4, GY, -262], [-6.6, GY, -258]);
+    // 星光先在月亮上等着。两句话念完再拾取，直接落在星光上也一样
+    L.drive(() => {
+      const p = L.p, g = L.game; if (!R.open || g.done || L.goalOn || !p) return;
+      if (!R.farewell && p.ground && Math.hypot(p.x, p.z + 261) < 9.3 && Math.abs(p.y - GY) < 1) {
+        R.farewell = true; b.put(3.4, GY, -262, 0.3); g.talk(['原来往前走一分钟，也没有那么疼。', '小满长大了，我也还是守夜的。对吧？']);
+      }
+      if (R.farewell && !g.talkQ.length && g.talkT <= 0) L.goalOn = true;
+    });
+    L.ents.push({ tick: () => { if (R.open && !L.game.done) { L.goalG.visible = true; L.goalG.scale.setScalar(L.goalOn ? 1 : 0.62); } } });
     far(L, [[-26, 34, -60, 'star', 1.8, '#e6b451'], [28, 40, -86, 'cloud', 3, '#c8cdf5'], [-30, 46, -120, 'cloud', 2.8, '#c8cdf5'], [34, 60, -180, 'star', 2.2, '#e6b451'], [-36, 62, -200, 'cloud', 3.2, '#c8cdf5'], [26, 66, -240, 'star', 2, '#e6b451']]); for (const [x, y, z, s, c] of [[-22, 20, -30, 3.2, C.blue], [26, 30, -120, 3.4, C.red], [-32, 40, -150, 3, C.teal]]) L.balloon(x, y, z, s, c);
     L.killY = () => { const y = L.game?.cp?.y ?? 0; return y > 2 ? y - 13 : -12; };
   },
