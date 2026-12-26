@@ -24,7 +24,7 @@ Object.assign(Level.prototype, {
   /** 潮汐：白天涨到 hi，夜里退到 lo。海面托得住小熊一小会儿，站久了会沉下去；从海底被潮水顶上来也行 */
   tide(lo, hi, z0, z1, o = {}) {
     const T = this.T = { y: hi, v: 0, sink: 0, lo, hi, sea: this.sea(hi, z0, z1, o) }, zc = (z0 + z1) / 2, c = T.c = new Collider({ x: 0, y: hi - 0.35, z: zc, hx: 95, hz: (z0 - z1) / 2, h: 2.6, r: 0.1, noGrab: true }); c.ent = {}; this.world.colliders.push(c); let last = -1;
-    this.drive((t, dt) => { const ph = this.world.phase, g = ph ? lo : hi; if (last !== -1 && ph !== last) this.emit?.('tide'); last = ph; T.v += clamp(clamp((g - T.y) * 6, -9.5, 11) - T.v, -dt * 44, dt * 44); T.y += T.v * dt; const p = this.p, on = p?.ground === c; if (on) { if (!T.on) { this.emit?.('splash'); this.game?.puff(p.x, T.y + 0.2, p.z, 14, { c: ['#e8f6f4', '#bfe0e0'], v: 3.4, up: 2.4, s: 0.16, life: 0.5 }); } T.sink += dt; } else if (p?.ground || p?.ledge) T.sink = 0; T.on = on; c.on = T.sink < 1.25; const y = T.y - 0.35 - T.sink * 0.42; c.set(0, y, zc); T.sea.y = T.y;
+    this.drive((t, dt) => { const ph = this.world.phase, g = ph ? lo : T.hi; if (last !== -1 && ph !== last) this.emit?.('tide'); last = ph; T.v += clamp(clamp((g - T.y) * 6, -9.5, 11) - T.v, -dt * 44, dt * 44); T.y += T.v * dt; const p = this.p, on = p?.ground === c; if (on) { if (!T.on) { this.emit?.('splash'); this.game?.puff(p.x, T.y + 0.2, p.z, 14, { c: ['#e8f6f4', '#bfe0e0'], v: 3.4, up: 2.4, s: 0.16, life: 0.5 }); } T.sink += dt; } else if (p?.ground || p?.ledge) T.sink = 0; T.on = on; c.on = T.sink < 1.25; const y = T.y - 0.35 - T.sink * 0.42; c.set(0, y, zc); T.sea.y = T.y;
       if (p && c.on && !p.hook && !p.ledge && p.y < y && p.y > y - 3) { const lid = this.world.colliders.some(q => { if (q === c || !this.world.solid(q)) return false; const bot = q.y - q.h; return bot > p.y + 0.6 && bot < y + 1.55 && q.y > y && q.sdf(q.lx(p.x, p.z), q.lz(p.x, p.z)) < 0.1; }); if (lid) c.on = false; else { p.y = y; p.vy = Math.max(p.vy, T.v); } } // 潮水从脚下漫上来，把人托起来；头顶有东西就托不起来了
     });
     this.ents.push({ reset: () => { T.sink = 0; c.on = true; } }); return T;
@@ -33,12 +33,47 @@ Object.assign(Level.prototype, {
   buoy(x, z, r = 1.9, o = {}) {
     const T = this.T, bed = o.bed ?? -99, A = o.c || '#c9503f'; const c = this.place(x, 0, z, { hx: r, hz: r, r, h: 0.8 }, k => { for (let i = 0; i < 8; i++) k.add(new THREE.TorusGeometry(r * 0.8, r * 0.24, 14, 10, TAU / 8), 'felt', i % 2 ? CREAM : A, M(0, -0.3, 0, PI / 2, 0, i / 8 * TAU)); k.add(this.disc(r * 0.86, 0.2, 0.06), 'stripe', '#e8d6b4', M(0, -0.08, 0)); for (let i = 0; i < 4; i++) { const a = i / 4 * TAU + PI / 8; k.add(geo.torus(1, 0.06, 16, 6), 'thread', '#d8b98a', M(Math.cos(a) * r * 0.8, -0.3, Math.sin(a) * r * 0.8, 0, -a, 0, r * 0.26), { size: 0.3 }); } }, { move: t => [0, Math.max(bed + 0.7, T.y + 0.45) + Math.sin(t * 1.4 + x) * 0.05, 0] }); if (o.pole !== false) { this.stem(x + r + 0.6, 10, z, 0.1, '#b98d5a'); this.deco(x + r + 0.6, 10, z, k => { k.add(geo.sphere(2), 'button', A, M(0, 0.2, 0, 0, 0, 0, 0.26)); k.add(softBox(1.3, 0.8, 0.08, 0.03, 0.12), 'felt', A, M(0.7, -0.5, 0)); }); } return c;
   },
+  /** 和发条共用扑击、冷却和存档，把顶端的金属把手换成两股缠住锚的线。 */
+  anchorKnot(x, y, z, fn) {
+    const key = this.key(x, y, z, fn, { n: 2 });
+    // key 的底座里最后两件是转柄、光晕。留下光晕和底座，转柄带动绳结。
+    const base = this.root.children.at(-1), handle = base.children.at(-2);
+    base.rotation.y = 1.36;
+    handle.clear();
+    const loops = [-1, 1].map(s => {
+      const k = new Kit();
+      k.add(geo.torus(0.45, 0.15, 26, 10), 'thread', '#e05e47', M(0.32 * s, 1.68, 0, 0, s * 0.66, s * 0.45));
+      k.add(tube([[0, 1.6, 0], [0.24 * s, 1.28, 0.24], [0.74 * s, 0.72, 0.12]], 0.11, 12, 7), 'thread', '#ffc15a');
+      const g = k.build(); handle.add(g); return g;
+    });
+    const iron = new Kit();
+    iron.add(geo.cyl(12), 'metal', '#70809a', M(0, 0.94, 0, 0, 0, 0, 0.18, 1.8, 0.18));
+    iron.add(geo.torus(0.29, 0.1, 20, 8), 'metal', '#70809a', M(0, 1.97, 0));
+    iron.add(tube([[-1, 0.76, 0], [-0.75, 0.38, 0], [0, 0.2, 0], [0.75, 0.38, 0], [1, 0.76, 0]], 0.14, 18, 8), 'metal', '#70809a');
+    base.add(iron.build());
+    this.ents.push({ tick: () => loops.forEach((q, i) => { q.visible = key.n <= i; }) });
+    this.mem(() => key.n === 1 ? 1 : 0, () => { key.n = 1; key.a = key.to = PI * 1.25; });
+    return key;
+  },
   /** 报纸折的船：站上去它就往前开，白天浮得高，夜里贴着海底滑；rocks 是夜里过不去的礁石 [z, 半长] */
   boat(x, z0, z1, rocks = [], o = {}) {
-    const T = this.T, S = { z: z0, v: 0, idle: 0 }, len = Math.abs(z1 - z0); const c = S.c = this.place(x, 0, z0, { hx: 2.1, hz: 3.3, h: 1.1, r: 0.5 }, k => {
+    const T = this.T, S = { z: z0, v: 0, idle: 0, free: o.bed == null, go: o.bed == null }; const c = S.c = this.place(x, 0, z0, { hx: 2.1, hz: 3.3, h: 1.1, r: 0.5 }, k => {
       const pp = '#f1e6cf'; k.add(geo.rbox(3.9, 0.24, 6.4, 0.08, 1), 'paper', pp, M(0, -0.12, 0)); for (const s of [-1, 1]) { k.add(geo.rbox(0.12, 1.7, 6.2, 0.04, 1), 'paper', pp, M(s * 2.05, -0.25, 0, 0, 0, -s * 0.32)); for (const e of [-1, 1]) k.add(geo.rbox(0.12, 1.9, 2.9, 0.04, 1), 'paper', '#e6d8bc', M(s * 1.05, -0.05, e * 4.05, 0, s * e * -0.82, -s * 0.2)); } for (let i = 0; i < 9; i++) for (const s of [-1, 1]) k.add(geo.rbox(0.03, 0.07, 0.5 + (i * 7 % 5) * 0.14, 0.01, 1), 'plain', '#8a7a74', M(s * 2.2, -0.12 - (i % 3) * 0.24, -2.4 + (i / 3 | 0) * 1.9, 0, 0, -s * 0.32));
-      k.add(new THREE.ConeGeometry(1.5, 2.9, 4, 1).rotateY(PI / 4).scale(0.16, 1, 1.25), 'paper', pp, M(0, 1.5, -3.6)); k.add(geo.cyl(8), 'wood', '#b98d5a', M(0, 2.2, -3.6, 0, 0, 0, 0.06, 4.2, 0.06)); k.add(softBox(0.06, 0.6, 1.0, 0.03, 0.1), 'felt', '#c9503f', M(0, 4.0, -3.05)); }, { move: t => [0, T.y + 0.45 + Math.sin(t * 1.3) * 0.06, S.z - z0] });
-    this.ents.push({ fixed: (t, dt) => { const on = this.p?.ground === c; S.idle = on ? 0 : S.idle + dt; let w = on ? -(o.v || 6.6) : S.idle > 2.2 && S.z < z0 - 0.1 ? 13 : 0; const low = T.y < lerp(T.lo, T.hi, 0.72), nz = S.z + (w < 0 ? -3.6 : 0); if (w < 0 && low && rocks.some(([r, h]) => nz - r < h && nz - r > -h - 7)) w = 0; if (S.z <= z1 && w < 0) w = 0; S.v += clamp(w - S.v, -dt * 9, dt * (w === 0 ? 40 : 12)); S.z = clamp(S.z + S.v * dt, z1, z0); }, reset: () => { S.z = z0; S.v = 0; } }); return S;
+      k.add(new THREE.ConeGeometry(1.5, 2.9, 4, 1).rotateY(PI / 4).scale(0.16, 1, 1.25), 'paper', pp, M(0, 1.5, -3.6));
+    }, { move: t => {
+      const sea = T.y + 0.45 + Math.sin(t * 1.3) * 0.06;
+      const y = !S.free ? o.bed + 0.6 : o.bed != null && S.z > z0 - 8 ? Math.max(o.bed + 0.6, sea) : sea;
+      return [0, y, S.z - z0];
+    } });
+    // 搁浅时只让旗尖冒出水面，升起时把长桅杆收短，才钻得过被单。
+    const mast = new Kit();
+    mast.add(geo.cyl(8), 'wood', '#b98d5a', M(0, 2.2, -3.6, 0, 0, 0, 0.06, 4.2, 0.06));
+    mast.add(softBox(1.45, 0.68, 0.08, 0.035, 0.1), 'felt', '#ffbe3d', M(0.74, 3.96, -3.6));
+    mast.add(starGeo(0.27, 0.15, 0.06, 0.02), 'felt', '#bf4145', M(0.72, 3.96, -3.52));
+    const flag = mast.build(); c.ent.holder.add(flag);
+    this.ents.push({ tick: () => { flag.scale.y = S.go ? 1 : 1 + clamp((-c.y + 1) / 5.6); } });
+    c.ent.fixed(0); c.begin();
+    this.ents.push({ fixed: (t, dt) => { if (!S.go) return; const on = this.p?.ground === c; S.idle = on ? 0 : S.idle + dt; let w = on ? -(o.v || 6.6) : S.idle > 2.2 && S.z < z0 - 0.1 ? 13 : 0; const low = T.y < lerp(T.lo, T.hi, 0.72), nz = S.z + (w < 0 ? -3.6 : 0); if (w < 0 && low && rocks.some(([r, h]) => nz - r < h && nz - r > -h - 7)) w = 0; if (S.z <= z1 && w < 0) w = 0; S.v += clamp(w - S.v, -dt * 9, dt * (w === 0 ? 40 : 12)); S.z = clamp(S.z + S.v * dt, z1, z0); }, reset: () => { S.z = z0; S.v = 0; } }); return S;
   },
 
   // ---------- 翻面 ----------
@@ -54,6 +89,85 @@ Object.assign(Level.prototype, {
     const got = quiet => { if (S.done) return; S.done = true; g.visible = false; if (!quiet) { this.emit?.('star'); this.game?.puff(x, y + 1.3, z, 22, { c: ph ? ['#a9c0ff', '#e6ecff'] : ['#ffc36a', '#fff0c8'], v: 5, up: 2, s: 0.14, life: 0.8 }); } fn?.(!!quiet); };
     this.drive(() => { const p = this.p; if (S.done || !p || this.world.phase !== ph) return; const dx = p.x - x, dy = p.y + 0.75 - y - 1.3, dz = p.z - z; if (dx * dx + dy * dy * 0.6 + dz * dz < 2.4) got(); });
     this.ents.push({ tick: dt => { if (S.done) return; const on = this.world.phase === ph; q += ((on ? 1 : 0) - q) * Math.min(1, dt * 8); sol.visible = q > 0.05; sol.scale.setScalar(Math.max(0.01, q)); gh.visible = q < 0.95; gh.rotation.y = Math.atan2(BEAR.value.x - x, BEAR.value.z - z); h.material.opacity = (0.12 + q * 0.4) * (0.8 + Math.sin(this.t * 2.6) * 0.2); sol.rotation.y = this.t * 1.1; g.position.y = y + 1.3 + Math.sin(this.t * 1.8 + x) * 0.14; } }); this.mem(() => S.done ? 1 : 0, () => got(true)); return S;
+  },
+  /** 门口、云、礁石、远岸。每站等两秒半，四秒扫过四分之一圈。 */
+  beamRide(x, y, z) {
+    const S = { t: 0, a: PI / 2, lit: false }, span = 6.5, end = span * 3;
+    const c = S.c = this.place(x, y, z, { hx: 1.8, hz: 18, h: 0.4, r: 0.16 }, k => {
+      k.add(geo.rbox(3.6, 0.4, 36, 0.14, 2), 'lum', '#fff0bc', M(0, -0.2, 0));
+      for (const s of [-1, 1]) {
+        for (let j = 0; j < 53; j++) k.add(geo.stitch(), 'glow', '#ffb53e', M(1.62 * s, 0.02, -17.5 + j * 0.67, 0, PI / 2, 0, 1));
+        // 同一道光里，一边是晴晴的影子，另一边是阿眠。
+        const ink = s < 0 ? '#c7693b' : '#5365aa', u = s * 0.82;
+        k.add(geo.sphere(2), 'felt', ink, M(u, 0.02, -11, 0, 0, 0, 0.45, 0.025, 0.86));
+        for (const j of [-1, 1]) k.add(geo.sphere(1), 'felt', ink, M(u + j * 0.14, 0.02, -12, 0, -j * 0.55, 0, 0.17, 0.025, 0.48));
+        k.add(geo.cyl(10), 'plain', '#fff6db', M(u - s * 0.19, 0.055, -10.56, 0, 0, 0, 0.09, 0.018, 0.09));
+      }
+    }, { phase: 1, move: () => [Math.sin(S.a) * 26, 0, Math.cos(S.a) * 26, S.a] });
+    c.ent.ghostG.visible = false;
+    c.ent.tick = () => { c.ent.g.visible = this.world.phase === 1; };
+    const stars = [PI / 4, -3 * PI / 4].map(a => {
+      // 星星下面缀了一串小珠子，站在光的外沿也得跳。
+      const X = x + Math.sin(a) * 26, Z = z + Math.cos(a) * 26;
+      return this.place(X, y + 1.05, Z, { hx: 0.34, hz: 17.8, r: 0.2, h: 1.05, noGrab: true }, k => {
+        k.add(starGeo(0.86, 0.46, 0.4), 'lum', '#ff9652', M(0, -0.3, -12, 0, PI / 2, 0.24));
+        k.add(geo.cyl(6), 'thread', '#ffe7ab', M(0, 8.5, -12, 0, 0, 0, 0.022, 16, 0.022));
+        k.add(geo.cyl(8), 'thread', '#db654c', M(0, -0.55, 0, PI / 2, 0, 0, 0.11, 35.6, 0.11));
+        for (let j = -17; j <= 17; j++) if (j !== -12) k.add(geo.sphere(1), 'button', j % 2 ? '#f5a04c' : '#d64e5c', M(0, -0.54, j, 0, 0, 0, 0.3));
+      }, { yaw: a, dyn: true });
+    });
+    function show() {
+      c.on = c.ent.holder.visible = S.lit;
+      for (const star of stars) star.on = star.ent.holder.visible = S.lit;
+    }
+    S.reset = () => {
+      const ashore = S.lit && this.game.cp.z < -75;
+      S.a = ashore ? -PI : PI / 2; S.t = ashore ? end : 0;
+      S.riding = false; c.ent.fixed(0); c.begin(); show();
+    };
+    S.reset(); this.ents.push({ reset: S.reset });
+    const d = {};
+    this.drive((t, dt) => {
+      const p = this.p;
+      if (!S.lit) return;
+      if (p.ground) S.riding = p.ground === c;
+      if (!S.riding || this.world.phase !== 1 || p.y < y - 0.6) return;
+      S.t = Math.min(end, S.t + dt);
+      const i = Math.floor(S.t / span), f = ss((S.t - span * i - 2.5) / 4);
+      S.a = (1 - i - f) * PI / 2; c.ent.fixed(t);
+      // 离地后保留玩家自己的速度，只把平台带来的那一部分沿圆弧转过去。
+      if (!p.ground && p.cx * p.cx + p.cz * p.cz > 0.001) {
+        c.delta(p.x, p.z, d);
+        p.vx += d.x / dt - p.cx; p.vz += d.z / dt - p.cz; p.cx = d.x / dt; p.cz = d.z / dt;
+      }
+    });
+    return S;
+  },
+  /** 布墙的原点在顶端。把布挂到墙脚的铰链上，从最里面一圈开始放平。 */
+  petals(rooms) {
+    const S = { open: false, t: 0 }, layers = rooms.slice().reverse().map(room => room.map(([c, side]) => {
+      const e = c.ent, foot = new THREE.Group(); foot.position.y = -c.h; e.holder.add(foot);
+      foot.add(e.g); e.g.position.y = c.h; c.noGrab = true;
+      return { c, e, foot, side };
+    }));
+    const fold = () => layers.forEach((row, i) => {
+      const a = ss((S.t - i * 0.48) / 0.92);
+      for (const { c, e, foot, side } of row) {
+        foot.rotation.x = side * a * PI / 2;
+        // 落地后将厚布压平，错开每一层的包边，避免褶皱彼此穿透。
+        e.g.scale.z = 1 - 0.925 * a;
+        foot.position.y = -c.h + a * (0.034 + i * 0.032);
+      }
+    });
+    S.start = quiet => {
+      S.open = true; S.t = quiet ? 3 : 0;
+      for (const row of layers) for (const { c, e } of row) {
+        c.on = false; e.tick = null; e.g.visible = true; e.g.scale.setScalar(1); e.ghostG.visible = false;
+      }
+      fold();
+    };
+    this.drive((t, dt) => { if (S.open && S.t < 3) { S.t += dt; fold(); } });
+    this.mem(() => +S.open, () => S.start(true)); return S;
   },
   /** 缝出来的路：先藏着，open() 以后一块一块冒出来。pts 是 [x,y,z,宽,长] */
   sewn(pts, o = {}) {
