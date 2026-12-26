@@ -1,5 +1,5 @@
 // 第三关「翻面海」：同一片海有白天和夜里两面。陪一条双面布鱼（白天叫晴晴，夜里叫阿眠，它们从没见过对方），一路翻着面走到小满床边。
-// 六章：两面滩（学会翻面）→ 一墙之隔（穿布墙、走墙头）→ 涨潮落潮（潮汐、浮圈、纸船）→ 线轴灯塔（翻页垫，绕着往上爬）→ 别回头（灰只在夜里醒着）→ 天黑才看得见（全用上，翻到夜里走完星路）。
+// 六章：两面滩（学会翻面）→ 套娃房子（把布墙翻成花）→ 涨潮落潮（潮汐、浮圈、纸船）→ 线轴灯塔（翻页垫，绕着往上爬）→ 别回头（灰只在夜里醒着）→ 天黑才看得见（全用上，翻到夜里走完星路）。
 // 每一章单独加载；前进方向基本是 -Z。橙色格子布白天结实，蓝色圆点布夜里结实。
 import * as THREE from './vendor/three.js';
 import './props.js';
@@ -56,7 +56,7 @@ const C1 = {
 
 // ------------------------------------------------------------------ 第二章
 const C2 = {
-  name: '一墙之隔', chSub: '推不开的墙，翻个面就过去了', seed: 43, music: { root: 62, bpm: 90, mode: 2 },
+  name: '套娃房子', rev: 1, chSub: '晴晴和阿眠，中间隔了几层布？', seed: 43, music: { root: 62, bpm: 90, mode: 2 },
   hints: [],
   build(L) {
     const { nook, near, door } = parts(L), { sun, moon, wl, both } = kit(L), R = L.R = {}; L.spawn = { x: 0, y: 0, z: 1.4, yaw: PI, pitch: 0.2, back: 1 }; L.scenery(20, -190); L.sea(-12.6, 60, -320);
@@ -70,13 +70,103 @@ const C2 = {
     L.pad(0, 19, -98.4, 14, 11, { pat: 'plaid', c: '#c9a4d0' }); L.check(-4.8, 19, -95.4); nook([5.4, 19, -101.6]); L.tree(5, 19, -95.4, 0.85); L.zone(0, 21, -97, 7, 4, 4, () => b.go([[5, 10, -78], [6, 18, -90], [3, 19, -100.4]], null, 12)); near(0, 19, -98, 4.6, g => g.talk(L.world.phase ? '桥上的墙会走。' : '桥上的墙会走路！看准颜色，跑！'));
     // 会走的墙
     L.ruler(0, 19, -116.2, 4.6, 25.4, { c: '#d9a86a' }); const walk = (z, ph, o) => wl(0, 24.6, z, 5.6, 5.6, ph, { cam: false, move: t => [0, 0, Math.sin(t * 1.1 + o) * 2.4] }); walk(-109.4, S, 0); walk(-116.2, N, 2.1); walk(-123, S, 4.2); L.line(0, 19, -106, 0, 19, -127, 4);
-    // 布墙院子：三间小屋，各藏一根线头
-    const Y = 19, Q = -150; L.pad(0, Y, Q, 42, 42, { pat: 'quilt_dream', r: 1.6 }); L.check(-5, Y, -131.4); nook([-18, Y, -132], [18.4, Y, -132], [18.4, Y, -168], [-18.4, Y, -168.4]); L.tree(-17.6, Y, -148, 1.1); L.tree(17.4, Y, -151.8, 1.1); L.tree(17, Y, -165, 0.9);
-    const room = (x, z, w, d, ph, h = 7) => { wl(x, Y + h, z + d / 2, w, h, ph); wl(x, Y + h, z - d / 2, w, h, ph); for (const s of [-1, 1]) L.wall(x + s * w / 2, Y + h, z, d, 0.9, h, { phase: ph, pat: ph ? 'dots' : 'plaid', c: ph ? DARK : DAY, cam: true, cloth: 1, yaw: PI / 2 }); };
-    const pick = job(L, 3, { part: n => L.game?.talk(n === 1 ? (L.world.phase ? '一根。' : '一根啦！') : (L.world.phase ? '再来一根。' : '还差一根！')), cut: () => [{ from: [-13, 32, -152], look: [0, 18, -182], time: 4.2, say: L.world.phase ? ['缝上了。', '……你说，墙要是能一直睡着就好了。'] : ['缝上啦！', '唉，要是我和阿眠中间那堵墙，也能这么翻过去就好了。'], fn: () => b.go([[3, 26, -160], [4, 24, -178], [4, 19, -197]], null, 13) }], done: q => { R.br.open(q); if (q) b.put(4, 19, -197); } });
-    room(-11.4, -140, 9, 8.6, S); R.t1 = L.thread(-11.4, Y, -140, S, pick); room(11.4, -141, 13, 12.6, S); room(11.4, -141, 5.4, 5.4, N, 5.8); R.t2 = L.thread(11.4, Y, -141, N, pick); for (const s of [-1, 1]) L.wall(s * 4.4, Y + 8, -161, 0.9, 17, 8, { pat: 'quilt_dream', cam: true }); wl(0, Y + 7.4, -169, 8, 7.4, S); wl(0, Y + 7.4, -153.6, 8, 7.4, N); wl(0, Y + 7.4, -158, 8, 7.4, S); wl(0, Y + 7.4, -162.4, 8, 7.4, N); L.bunny(-2, -155.8, 2, -155.8, Y); L.bunny(2, -160.2, -2, -160.2, Y); R.t3 = L.thread(0, Y, -166, N, pick);
-    L.zone(0, Y + 2, -131, 8, 4, 3, g => { b.put(2.6, Y, -134.4, 0.2); g.cine([{ from: [-20, 36, -126], look: [0, 19, -152], time: 4, say: L.world.phase ? ['三间屋子，三根线头。', '进得去的那一面，看不见；看得见的那一面，出不来。'] : ['三间屋子，三根线头！', '白天进不去，夜里看不见……哎呀，你自己琢磨吧！'] }]); });
+    // 四层屋子共用一个中心，每一面墙都能从另一面穿过去。
+    const Y = 19, Q = -150, g = L.game, clutter = [];
+    L.pad(0, Y, Q, 42, 42, { pat: 'quilt_dream', r: 1.6 }); L.check(-4.6, Y, -132.1);
+    nook([-18, Y, -132], [18.4, Y, -132], [18.4, Y, -168], [-18.4, Y, -168.4]);
+    const room = (w, ph, h = 7.4) => {
+      const row = [];
+      for (const s of [-1, 1]) {
+        row.push([wl(0, Y + h, Q + s * w / 2, w, h, ph, { cam: false }), s]);
+        row.push([wl(s * w / 2, Y + h, Q, w - 0.9, h, ph, { yaw: PI / 2, cam: false }), s]);
+      }
+      return row;
+    };
+    R.rooms = [room(32, S), room(25, N), room(18, S), room(11, N)]; R.flower = L.petals(R.rooms);
+    // 两面都有的枕头从正面一直垒到侧墙。沿着它们绕到背面。
+    function pile(x, z, w, d) {
+      for (let i = 0; i < 4; i++) {
+        const c = L.cushion(x, Y + (i + 1) * 1.6, z, w, d, { dyn: true, h: 1.6, plain: true, c: ['#e49b97', '#eed5a8', '#89bbad', '#eab5c4'][i], pat: i % 2 ? 'stripe' : 'knit' });
+        c.noGrab = true; clutter.push(c);
+      }
+    }
+    for (const s of [-1, 0, 1]) pile(8.7 * s, Q + 14.25, 8.6, 2.2);
+    for (const s of [-1, 1]) {
+      pile(s * 13.6, Q + 5.4, 1.1, 15.4);
+      L.bunny(s * 10.7, Q - 10.4, s * 10.7, Q + 9.6, Y, 3.6);
+      for (const z of [-134.9, -139, -144, -149, -154]) L.btn(s * 14.8, Y, z);
+    }
+    // 第三条夹道里，脚下的针脚沿着墙走。夜里这堵墙会推人，翻到白天就能穿过去。
+    R.walk = wl(0, Y + 6.8, Q - 7.25, 2.2, 6.8, N, { cam: false, yaw: PI / 2, move: t => [Math.sin(t * 0.72) * 7.9, 0, 0] });
+    clutter.push(R.walk); L.line(-7, Y, Q - 7.25, 7, Y, Q - 7.25, 6);
+    // 四张纸依次泛黄。最后两封信压在同一只枕头下，一面一封。
+    const words = ['给阿眠：别怕黑，黑的时候有我。', '给晴晴：我不怕黑。我怕你找不到我。', '给阿眠：你睡着的时候，我数了你的鳞。', '给晴晴：我醒着的时候，数了你的。一样多。'];
+    const paper = (k, n, x, y, z, a) => {
+      k.add(geo.rbox(1.58, 1.18, 0.06, 0.03, 1), 'felt', ['#fffdea', '#fbe9be', '#f1cf91', '#e3b675'][n], M(x, y, z, a));
+      for (let j = 0; j < 3; j++) {
+        const h = 0.21 - j * 0.24; k.add(geo.rbox(1.04 - j * 0.13, 0.055, 0.045, 0.02, 1), 'thread', n % 2 ? '#374a95' : '#ac3c35', M(x, y + h * Math.cos(a) - 0.05 * Math.sin(a), z + h * Math.sin(a) + 0.05 * Math.cos(a), a));
+      }
+    };
+    const marks = [], letters = [[0, -15.22], [-7, -11.7], [-4.6, -8.22], [0, -4.72]];
+    letters.forEach(([x, z], i) => {
+      const c = R.rooms[i][0][0]; // 后墙的内侧朝 +Z
+      const k = new L.KitClass(); paper(k, i, x, 2.2 - c.h, Q + z - c.z, 0);
+      const mark = halo(i % 2 ? '#94bcff' : '#ffdf82', 3, 0.62); mark.position.set(x, 2.2 - c.h, Q + z - c.z + 0.1);
+      c.ent.g.add(k.build(), mark); marks.push(mark);
+    });
+    L.cushion(0, Y + 0.46, Q, 4.6, 5.8, { h: 0.65, c: '#ebafad', pat: 'stripe' });
+    L.cushion(0, Y + 0.94, Q - 1.75, 3.2, 1.55, { h: 0.48, c: '#fff3e4', pat: 'knit' });
+    const sheets = [S, N].map(ph => {
+      const k = new L.KitClass(); paper(k, 2 + ph, ph ? 1.22 : -1.22, 0, 0.66, -PI / 2);
+      const note = k.build(); note.position.set(0, Y + 0.52, Q - 1.75); L.root.add(note); return note;
+    });
+    R.read = 0;
+    L.zone(0, Y + 2, -131, 8, 4, 3, () => {
+      if (R.entered || R.flower.open) return;
+      R.entered = true; b.put(3.6, Y, -132, 0.2);
+      g.c.pitch = 1.27; // 鸟瞰过场收尾时保持俯视，别让枕头挡住两边的小路
+      g.cine({ from: [-13, 53, -123], look: [0, Y, Q], time: 3.4, say: ['枕头后面，还藏着一间。', '最里面那张床，谁在睡？'] });
+    });
     R.br = L.sewn([0, 1, 2, 3, 4, 5].map(i => [-9 + i * 1.8, Y, -173.6 - i * 3.6, 4.2, 3.5])); L.pad(2, Y, -200, 14, 12, { pat: 'dots', c: '#b9a6d8' }); L.check(-3, Y, -196.6); nook([7, Y, -203.6]); L.portal(2, Y, -204, 0, { c: '#4f9c94' }); both(2, Y, -199, 5, ['闻到了吗？咸咸的。', '前面的海是活的，我一醒，它就涨上来！'], ['前面的海会退。', '……退下去以后，底下有些东西，你该看看。']);
+    function clear() {
+      for (const c of clutter) { c.on = false; c.ent.holder.visible = false; }
+      // 字条跟着墙放平，不再悬着发光
+      for (const mark of marks) mark.visible = false;
+    }
+    L.mem(() => [R.read, !!R.entered], q => {
+      [R.read, R.entered] = q;
+      if (R.flower.open) { clear(); R.br.open(true); b.put(4, Y, -197); }
+      else if (R.entered || g.cp.z < -128) b.put(3.6, Y, -132, 0.2);
+      else if (g.cp.y >= 19) b.put(3, Y, -100.4);
+      else if (g.cp.y > 0) b.put(3.6, 2.6, -66.4);
+      else if (g.cp.z < -15) b.put(4.4, 0, -25.6);
+    });
+    let last = S;
+    L.drive(() => {
+      const p = L.p, ph = L.world.phase, flip = last !== ph, x = p.x, z = p.z - Q;
+      last = ph; sheets.forEach((e, i) => { e.visible = i === ph; });
+      if (R.flower.open) {
+        L.gaze = null;
+        if (!R.br.on && R.flower.t > 2.32) { R.br.open(false); b.go([[3, 28, -160], [4, 24, -178], [4, 19, -197]], null, 13); }
+        return;
+      }
+      const inside = Math.max(Math.abs(x), Math.abs(z)) < 22.5 && Math.abs(p.y - Y) < 9;
+      L.gaze = inside ? { yaw: 0, pitch: 1.37, k: 2.6 } : null;
+      if (!inside) return;
+      g.c.wide = 0.65;
+      if (flip && Math.abs(x) < 2.7 && Math.abs(z) < 3.4 && p.y < Y + 3) {
+        R.flower.start(false); clear(); g.mill(1, 1);
+        const say = ph ? '……嗯。一直都是。' : '原来……中间只隔着一层布啊。';
+        g.cine({ from: [-12, 65, -133], look: [0, Y, Q], time: 4.4, say: [say] }, true);
+        return;
+      }
+      for (let i = ph; i < 4; i += 2) {
+        const [u, v] = letters[i];
+        if (!(R.read & 1 << i) && z >= v - 0.06 && Math.hypot(x - u, z - v) < 3.45) {
+          R.read |= 1 << i; g.talk(words[i]); g.snd.play('btn'); break;
+        }
+      }
+    });
     far(L, [[-26, 24, -40, 'cloud', 2.8], [26, 30, -70, 'star', 1.8, '#ffd98a'], [-28, 42, -110, 'star', 1.8, '#ffc4d4'], [30, 46, -150, 'cloud', 3.2], [-28, 48, -190, 'cloud', 3]]); L.killY = () => { const y = L.game?.cp?.y ?? 0; return y > 10 ? y - 14 : -11.4; };
   },
 };

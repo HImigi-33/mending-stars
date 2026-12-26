@@ -55,6 +55,32 @@ Object.assign(Level.prototype, {
     this.drive(() => { const p = this.p; if (S.done || !p || this.world.phase !== ph) return; const dx = p.x - x, dy = p.y + 0.75 - y - 1.3, dz = p.z - z; if (dx * dx + dy * dy * 0.6 + dz * dz < 2.4) got(); });
     this.ents.push({ tick: dt => { if (S.done) return; const on = this.world.phase === ph; q += ((on ? 1 : 0) - q) * Math.min(1, dt * 8); sol.visible = q > 0.05; sol.scale.setScalar(Math.max(0.01, q)); gh.visible = q < 0.95; gh.rotation.y = Math.atan2(BEAR.value.x - x, BEAR.value.z - z); h.material.opacity = (0.12 + q * 0.4) * (0.8 + Math.sin(this.t * 2.6) * 0.2); sol.rotation.y = this.t * 1.1; g.position.y = y + 1.3 + Math.sin(this.t * 1.8 + x) * 0.14; } }); this.mem(() => S.done ? 1 : 0, () => got(true)); return S;
   },
+  /** 布墙的原点在顶端。把布挂到墙脚的铰链上，从最里面一圈开始放平。 */
+  petals(rooms) {
+    const S = { open: false, t: 0 }, layers = rooms.slice().reverse().map(room => room.map(([c, side]) => {
+      const e = c.ent, foot = new THREE.Group(); foot.position.y = -c.h; e.holder.add(foot);
+      foot.add(e.g); e.g.position.y = c.h; c.noGrab = true;
+      return { c, e, foot, side };
+    }));
+    const fold = () => layers.forEach((row, i) => {
+      const a = ss((S.t - i * 0.48) / 0.92);
+      for (const { c, e, foot, side } of row) {
+        foot.rotation.x = side * a * PI / 2;
+        // 落地后将厚布压平，错开每一层的包边，避免褶皱彼此穿透。
+        e.g.scale.z = 1 - 0.925 * a;
+        foot.position.y = -c.h + a * (0.034 + i * 0.032);
+      }
+    });
+    S.start = quiet => {
+      S.open = true; S.t = quiet ? 3 : 0;
+      for (const row of layers) for (const { c, e } of row) {
+        c.on = false; e.tick = null; e.g.visible = true; e.g.scale.setScalar(1); e.ghostG.visible = false;
+      }
+      fold();
+    };
+    this.drive((t, dt) => { if (S.open && S.t < 3) { S.t += dt; fold(); } });
+    this.mem(() => +S.open, () => S.start(true)); return S;
+  },
   /** 缝出来的路：先藏着，open() 以后一块一块冒出来。pts 是 [x,y,z,宽,长] */
   sewn(pts, o = {}) {
     const S = { on: false, a: -1, list: pts.map(([x, y, z, w = 3.6, d = w], i) => { const c = this.place(x, y, z, { hx: w / 2, hz: d / 2, r: o.star ? w / 2 : 0.5, h: 0.6 }, k => { if (o.draw) return o.draw(k, i, w, d); k.add(softBox(w, 0.6, d, 0.24, 0.2), ['plaid', 'dots', 'stripe'][i % 3], o.c?.[i % o.c.length] || this.pal.colors[i % this.pal.colors.length], M(0, -0.3, 0), { ao: 0.2 }); for (const e of [-1, 1]) for (let j = 0; j < Math.round(w / 0.55); j++) k.add(geo.stitch(), 'thread', CREAM, M(-w / 2 + 0.4 + j * 0.55, 0.03, e * (d / 2 - 0.05), 0, PI / 2, 0, 0.9), { size: 0.3 }); }, { dyn: true }); c.on = false; c.ent.holder.visible = false; return { c, y }; }) };
