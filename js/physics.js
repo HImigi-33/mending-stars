@@ -78,7 +78,11 @@ export class World {
   blow(x, y, z, o) {
     o.x = o.z = o.k = 0; o.lift = false; let lk = 0;
     for (const g of this.gusts) {
-      if (!(g.k > 0.01)) continue; const dx = x - g.x, dz = z - g.z, a = dx * g.dx + dz * g.dz; if (a < 0 || a > g.len || Math.abs(dx * g.dz - dz * g.dx) > g.hw) continue;
+      if (!(g.k > 0.01)) continue; const dx = x - g.x, dz = z - g.z;
+      if (g.ring) { // 绕着圆心打转的风：顺着圈推，再往圈中间收一点
+        const d = Math.hypot(dx, dz) || 1, e = g.ring - d; if (Math.abs(e) > g.hw || y < g.y - g.hh * 1.5 || y > g.y + g.hh) continue; const u = dx / d, w = dz / d, q = e * 1.1 - g.v * g.v / g.ring * 0.22; o.x += (w * g.dir * g.v + u * q) * g.k; o.z += (-u * g.dir * g.v + w * q) * g.k; if (g.k > o.k) o.k = g.k; if (g.k > lk) { lk = g.k; o.y = g.y; o.lift = true; } continue;
+      }
+      const a = dx * g.dx + dz * g.dz; if (a < 0 || a > g.len || Math.abs(dx * g.dz - dz * g.dx) > g.hw) continue;
       const c = g.y + a * (g.slope || 0); if (y < c - g.hh * (g.lift ? 1.5 : 1) || y > c + g.hh) continue; if (g.shade && g.shade.some(s => s.a > 0 && a > s.a && a < s.a + s.len && Math.abs(dx * g.dz - dz * g.dx - s.c) < s.hw && y < s.y)) continue; const f = g.k * Math.min(1, (g.len - a) / 2 + 0.2);
       o.x += g.dx * g.v * f; o.z += g.dz * g.v * f; if (f > o.k) o.k = f; if (g.lift && f > lk) { lk = f; o.y = c; o.lift = true; }
     }
@@ -169,7 +173,7 @@ export class Player {
     if (g) {
       if (!w.solid(g)) { this.leave(); this.coyote = T.coyote; }
       else {
-        const d = g.delta(this.x, this.z, this.d);
+        const d = g.delta(this.x, this.z, this.d); if (Math.abs(d.x) + Math.abs(d.z) > 2) d.x = d.y = d.z = 0; // 平台瞬移（读档摆机关）时不带人，免得把人甩飞
         this.x += d.x; this.z += d.z; this.y += d.y; this.yaw += d.yaw;
         this.pvx = d.x / dt; this.pvy = d.y / dt; this.pvz = d.z / dt;
       }
