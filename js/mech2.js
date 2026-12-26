@@ -3,7 +3,7 @@
 import * as THREE from './vendor/three.js';
 import { Collider } from './physics.js';
 import { Level } from './level.js';
-import { Kit, M, toon, tex, geo, halo, furry, starGeo, BEAR, TIME } from './art.js';
+import { Kit, M, mat, toon, tex, geo, halo, furry, starGeo, BEAR, TIME } from './art.js';
 import { tube, lathe, softBox, weld, nf, tint } from './props.js';
 
 const TAU = Math.PI * 2, PI = Math.PI, v = (x, y, z) => new THREE.Vector3(x, y, z), lerp = (a, b, k) => a + (b - a) * k, clamp = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x, ss = x => { x = clamp(x); return x * x * (3 - 2 * x); }, wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
@@ -93,8 +93,10 @@ Object.assign(Level.prototype, {
   /** 发条钥匙：扑三下拧到头。拧紧了就不再动，fn(quiet) */
   key(x, y, z, fn, o = {}) {
     const N = o.n || 2, K = { x, y, z, n: 0, done: false, cool: 0, a: 0, to: 0 }, c = o.c || '#d3922c', col = new Collider({ x, y: y + 1.9, z, hx: 0.66, hz: 0.66, r: 0.66, h: 1.9, noGrab: true }); this.world.colliders.push(col); const k = new Kit(), w = new Kit(); k.add(this.disc(0.95, 0.24, 0.08), 'wood', '#8a4a34', M(0, 0.12, 0)); k.add(lathe([[0.62, 0.2], [0.5, 0.42], [0.42, 0.9], [0.5, 1.0], [0, 1.02]], 24), 'metal', BRASS); w.add(geo.cyl(16), 'metal', BRASS, M(0, 1.3, 0, 0, 0, 0, 0.14, 0.7, 0.14)); for (const s of [-1, 1]) w.add(geo.torus(1, 0.2, 28, 10), 'metal', c === '#d3922c' ? '#e3b866' : BRASS, M(s * 0.5, 2.0, 0, 0, 0, 0, 0.44, 0.5, 0.5)); w.add(geo.rbox(0.5, 0.34, 0.2, 0.08, 2), 'metal', BRASS, M(0, 1.84, 0)); const g = k.build(), wg = w.build(); g.add(wg); const hl = halo('#ffd58a', 5, 0.4); hl.position.y = 1.7; g.add(hl); g.position.set(x, y, z); this.root.add(g);
-    const fin = quiet => { K.done = true; K.n = N; hl.visible = false; fn?.(quiet); }; col.hit = () => { if (K.done || K.cool > 0) return 'bounce'; K.cool = 0.4; K.n++; K.to += PI * 1.25; this.emit?.('wind'); this.game?.puff(x, y + 1.6, z, 8, { v: 3, up: 1, s: 0.12, c: ['#ffe9a8', '#fff3c4'] }); if (K.n >= N) { this.emit?.('check'); fin(false); } return 'bounce'; }; this.drive((t, dt) => { K.cool -= dt; });
-    this.ents.push({ tick: dt => { K.a += (K.to - K.a) * Math.min(1, dt * 7); wg.rotation.y = K.a + (!K.done && near(x, z, 5) ? Math.sin(this.t * 9) * 0.08 : 0); hl.material.opacity = 0.2 + Math.max(0, Math.sin(this.t * 2.2)) * 0.2; } }); this.mem(() => K.done ? 1 : 0, q => { if (q) fin(true); }); return K;
+    // 广场的大钥匙拧好后收进底座，让出上木马的台阶
+    if (o.stow) { g.scale.setScalar(1.2); col.h = 2.28; col.y = y + col.h; col.begin(); }
+    const fin = quiet => { K.done = true; K.n = N; hl.visible = false; if (o.stow) { col.on = false; g.visible = false; } fn?.(quiet); }; col.hit = () => { if (K.done || K.cool > 0) return 'bounce'; K.cool = 0.4; K.n++; K.to += PI * 1.25; this.emit?.('wind'); this.game?.puff(x, y + 1.6, z, 8, { v: 3, up: 1, s: 0.12, c: ['#ffe9a8', '#fff3c4'] }); if (K.n >= N) { this.emit?.('check'); fin(false); } return 'bounce'; }; this.drive((t, dt) => { K.cool -= dt; });
+    this.ents.push({ tick: dt => { K.a += (K.to - K.a) * Math.min(1, dt * 7); wg.rotation.y = K.a + (!K.done && near(x, z, 5) ? Math.sin(this.t * 9) * 0.08 : 0); hl.material.opacity = 0.2 + Math.max(0, Math.sin(this.t * 2.2)) * 0.2; } }); if (o.stow) this.mem(() => K.n, n => { K.n = n; K.a = K.to = n * PI * 1.25; if (n >= N) fin(true); }); else this.mem(() => K.done ? 1 : 0, q => { if (q) fin(true); }); return K;
   },
 
   // ---------- 书塔、玩具屋、玩具 ----------
@@ -123,17 +125,82 @@ Object.assign(Level.prototype, {
   /** 条纹帐篷顶 */
   tent(x, y, z, r, h, c, o = {}) { this.deco(x, y, z, k => { const n = 12; for (let i = 0; i < n; i++) { const g = lathe([[0.04, h], [r * 0.3, h * 0.62], [r * 0.7, h * 0.3], [r, h * 0.06], [r * 1.02, 0]], 3), a = i / n * TAU; const q = new THREE.LatheGeometry([[0.04, h], [r * 0.3, h * 0.62], [r * 0.7, h * 0.3], [r, h * 0.06], [r * 1.02, -0.5]].map(p => new THREE.Vector2(...p)), 3, a, TAU / n); g.dispose(); k.add(q, 'felt', i % 2 ? CREAM : c); } k.add(geo.sphere(2), 'button', BRASS, M(0, h + 0.2, 0, 0, 0, 0, 0.32)); if (o.wall) { const w = o.wall; for (let i = 0; i < n; i++) k.add(new THREE.CylinderGeometry(r * 0.94, r * 0.94, w, 3, 1, true, i / n * TAU, TAU / n), 'stripe', i % 2 ? '#e8d6b4' : c, M(0, -w / 2, 0)); } }); if (o.wall) this.world.colliders.push(new Collider({ x, y: y + h * 0.4, z, hx: r * 0.95, hz: r * 0.95, r: r * 0.95, h: h * 0.4 + o.wall, noGrab: true, cam: true })); },
 
-  /** 旋转木马：底盘和顶棚都能站人，w() 是转速 */
+  /** 旋转木马。马、杆子和镜面鼓随底盘走，最外面一圈蓝布留给小熊 */
   carousel(x, y, z, r, H, w, o = {}) {
-    const S = { a: 0, v: 0 }, c = o.c || '#a8323e', n = o.n || 6; this.drive((t, dt) => { S.v += clamp(w() - S.v, -dt * 0.4, dt * 0.4); S.a += S.v * dt; }); const mv = { move: () => [0, 0, 0, S.a] };
-    S.base = this.place(x, y + 0.7, z, { hx: r, hz: r, r, h: 0.7 }, k => { k.add(this.disc(r, 0.7, 0.16), 'wood', '#b0744e', M(0, -0.35, 0), { ao: 0.2 }); k.add(this.disc(r * 0.94, 0.06, 0.02), 'stripe', '#e2c08c', M(0, 0.02, 0)); for (let i = 0; i < 28; i++) { const a = i / 28 * TAU; k.add(geo.sphere(1), 'glow', ['#ffcf86', '#ff9a8a', '#ffe9b0'][i % 3], M(Math.sin(a) * r * 1.01, -0.34, Math.cos(a) * r * 1.01, 0, 0, 0, 0.15)); }
-      for (let i = 0; i < n; i++) { const a = i / n * TAU, h = new Kit(); this.drawToy(h, 'horse', this.pal.colors[i % 6]); const m = M(Math.sin(a) * r * 0.7, 0.3 + (i % 2) * 0.5, Math.cos(a) * r * 0.7, 0, a + PI / 2, 0, 0.95); for (const [q, l] of h.b) for (const g of l) { g.applyMatrix4(m); (k.b.get(q) || k.b.set(q, []).get(q)).push(g); } k.add(geo.cyl(10), 'metal', BRASS, M(Math.sin(a) * r * 0.7, H / 2, Math.cos(a) * r * 0.7, 0, 0, 0, 0.09, H, 0.09)); } k.add(geo.cyl(24), 'quilt_toy', '#ffffff', M(0, H / 2, 0, 0, 0, 0, r * 0.2, H, r * 0.2), { size: 0.4 }); }, mv);
-    this.world.colliders.push(new Collider({ x, y: y + H, z, hx: r * 0.2, hz: r * 0.2, r: r * 0.2, h: H, noGrab: true, cam: true }));
-    for (let i = 0; i < n; i++) { // 木马跟着底盘转
-      const a0 = i / n * TAU, Y = y + 1 + (i % 2) * 0.5, at = a => [x + Math.sin(a) * r * 0.7, z + Math.cos(a) * r * 0.7, a + PI / 2], [X, Z, w0] = at(a0), cs = this.bulk(X, Y, Z, w0, 0.95, TOY.horse).map((q, j) => { q.ent = {}; return [q, TOY.horse[j]]; });
-      this.drive(() => { const [X, Z, w] = at(S.a + a0), c = Math.cos(w), n = Math.sin(w); for (const [q, [, b]] of cs) q.set(X + n * b * 0.95, q.y, Z + c * b * 0.95, w); });
+    const S = { a: 0, v: 0, seats: [], guns: [], bob: 0 }, n = o.n || 6, Y = y + 0.7, c = o.c || '#a8323e', rail = r * 0.69;
+    this.drive((t, dt) => { S.v += clamp(w() - S.v, -dt * 0.85, dt * 0.6); S.a += S.v * dt; });
+    const mv = { move: () => [0, 0, 0, S.a] };
+    S.base = this.place(x, Y, z, { hx: r, hz: r, r, h: 0.7 }, k => {
+      k.add(this.disc(r, 0.7, 0.16), 'wood', '#b0744e', M(0, -0.35, 0), { ao: 0.2 });
+      k.add(this.disc(r - 0.1, 0.04, 0.01), 'felt', '#298684', M(0, 0.01, 0));
+      for (let i = 0; i < 84; i++) { const a = i / 84 * TAU; k.add(geo.stitch(), 'thread', CREAM, M(Math.sin(a) * 8.62, 0.04, Math.cos(a) * 8.62, 0, a, 0, 1.6)); }
+      for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; k.add(starGeo(1, 0.52, 0.08, 0.05), 'felt', '#ffcf77', M(Math.sin(a) * 7.94, 0.04, Math.cos(a) * 7.94, -PI / 2, 0, a, 0.37, 0.37, 0.1)); }
+      for (let i = 0; i < n; i++) { const a = i * TAU / n - 0.116; k.add(geo.cyl(10), 'metal', BRASS, M(Math.sin(a) * rail, H / 2, Math.cos(a) * rail, 0, 0, 0, 0.082, H, 0.082)); }
+    }, mv);
+    // 马脚下的红台阶不计圈，不能躲进马群里绕过长枪
+    this.place(x, Y + 0.4, z, { hx: 6.94, hz: 6.94, r: 6.94, h: 0.4, noGrab: true }, k => {
+      k.add(this.disc(6.94, 0.4, 0.09), 'stripe', c, M(0, -0.2, 0));
+      k.add(geo.torus(1, 0.011, 72, 6), 'metal', BRASS, M(0, -0.05, 0, PI / 2, 0, 0, 6.94));
+    }, mv);
+    S.mirror = this.place(x, Y + 2.4, z, { hx: 5.2, hz: 5.2, r: 5.2, h: 2.4, noGrab: true, cam: true }, k => {
+      k.add(this.disc(5.2, 2.4, 0.12), 'metal', '#b2cddc', M(0, -1.2, 0));
+      for (const h of [-1.92, -0.05]) k.add(geo.torus(1, 0.026, 72, 8), 'metal', BRASS, M(0, h, 0, PI / 2, 0, 0, 5.16));
+      for (let i = 0; i < 24; i++) { const a = i * TAU / 24; k.add(geo.cyl(8), 'metal', BRASS, M(Math.sin(a) * 5.19, -1, Math.cos(a) * 5.19, 0, 0, 0, 0.06, 1.88, 0.06)); }
+    }, mv);
+    this.place(x, y + H + 0.7, z, { hx: 1.8, hz: 1.8, r: 1.8, h: H - 2.4, noGrab: true, cam: true }, k => k.add(geo.cyl(24), 'quilt_toy', '#ffffff', M(0, -(H - 2.4) / 2, 0, 0, 0, 0, 1.8, H - 2.4, 1.8)), mv);
+    for (let i = 0; i < n; i++) {
+      const a = i * TAU / n, k = new Kit(), s = 0.9; this.drawToy(k, 'horse', this.pal.colors[i % 6]);
+      const horse = k.build(); horse.scale.setScalar(s); horse.rotation.y = a + PI / 2; S.base.ent.holder.add(horse);
+      const cs = this.bulk(x, Y, z, 0, s, TOY.horse), post = this.bulk(x, Y, z, 0, 1, [[0, 0, 0.08, 0.08, 0, H]])[0];
+      for (const q of [...cs, post]) q.ent = {};
+      const seat = { a, horse }; S.seats.push(seat);
+      const move = () => {
+        const u = S.a + a, sn = Math.sin(u), co = Math.cos(u), h = 0.48 + S.bob * (0.36 + 0.34 * Math.sin(4 * S.a + i * PI));
+        horse.position.set(Math.sin(a) * rail, h, Math.cos(a) * rail);
+        seat.x = x + sn * rail; seat.z = z + co * rail; seat.y = Y + h + 1.72 * s; seat.yaw = u + PI / 2;
+        cs.forEach((q, j) => { const dz = TOY.horse[j][1] * s; q.set(seat.x + co * dz, Y + h + TOY.horse[j][5] * s, seat.z - sn * dz, seat.yaw); });
+        post.set(x + Math.sin(u - 0.116) * rail, Y + H, z + Math.cos(u - 0.116) * rail);
+      };
+      move(); this.drive(move);
     }
-    S.top = this.place(x, y + H + 1.5, z, { hx: r * 1.02, hz: r * 1.02, r: r * 1.02, h: 0.9 }, k => { k.add(this.disc(r * 1.02, 0.5, 0.14), 'felt', c, M(0, -0.25, 0)); for (let i = 0; i < 16; i++) k.add(new THREE.CylinderGeometry(r * 1.03, r * 1.0, 1, 3, 1, true, i / 16 * TAU, TAU / 16), 'felt', i % 2 ? CREAM : c, M(0, -0.72, 0)); for (let i = 0; i < 16; i += 2) k.add(new THREE.CylinderGeometry(r * 0.96, 0.4, 0.03, 3, 1, false, i / 16 * TAU, TAU / 16), 'felt', CREAM, M(0, 0.0, 0)); for (let i = 0; i < 24; i++) { const a = i / 24 * TAU; k.add(geo.sphere(1), 'glow', ['#ffcf86', '#ff9a8a', '#ffe9b0'][i % 3], M(Math.sin(a) * r * 1.05, -1.2, Math.cos(a) * r * 1.05, 0, 0, 0, 0.15)); } }, mv); return S;
+    S.top = this.place(x, y + H + 1.5, z, { hx: r * 1.02, hz: r * 1.02, r: r * 1.02, h: 0.9 }, k => {
+      k.add(this.disc(r * 1.02, 0.5, 0.14), 'felt', c, M(0, -0.25, 0));
+      for (let i = 0; i < 16; i++) {
+        k.add(new THREE.CylinderGeometry(r * 1.03, r, 1, 3, 1, true, i / 16 * TAU, TAU / 16), 'felt', i % 2 ? CREAM : c, M(0, -0.72, 0));
+        if (!(i % 2)) k.add(new THREE.CylinderGeometry(r * 0.96, 0.4, 0.03, 3, 1, false, i / 16 * TAU, TAU / 16), 'felt', CREAM, M(0, 0, 0));
+      }
+    }, mv);
+    // 每两盏一组，上下交错熄灭。只用一个发光材质
+    const bulb = new Kit(); bulb.add(geo.sphere(1), 'glow', '#ffdd98');
+    const lights = S.lights = new THREE.InstancedMesh(bulb.b.get('glow')[0], mat('glow'), 44);
+    for (let i = 0; i < 44; i++) { const a = Math.floor(i / 2) / 22 * TAU, d = i % 2 ? r * 1.04 : r + 0.03; lights.setMatrixAt(i, M(Math.sin(a) * d, i % 2 ? H - 0.46 : -0.34, Math.cos(a) * d, 0, 0, 0, 0.16)); }
+    lights.count = 0; lights.frustumCulled = false; S.base.ent.holder.add(lights);
+    return S;
+  },
+  /** 玩具兵站在台下。低枪跳过去，高枪底下能蹲着过 */
+  lance(x, y, z, a, high) {
+    const sn = Math.sin(a), co = Math.cos(a), col = high ? '#276b9e' : '#cc4f3f', r = 8.96, h = high ? 3.12 : 0.24;
+    this.toy('soldier', x + sn * 11.4 + co * 0.55, y - 0.7, z + co * 11.4 - sn * 0.55, a + PI, 1.12, col);
+    const bar = this.place(x + sn * r, y + (high ? 1.2 + h : 0.55), z + co * r, { hx: 0.125, hz: 2.08, h, r: 0.1, noGrab: true }, k => {
+      const b = 0.12 - h;
+      k.add(geo.rbox(0.24, 0.24, 4.16, 0.11, 2), 'felt', col, M(0, b, 0));
+      for (let j = 0; j < 7; j++) k.add(geo.cyl(10), 'thread', '#fff2c8', M(0, b, -1.78 + j * 0.56, PI / 2, 0, 0, 0.127, 0.16, 0.127));
+      k.add(geo.sphere(1), 'glow', high ? '#82e6ff' : '#ffd05a', M(0, b, -1.97, 0, 0, 0, 0.14));
+      // 红枪绣向上的箭头，蓝旗底下留一条能蹲着过去的缝
+      if (!high) for (const dz of [-1.55, -0.62, 0.31, 1.24]) for (const s of [-1, 1]) k.add(geo.rbox(0.075, 0.085, 0.29, 0.03, 1), 'glow', '#ffe39a', M(-0.116, -0.115, dz + s * 0.114, s * 0.52));
+      if (high) {
+        k.add(geo.rbox(0.09, 2.9, 4.08, 0.04, 1), 'felt', col, M(0, -1.45, 0));
+        for (const dz of [-1.97, 1.97]) k.add(geo.rbox(0.1, 2.9, 0.08, 0.035, 1), 'thread', '#ffcb63', M(0, -1.45, dz));
+        for (const dz of [-1.4, 0.52]) for (const s of [-1, 1]) k.add(geo.rbox(0.1, 0.09, 0.42, 0.04, 1), 'glow', '#ffdf70', M(-0.02, -2.32, dz + s * 0.15, -s * 0.64));
+        k.add(geo.plane(), 'ch:蹲', CREAM, M(-0.053, -1.58, -0.53, 0, -PI / 2, 0, 1.5), { uv: true });
+        for (const dz of [-1.55, 0.65, 1.46]) k.add(starGeo(1, 0.52, 0.08, 0.05), 'glow', '#ffda7a', M(-0.06, -0.56, dz, 0, -PI / 2, 0, 0.23, 0.23, 0.11));
+      }
+    }, { yaw: a, dyn: true });
+    const m = bar.ent.g, S = { a, high, bar, k: 0 }; bar.on = m.visible = false;
+    S.extend = (up, dt) => {
+      S.k = clamp(S.k + dt * (up ? 2.8 : -4)); const f = ss(S.k); bar.on = S.k === 1; m.visible = f > 0; m.scale.z = f; m.position.z = bar.hz * (1 - f);
+    };
+    return S;
   },
   /** 钉在墙上的木架子：side 是墙在哪边（-1 左，1 右，0 不画撑脚） */
   ledge(x, y, z, w, d, side, c, pat = 'dots') { return this.place(x, y, z, { hx: w / 2, hz: d / 2, h: 0.6, r: 0.15 }, k => { k.add(geo.rbox(w, 0.6, d, 0.14, 2), 'wood', '#9a6444', M(0, -0.32, 0), { ao: 0.12 }); k.add(geo.rbox(w - 1, 0.07, d - 1, 0.03, 1), pat, c || this.pick(), M(0, 0, 0)); if (side) for (const q of [-1, 1]) k.add(geo.rbox(w * 0.9, 0.36, 0.36, 0.08, 1), 'wood', '#7a4a34', M(side * 0.8, -2.4, q * d * 0.36, 0, 0, -side * 0.5)); }); },

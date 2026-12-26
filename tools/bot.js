@@ -11,6 +11,7 @@ const STEP = 1 / 120, G = 30, PI = Math.PI; export const ROUTES = [null, ROUTES2
  * {key}             扑它，直到 done（或 dead）
  * {mv, when, leap}  跳到会动的落脚处；{mv, until} 站在上面跟着走
  * {mv, fix}         抽板这种来回缩的，朝它伸出来时的位置跳
+ * {hop, crouch}    hop 可以是一次起跳或按时机起跳的函数，crouch 可以是布尔值或函数
  * {until}           在原地等；{flip} 翻到这一面；{drum} 被弹起来；{exit} 走进门里；{act} 做一件事
  */
 export function run(idx, ch, o = {}) {
@@ -40,7 +41,9 @@ export function run(idx, ch, o = {}) {
     } else if (!on && !p.hook) {
       if (p.vy > 0) inp.hold = true; const h = p.y - ty, need = d - (w.r || 1) * 0.8; if (hk) { if (p.vy < 0 && g.pickHook(inp.x, inp.z) !== hk && !(w.when && !w.when(L, p, hk))) { if (p.jumps > 0) inp.jump = true; else if (p.dashes > 0) inp.dash = true; } if (w.when && !w.when(L, p, hk)) { inp.x *= 0.2; inp.z *= 0.2; } } else if (p.vy < 1 && h < 14 && reach(h) < need) { if (p.jumps > 0) inp.jump = true; else if (p.dashes > 0 && d > 2.5) inp.dash = true; } if (tg && d < 3 && Math.abs(h) < 1 && p.dashes > 0 && !(tg.cool > -0.2)) inp.dash = true;
     }
-    if (on && w.hop) { inp.jump = true; w.hop = 0; } if (inp.jump) inp.hold = true; tick(inp);
+    if (on && w.hop) { if (typeof w.hop === 'function') inp.jump ||= w.hop(L, p); else { inp.jump = true; w.hop = 0; } }
+    inp.crouch = typeof w.crouch === 'function' ? w.crouch(L, p) : !!w.crouch;
+    if (inp.jump) inp.hold = true; tick(inp);
     if (tg) ok = tg.dead || tg.done; else if (hk) { /* 上面已经判断 */ } else if (w.until) ok = w.until(L, p, g) && (d < 1.6 || !!mv); else if (w.exit) ok = false; else if (w.drum) ok = p.vy > 14; else if (w.pass) ok = d < w.r; else ok = d < (w.r || 1.2) && p.ground && Math.abs(p.y - ty) < (mv ? 1.2 : 0.9) && (!mv || p.ground === mv);
     if (ok) { at.push(`${k}:${t.toFixed(1)}`); k++; stuck = 0; if (p.ground && !p.ground.ent && p.ground.phase < 0) cp = [k, p.x, p.y, p.z, g.phase]; }
     if (died || stuck > (w.t || 20)) { falls++; const f = q => q?.toFixed?.(1); log.push(`✗ 第${k}步 ${hk ? '环' : mv ? '动' : tg ? '扑' : ''}(${[tx, ty, tz].map(f)}) ${died ? '掉落' : '卡住'} 在 ${[p.x, p.y, p.z].map(f)} v ${[p.vx, p.vy, p.vz].map(f)} ${p.hook ? '挂着 ' + JSON.stringify(L._sw, (a, b) => typeof b === 'number' ? +b.toFixed(1) : b) : ''}${p.ledge ? '挂边' + p.ledge.c.y : ''}${p.ground ? '站' + f(p.ground.y) : ''} 面${g.phase}`); died = false; stuck = 0; if (falls > (o.falls ?? 0)) break; k = cp[0]; W.forEach(q => { q._on = false; }); p.spawn(cp[1], cp[2] + 0.05, cp[3], PI); L.respawned(); if (g.phase !== cp[4]) g.flipTo(cp[4]); }

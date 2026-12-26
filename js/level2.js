@@ -1,5 +1,5 @@
 // 第二关「停摆钟楼」：灯碎的那一刻，钟停在了三点零七分。陪守夜的发条鼠嘀嗒，把钟一座一座拧到大钟跟前。
-// 六章：三点零七分（学会甩钩索）→ 屋檐上（滑车）→ 旋转木马（发条带动的飞椅）→ 踩着拍子（嘀嗒伸缩的抽板）→ 钟肚子里（黑，钟绳）→ 走完最后半分钟（气球、皮筋环、骑秒针）。
+// 六章：三点零七分（学会甩钩索）→ 屋檐上（滑车）→ 陪它坐完十一圈（旋转木马）→ 踩着拍子（嘀嗒伸缩的抽板）→ 钟肚子里（黑，钟绳）→ 走完最后半分钟（气球、皮筋环、骑秒针）。
 // 每一章单独加载；前进方向基本是 -Z。落脚的地方都是从谷底垒上来的书、屋子和线轴。
 import * as THREE from './vendor/three.js';
 import './props.js';
@@ -103,8 +103,130 @@ const C2 = {
 };
 
 // ------------------------------------------------------------------ 第三章
+// 小满生日那天。底盘转了多少不算，只数小熊站在上面陪着嘀嗒转的那一段
+function eleven(L, b, z) {
+  const R = L.R, g = L.game, snd = g.snd, Y = 8.7, count = ['零', '一', '二', '三', '四', '五', '六', '七', '八', '九', '十'];
+  R.laps = R.arc = 0;
+  const speed = () => {
+    if (!R.key.done || R.go) return 0;
+    if (R.laps < 3) return 0.7;
+    if (R.laps < 7) return 1 - 0.3 * Math.pow(1 - (R.laps - 3 + R.arc / TAU) / 4, 3);
+    if (R.laps < 10) return 1.2;
+    return 1.2 - 0.9 * ss((R.arc / TAU - 0.72) / 0.28);
+  };
+  const S = R.car = L.carousel(0, 8, z, 9, 5.6, speed, { n: 6, c: C.red });
+  S.guns = [L.lance(0, Y, z, 1.16, false), L.lance(0, Y, z, 3.28, true), L.lance(0, Y, z, 5.36, false)];
+  // 两级小台阶，收起钥匙就能走到外圈
+  for (const [dz, h, d] of [[10.18, 0.25, 1.08], [9.34, 0.5, 0.62]]) L.place(0, 8 + h, z + dz, { hx: 1.4, hz: d / 2, h, r: 0.09 }, k => {
+    k.add(geo.rbox(2.8, h, d, 0.08, 2), 'wood', C.teal, M(0, -h / 2, 0));
+    for (const x of [-1.12, 0, 1.12]) k.add(starGeo(1, 0.5, 0.1, 0.06), 'glow', '#ffd476', M(x, 0.01, 0, -PI / 2, 0, 0, 0.2, 0.2, 0.06));
+  });
+  // 停在半句上，拧紧才从同一个音接着唱。末圈只敲八音盒
+  let note = 0, tones, last = -1;
+  const hush = () => { if (snd.o) { note = snd.i; snd.song(null); } };
+  const sing = () => { snd.song(L.def.music); snd.i = note; snd.layer = 1; };
+  const quietLap = () => { tones = [0, 2, 4, 7].map(q => snd.deg(q, 1)); hush(); };
+  L.zone(0, 11, -130, 12, 8, 4, () => {
+    if (R.key.done) return;
+    b.put(-2.4, 8, -136.8, 0.3); hush();
+    if (!R.seen) g.cine({ from: [-9, 14, -126], look: [0, 10, -143], time: 4.5, say: ['木马停了。曲子也断在半句上。', '再给它上一次发条吧。'] });
+    R.seen = true;
+  });
+  L.mem(() => R.seen ? 1 : 0, () => { R.seen = true; b.put(-2.4, 8, -136.8, 0.3); hush(); });
+  let seat = 0, riding = false, air = false, grace = 0, recover = 0;
+  const sit = () => { const s = S.seats[seat]; b.look = false; b.put(s.x, s.y, s.z, s.yaw); };
+  R.key = L.key(0, 8, -138, quiet => {
+    S.lights.count = 44; sing(); sit();
+    if (quiet) return;
+    g.talk(['听，接上了！', '站到蓝布上，陪我坐一会儿吧。']); g.checkpoint({ x: 0, y: 8, z: -138, yaw: PI });
+    g.puff(0, 9.2, -138, 18, { c: ['#ffe193', '#ffeed0'], v: 3, up: 1.6, s: 0.16 });
+  }, { n: 3, stow: true });
+  const finish = quiet => {
+    R.go = true; S.lights.count = 44; b.look = true; R.w6.hs.forEach(h => { L.arm(h, true); h.g.visible = true; });
+    if (quiet) { snd.layer = g.wind0 = 1; g.setSky('sky2'); if (g.cp.z < -200) b.put(7.4, 25, -209.6); else b.put(3.4, 8, -169.6); return; }
+    sing(); g.mill(2, 1); L.emit('bell3'); g.checkpoint({ x: 0, y: 8, z: -169.6, yaw: PI });
+    // 先在原来的机位看灯亮，再切到棚外的飞椅，镜头不穿过中柱
+    const p = L.p, a = S.seats[seat].yaw - PI / 2;
+    const fly = () => b.go([[Math.sin(a) * 11, 11.4, z + Math.cos(a) * 11], [11, 18, z - 3], [3.4, 8, -169.6]], null, 10);
+    g.cine([{ from: g.cam.position.toArray(), look: [p.x, Y + 1, p.z], time: 1.8 },
+      { from: [7, 13, -164], look: [-2, 16, -184], time: 3.7, cut: true, fn: fly, say: ['十一。……这回，有人陪我坐完了。'] }], true);
+  };
+  L.mem(() => R.laps, n => { R.laps = n; if (n === 10) quietLap(); if (n === 11) finish(true); });
+  L.ents.push({ reset: () => {
+    riding = air = false; grace = recover = 0;
+    for (const q of S.guns) q.extend(false, 1);
+    if (R.go) { if (g.cp.z < -200) b.put(7.4, 25, -209.6); else b.put(3.4, 8, -169.6); }
+    else if (R.key.done) sit();
+    else if (R.seen) b.put(-2.4, 8, -136.8, 0.3);
+  } });
+  const d = {};
+  L.drive((t, dt) => {
+    const p = L.p; if (!p || !R.key.done || g.dead) return;
+    const on = p.ground === S.base, a = Math.atan2(p.x, p.z - z), r = Math.hypot(p.x, p.z - z);
+    // 摔下台后回头看台沿。坐完以后抬头看飞椅，读档也能看见第一只环
+    recover = Math.max(0, recover - dt);
+    if (g.state === 'play' && !g.vis && p.ground === R.floor && p.speed < 0.5 && performance.now() - g.input.look > 1400) {
+      const exit = R.go && p.z < z - 14 && Math.abs(p.x) < 8;
+      if (recover > 0 || exit) {
+        const cam = g.c, turn = (exit ? Math.atan2(p.x + 2, p.z + 184.6) : a) - cam.yaw;
+        cam.yaw += Math.atan2(Math.sin(turn), Math.cos(turn)) * dt * 4; cam.pitch += ((exit ? -0.09 : 0.34) - cam.pitch) * dt * 4;
+        if (exit || g.cam.aspect < 1) cam.wide = 0.6;
+      }
+    }
+    if (on && !riding) {
+      seat = (Math.round((a - S.a) * 6 / TAU) % 6 + 6) % 6; riding = true; grace = 0.55; recover = 0;
+    }
+    if (p.ground) air = on;
+    else if (air && !p.hook && !p.ledge && !p.dive && p.y > Y) {
+      // 起跳时继承的是转盘的圆弧，原地跳完还能回到脚下的星星
+      S.base.delta(p.x, p.z, d); p.vx += d.x / dt - p.cx; p.vz += d.z / dt - p.cz; p.cx = d.x / dt; p.cz = d.z / dt;
+    } else air = false;
+    if (!on && !air) riding = false;
+    if (!R.go) sit();
+    if (on && !R.go && !g.vis) {
+      R.arc += S.v * dt;
+      if (R.arc >= TAU) {
+        R.arc -= TAU; R.laps++;
+        if (R.laps === 11) { R.arc = 0; finish(false); }
+        else {
+          if (R.laps === 10) { quietLap(); g.talk(['十。', '小满那天坐了十一圈。我数的。', '后来就不来了。……说自己长大了。']); }
+          else g.talk(count[R.laps] + '。');
+          g.keep();
+        }
+      }
+    }
+    if (R.laps === 10) {
+      const k = Math.floor(11 * R.arc / TAU); S.lights.count = 44 - Math.min(44, Math.floor(45 * R.arc / TAU));
+      if (k !== last) { last = k; if (snd.ctx?.state === 'running') snd.box(tones[[0, 1, 2, 3, 2, 1, 2, 1, 0, 1, 0][k]], snd.ctx.currentTime, 0.18); }
+    }
+    S.bob = clamp(S.bob + (R.laps >= 7 && R.laps < 10 ? dt : -dt) * 1.8);
+    // 刚上台时有半秒站稳，枪也不会在脚下突然伸出来
+    grace -= dt;
+    for (let i = 0; i < S.guns.length; i++) {
+      const q = S.guns[i], c = q.bar, ahead = Math.atan2(Math.sin(q.a - a), Math.cos(q.a - a));
+      const passed = ahead < -0.105 && ahead > -1.4;
+      q.extend(riding && R.laps >= (i === 2 ? 7 : 3) && R.laps < 10 && !passed && (q.k > 0 || grace <= 0 && Math.abs(ahead) > 1.1), dt);
+      if (!c.on || !riding || r < 6.8 || r > 9.35 || Math.abs(c.lx(p.x, p.z)) > 0.6 || Math.abs(c.lz(p.x, p.z)) > c.hz + 0.36) continue;
+      if (p.y >= c.y || p.y + (p.crouch ? 1.1 : 1.45) <= c.y - c.h) continue;
+      // 只把人顺着半径推到广场上，保留已经陪它坐过的每一小段
+      // 把推力当作离台惯性，靠内沿站着也能越过台边，不会落回转盘被带走
+      p.leave(); p.cx = p.vx = Math.sin(a) * 7.5 - Math.cos(a) * 2; p.cz = p.vz = Math.cos(a) * 7.5 + Math.sin(a) * 2;
+      p.vy = 4.6; p.gx = p.gz = 0; recover = 2.6; p.lock = 0.48; p.grabCd = 0.6; p.dive = p.rising = riding = air = false;
+      L.emit('knock'); g.puff(p.x, p.y + 0.55, p.z, 10, { v: 3, up: 1, s: 0.12 }); g.talk(q.high ? '高的那根，低下头就好。' : '矮的那根，跳起来！');
+      break;
+    }
+    if (!riding || R.go || g.vis || g.state !== 'play') return;
+    // 顺着外圈看向前面的玩具兵，手动转镜头优先
+    if (on && p.speed < 0.4) p.yaw += Math.atan2(Math.sin(a + PI / 2 - p.yaw), Math.cos(a + PI / 2 - p.yaw)) * dt * 5;
+    if (performance.now() - g.input.look < 1600) return;
+    const cam = g.c, turn = a - 0.93 - cam.yaw;
+    cam.yaw += Math.atan2(Math.sin(turn), Math.cos(turn)) * dt * 6; cam.pitch += (0.4 - cam.pitch) * dt * 4;
+    if (g.cam.aspect < 1) cam.wide = 0.4;
+  });
+}
+
 const C3 = {
-  name: '旋转木马', chSub: '拧一圈，转一会儿', seed: 59, sky: FAIR, sky2: { ...FAIR, top: '#3a2f80', low: '#ffb080', dir: ['#ffc090', 4.8], hemi: ['#d8b0e8', '#7a4a68', 0.85], rays: 0.8 }, calm: 0.4,
+  name: '陪它坐完十一圈', chSub: '小满三岁那年，木马转了一下午', rev: 1, seed: 59, sky: FAIR, sky2: { ...FAIR, top: '#3a2f80', low: '#ffb080', dir: ['#ffc090', 4.8], hemi: ['#d8b0e8', '#7a4a68', 0.85], rays: 0.8 }, calm: 0.4,
   hints: [[4, 0, -4, 6, 'winder', '踩上去']],
   build(L) {
     const { nook, near, door, post } = parts(L), R = L.R = {}; L.spawn = { x: 0, y: 0, z: 1.4, yaw: PI, pitch: 0.16, back: 0 }; L.scenery(20, -230);
@@ -118,18 +240,11 @@ const C3 = {
     // 两台对着转的飞椅，空中换手
     R.w3 = L.whirl(3, 21, -91.6, 7.6, 3, 0.8, { c: C.gold }); R.w4 = L.whirl(-4, 22, -110.6, 7.6, 3, -0.8, { c: C.teal, off: 1 }); L.windBtn(3, -91.6, 7.6, 15, 16.4, 3); L.windBtn(-4, -110.6, 7.6, 16, 17.4, 3);
     // 游乐场正中间：停住的旋转木马
-    const Q = -150; L.pad(0, 8, Q, 46, 46, { pat: 'plank', c: '#a07058', r: 1.6 }); L.pad(-3, 8, -123, 13, 8, { pat: 'plank', c: '#b08068', r: 1.2 }); L.check(-6, 8, -130.4); L.deco(0, 8, Q, k => { k.add(L.disc(13, 0.05, 0.02), 'quilt_toy', '#ffffff', M(0, 0.03, 0)); k.add(geo.torus(1, 0.011, 90, 8), 'thread', '#efe2c6', M(0, 0.06, 0, PI / 2, 0, 0, 12.6), { size: 0.4 }); }); R.car = L.carousel(0, 8, Q, 7.6, 5.6, () => R.go ? 0.55 : 0, { c: C.red });
-    for (const [x, z, r, c] of [[-18, -132.6, 2.8, C.teal], [18.4, -132, 2.8, C.gold], [-19, -168, 3, C.plum]]) L.tent(x, 11.4, z, r, 2.6, c, { wall: 3.4 }); for (const [x, z] of [[-21.6, -128.6], [21.6, -128.6], [-21.6, -171.6], [21.6, -171.6]]) { L.post(x, 8, z, 8); L.bulbs([x, 16, z], [Math.sign(x) * 6, 17, Q + Math.sign(z + 150) * 5], 16, 2.2); } L.toy('train', -13, 8, -136, 0.9, 1.1); L.toy('soldier', 5, 8, -134.6, 0.2); L.toy('soldier', 7.4, 8, -135.2, 0.1); L.bunny(-14, -146, -11, -160, 8); L.bunny(12, -160, 17, -152, 8); nook([-21, 8, -150], [20.6, 8, -169], [0, 8, -138.4]);
-    L.zone(0, 11, -130, 12, 8, 4, g => { b.put(-3, 8, -134.6, 0.3); g.cine([{ from: [-13, 18, -124], look: [0, 12, -150], time: 3.8, say: ['旋转木马。……它停的时候，音乐断在半句上。', '三把钥匙。拧紧了，说不定能把后半句放完。'] }]); });
-    const turn = job(L, 3, { part: n => { for (let i = 0; i < 4 * n; i++) L.after(0.2 + i * 0.22, () => L.game?.snd.play('btn')); L.game?.talk(n === 1 ? '听！响了几个音。' : '就差最后半句了。'); }, cut: [{ from: [-12, 14, -134], look: [0, 12, -150], time: 4, say: ['转起来了！……音乐也接上了！'] }, { from: [6, 12, -139], look: [0, 10.6, -150], time: 4.4, say: ['小满那天坐了十一圈。我数的。', '后来就不来了。……说自己长大了。'], fn: () => b.go([[0, 16, -140], [2, 18, -164], [3.4, 8, -169.6]], null, 10) }], done: q => { R.go = 1; R.w6.hs.forEach(h => L.arm(h, true)); if (q) b.put(3.4, 8, -169.6); } });
-    //   顶棚上：先荡上一台会起伏的飞椅
-    R.w5 = L.whirl(-14.6, 21.4, -153, 6, 3, 0.7, { c: C.blue, bob: t => Math.sin(t * 0.9) * 1.6 }); R.k1 = L.key(0, 15.1, -150, turn);
-    //   东边：大秋千
-    R.pen = L.pendulum(35.4, 26.2, -150, 20, 0.5, 5.4, { on: true, w: 5, d: 4.6 }); L.stem(35.4, 27.2, -153.4, 0.3, '#b98d5a'); L.stem(35.4, 27.2, -146.6, 0.3, '#b98d5a'); L.pad(53.6, 9, -150, 10, 10, { pat: 'plaid', c: C.gold }); R.k2 = L.key(55.6, 9, -150, turn); nook([57, 9, -146.4]); L.hook(41.6, 19.6, -157); L.hook(31, 19.6, -158);
-    //   北边：鼓面弹到高台上
-    R.drum = L.drum(14.6, 9.3, -168.4, 2.2, 25, { c: C.red }); L.tower(15.6, 17, -181.6, 11, 9, { c: C.teal }); R.k3 = L.key(17.4, 17, -182.4, turn); nook([11.6, 17, -184.4]);
+    const Q = -150; R.floor = L.pad(0, 8, Q, 46, 46, { pat: 'plank', c: '#a07058', r: 1.6 }); L.pad(-3, 8, -123, 13, 8, { pat: 'plank', c: '#b08068', r: 1.2 }); L.check(-6, 8, -130.4); L.deco(0, 8, Q, k => { k.add(L.disc(13, 0.05, 0.02), 'quilt_toy', '#ffffff', M(0, 0.03, 0)); k.add(geo.torus(1, 0.011, 90, 8), 'thread', '#efe2c6', M(0, 0.06, 0, PI / 2, 0, 0, 12.6), { size: 0.4 }); });
+    for (const [x, z, r, c] of [[-18, -132.6, 2.8, C.teal], [18.4, -132, 2.8, C.gold], [-19, -168, 3, C.plum]]) L.tent(x, 11.4, z, r, 2.6, c, { wall: 3.4 }); for (const [x, z] of [[-21.6, -128.6], [21.6, -128.6], [-21.6, -171.6], [21.6, -171.6]]) { L.post(x, 8, z, 8); L.bulbs([x, 16, z], [Math.sign(x) * 6, 17, Q + Math.sign(z + 150) * 5], 16, 2.2); } L.toy('train', -13, 8, -136, 0.9, 1.1); L.toy('soldier', 5, 8, -134.6, 0.2); L.toy('soldier', 7.4, 8, -135.2, 0.1); L.bunny(-19, -146, -17, -160, 8); L.bunny(17, -160, 19, -152, 8); nook([-21, 8, -150], [20.6, 8, -169], [0, 8, -134.4]);
+    eleven(L, b, Q);
     // 飞天椅：有人挂着就越转越高
-    { let lift = 0; R.w6 = L.whirl(-2, 19, -184.6, 8.6, 4, () => R.go ? 0.9 : 0, { c: C.plum, H: 2.6, bob: () => lift }); L.drive((t, dt) => { const on = R.w6.hs.includes(L.p?.hook); lift = clamp(lift + (on ? 2.5 : -5) * dt, 0, 17); R.lift = lift; }); R.w6.hs.forEach(h => L.arm(h, false)); L.stem(-2, 40, -184.6, 0.34, '#b98d5a'); L.windBtn(-2, -184.6, 8.6, 16, 27, 6); }
+    { let lift = 0; R.w6 = L.whirl(-2, 19, -184.6, 8.6, 4, () => R.go ? 0.9 : 0, { c: C.plum, H: 2.6, bob: () => lift }); L.drive((t, dt) => { const on = R.w6.hs.includes(L.p?.hook); lift = clamp(lift + (on ? 2.5 : -5) * dt, 0, 17); R.lift = lift; }); R.w6.hs.forEach(h => { L.arm(h, false); h.g.visible = false; }); L.stem(-2, 40, -184.6, 0.34, '#b98d5a'); L.windBtn(-2, -184.6, 8.6, 16, 27, 6); }
     L.pad(4, 25, -210, 15, 14, { pat: 'quilt_toy' }); L.check(9, 25, -206); L.tree(-1.6, 25, -214, 1.1); nook([10, 25, -215]); L.portal(4, 25, -214.6, 0, { c: C.teal }); near(4, 25, -208, 5, g => { b.put(7.4, 25, -209.6); g.talk(['……不说了。', '前面就是钟楼的外墙。墙上的板子一伸一缩的，得踩着拍子走。']); });
     far(L, [[-30, 34, -50, 'cloud', 3, '#e8c0d8'], [32, 38, -96, 'star', 2, '#e6b451'], [-38, 44, -130, 'cloud', 3.4, '#e8c0d8']]); for (const [x, y, z, s, c] of [[-22, 22, -30, 3, C.gold], [24, 24, -66, 3.2, C.red], [-26, 30, -92, 3, C.teal], [30, 40, -196, 3.4, C.blue]]) L.balloon(x, y, z, s, c);
     L.killY = z => z < -200 ? 12 : z < -84 ? -4 : -13;

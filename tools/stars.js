@@ -6,7 +6,7 @@ const P = (x, y, z, o = {}) => ({ x, y, z, r: 1.2, ...o }), A = (x, y, z, o = {}
 const via = (idx, ch, k, more) => L => { const W = ROUTES[idx][ch](L); W.splice(k + 1, 0, ...more(L)); return W; };
 export const SIDE = [
   { idx: 1, ch: 0, star: 0, name: '三点零七分的星星', at: [0, 0, -31], route: () => [H(0, 10, -42.6, { to: [10, -48] }), P(10, 5.6, -48, { r: 1.6 }), H(0, 12.4, -55), P(0, 3, -66.5, { r: 3 })] },
-  { idx: 1, ch: 2, star: 1, name: '旋转木马的星星', route: via(1, 2, 7, () => [P(-2, 15, -57, { r: 1.4 })]) },
+  { idx: 1, ch: 2, star: 1, name: '陪它坐完十一圈 · 摩天轮旁的星星', route: via(1, 2, 7, () => [P(-2, 15, -57, { r: 1.4 })]) },
   { idx: 1, ch: 4, star: 2, name: '钟肚子里的星星', at: [-12, 19, -4], route: () => [H(-7.6, 31.6, -10.4, { to: [-13.4, -12.4], fw: 1 }), P(-13.4, 25.4, -12.4)] },
   { idx: 2, ch: 0, star: 0, name: '两面滩的星星', route: via(2, 0, 4, () => [B(-8, 3.6, -34.6)]) },
   { idx: 2, ch: 2, star: 1, name: '涨潮落潮的星星', at: [0, 7.8, -57], route: L => [P(0, 7.8, -59, { r: 0.8 }), B(0, -5.2, -64, { now: 1, deep: 1, r: 2 }), P(0, -5.2, -72), P(0, -5.2, -79.6), Mv(() => L.R.b4, { ph: 1 }), Mv(() => L.R.b4, { until: () => L.R.b4.y > -1, ph: 0, now: 1 }), B(4.6, 7.6, -78.6, { hop: 1, at: p => p.y > 4 && p.vy < 6 })] },
