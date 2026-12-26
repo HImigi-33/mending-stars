@@ -55,6 +55,59 @@ Object.assign(Level.prototype, {
     this.drive(() => { const p = this.p; if (S.done || !p || this.world.phase !== ph) return; const dx = p.x - x, dy = p.y + 0.75 - y - 1.3, dz = p.z - z; if (dx * dx + dy * dy * 0.6 + dz * dz < 2.4) got(); });
     this.ents.push({ tick: dt => { if (S.done) return; const on = this.world.phase === ph; q += ((on ? 1 : 0) - q) * Math.min(1, dt * 8); sol.visible = q > 0.05; sol.scale.setScalar(Math.max(0.01, q)); gh.visible = q < 0.95; gh.rotation.y = Math.atan2(BEAR.value.x - x, BEAR.value.z - z); h.material.opacity = (0.12 + q * 0.4) * (0.8 + Math.sin(this.t * 2.6) * 0.2); sol.rotation.y = this.t * 1.1; g.position.y = y + 1.3 + Math.sin(this.t * 1.8 + x) * 0.14; } }); this.mem(() => S.done ? 1 : 0, () => got(true)); return S;
   },
+  /** 门口、云、礁石、远岸。每站等两秒半，四秒扫过四分之一圈。 */
+  beamRide(x, y, z) {
+    const S = { t: 0, a: PI / 2, lit: false }, span = 6.5, end = span * 3;
+    const c = S.c = this.place(x, y, z, { hx: 1.8, hz: 18, h: 0.4, r: 0.16 }, k => {
+      k.add(geo.rbox(3.6, 0.4, 36, 0.14, 2), 'lum', '#fff0bc', M(0, -0.2, 0));
+      for (const s of [-1, 1]) {
+        for (let j = 0; j < 53; j++) k.add(geo.stitch(), 'glow', '#ffb53e', M(1.62 * s, 0.02, -17.5 + j * 0.67, 0, PI / 2, 0, 1));
+        // 同一道光里，一边是晴晴的影子，另一边是阿眠。
+        const ink = s < 0 ? '#c7693b' : '#5365aa', u = s * 0.82;
+        k.add(geo.sphere(2), 'felt', ink, M(u, 0.02, -11, 0, 0, 0, 0.45, 0.025, 0.86));
+        for (const j of [-1, 1]) k.add(geo.sphere(1), 'felt', ink, M(u + j * 0.14, 0.02, -12, 0, -j * 0.55, 0, 0.17, 0.025, 0.48));
+        k.add(geo.cyl(10), 'plain', '#fff6db', M(u - s * 0.19, 0.055, -10.56, 0, 0, 0, 0.09, 0.018, 0.09));
+      }
+    }, { phase: 1, move: () => [Math.sin(S.a) * 26, 0, Math.cos(S.a) * 26, S.a] });
+    c.ent.ghostG.visible = false;
+    c.ent.tick = () => { c.ent.g.visible = this.world.phase === 1; };
+    const stars = [PI / 4, -3 * PI / 4].map(a => {
+      // 星星下面缀了一串小珠子，站在光的外沿也得跳。
+      const X = x + Math.sin(a) * 26, Z = z + Math.cos(a) * 26;
+      return this.place(X, y + 1.05, Z, { hx: 0.34, hz: 17.8, r: 0.2, h: 1.05, noGrab: true }, k => {
+        k.add(starGeo(0.86, 0.46, 0.4), 'lum', '#ff9652', M(0, -0.3, -12, 0, PI / 2, 0.24));
+        k.add(geo.cyl(6), 'thread', '#ffe7ab', M(0, 8.5, -12, 0, 0, 0, 0.022, 16, 0.022));
+        k.add(geo.cyl(8), 'thread', '#db654c', M(0, -0.55, 0, PI / 2, 0, 0, 0.11, 35.6, 0.11));
+        for (let j = -17; j <= 17; j++) if (j !== -12) k.add(geo.sphere(1), 'button', j % 2 ? '#f5a04c' : '#d64e5c', M(0, -0.54, j, 0, 0, 0, 0.3));
+      }, { yaw: a, dyn: true });
+    });
+    function show() {
+      c.on = c.ent.holder.visible = S.lit;
+      for (const star of stars) star.on = star.ent.holder.visible = S.lit;
+    }
+    S.reset = () => {
+      const ashore = S.lit && this.game.cp.z < -75;
+      S.a = ashore ? -PI : PI / 2; S.t = ashore ? end : 0;
+      S.riding = false; c.ent.fixed(0); c.begin(); show();
+    };
+    S.reset(); this.ents.push({ reset: S.reset });
+    const d = {};
+    this.drive((t, dt) => {
+      const p = this.p;
+      if (!S.lit) return;
+      if (p.ground) S.riding = p.ground === c;
+      if (!S.riding || this.world.phase !== 1 || p.y < y - 0.6) return;
+      S.t = Math.min(end, S.t + dt);
+      const i = Math.floor(S.t / span), f = ss((S.t - span * i - 2.5) / 4);
+      S.a = (1 - i - f) * PI / 2; c.ent.fixed(t);
+      // 离地后保留玩家自己的速度，只把平台带来的那一部分沿圆弧转过去。
+      if (!p.ground && p.cx * p.cx + p.cz * p.cz > 0.001) {
+        c.delta(p.x, p.z, d);
+        p.vx += d.x / dt - p.cx; p.vz += d.z / dt - p.cz; p.cx = d.x / dt; p.cz = d.z / dt;
+      }
+    });
+    return S;
+  },
   /** 布墙的原点在顶端。把布挂到墙脚的铰链上，从最里面一圈开始放平。 */
   petals(rooms) {
     const S = { open: false, t: 0 }, layers = rooms.slice().reverse().map(room => room.map(([c, side]) => {

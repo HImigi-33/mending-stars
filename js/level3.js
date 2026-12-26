@@ -1,5 +1,5 @@
 // 第三关「翻面海」：同一片海有白天和夜里两面。陪一条双面布鱼（白天叫晴晴，夜里叫阿眠，它们从没见过对方），一路翻着面走到小满床边。
-// 六章：两面滩（学会翻面）→ 套娃房子（把布墙翻成花）→ 涨潮落潮（潮汐、浮圈、纸船）→ 线轴灯塔（翻页垫，绕着往上爬）→ 别回头（灰只在夜里醒着）→ 天黑才看得见（全用上，翻到夜里走完星路）。
+// 六章：两面滩（学会翻面）→ 套娃房子（把布墙翻成花）→ 涨潮落潮（潮汐、浮圈、纸船）→ 站在光上（跟着灯塔的光扫过海面）→ 别回头（灰只在夜里醒着）→ 天黑才看得见（全用上，翻到夜里走完星路）。
 // 每一章单独加载；前进方向基本是 -Z。橙色格子布白天结实，蓝色圆点布夜里结实。
 import * as THREE from './vendor/three.js';
 import './props.js';
@@ -203,10 +203,10 @@ const C3 = {
 
 // ------------------------------------------------------------------ 第四章
 const C4 = {
-  name: '线轴灯塔', chSub: '绕着它，一面一面往上爬', seed: 61, sky: mix(SKY, { top: '#5a8fc8', mid: '#f0b8b4', low: '#ffdcb0' }), sky2: mix(SKY2, { top: '#0a0e38', stars: 1.2 }), music: { root: 64, bpm: 88, mode: 2 },
+  name: '站在光上', rev: 1, chSub: '光扫过去，海就亮了', seed: 61, sky: mix(SKY, { top: '#5a8fc8', mid: '#f0b8b4', low: '#ffdcb0' }), sky2: mix(SKY2, { top: '#0a0e38', stars: 1.2 }), music: { root: 64, bpm: 88, mode: 2 },
   hints: [],
   build(L) {
-    const { nook, near, door, post } = parts(L), { sun, moon, both } = kit(L), R = L.R = {}, cx = 0, cz = -31, at = (a, r) => [cx + Math.sin(a) * r, cz + Math.cos(a) * r]; L.spawn = { x: 0, y: 0, z: 1.6, yaw: PI, pitch: 0.02, back: 3 }; L.scenery(20, -100); L.sea(-12.6, 60, -240);
+    const { nook, door } = parts(L), { sun, moon, both } = kit(L), R = L.R = {}, cx = 0, cz = -31, at = (a, r) => [cx + Math.sin(a) * r, cz + Math.cos(a) * r]; L.spawn = { x: 0, y: 0, z: 1.6, yaw: PI, pitch: 0.02, back: 3 }; L.scenery(20, -100); L.sea(-12.6, 60, -240);
     L.island(0, 0, 0, 15, 14); door(0, 0, 5.4); L.tree(-5.2, 0, -3, 1); L.tree(5.4, 0, 1, 1.1); nook([-5.8, 0, 3.6], [6, 0, -4.6]); const b = L.fish(2.8, 0, -3.4, 0.2); both(0, 0, -1.4, 5, ['好——高——啊！', '一圈一圈绕上去就行。橙的归我，蓝的归阿眠，你来回翻！'], ['上头有一盏灯。小满怕黑的时候，会望着它。', '……后来有了床头那盏，就忘了这一盏。']);
     // 塔身：一只巨大的线轴，两圈木沿，顶上是灯室
     const ring = (y, r, h = 1) => { L.place(cx, y, cz, { hx: r, hz: r, r, h }, k => { k.add(L.disc(r, h, 0.2), 'wood', '#b9805a', M(0, -h / 2, 0), { ao: 0.2 }); k.add(L.disc(r - 0.5, 0.06, 0.02), 'plank', '#d8a878', M(0, 0.0, 0)); for (let i = 0; i < 40; i++) { const a = i / 40 * TAU; k.add(geo.stitch(), 'thread', '#fff1dc', M(Math.sin(a) * (r - 0.8), 0.05, Math.cos(a) * (r - 0.8), 0, a + PI / 2, 0, 1.4), { size: 0.3 }); } }, { cam: false }); }, drumb = (y1, y0, r, c, pat) => L.place(cx, y1, cz, { hx: r, hz: r, r, h: y1 - y0, noGrab: true }, k => { const n = Math.round((y1 - y0) / 3); for (let i = 0; i < n; i++) { const h = (y1 - y0) / n; k.add(geo.cyl(40), i % 2 ? 'knit' : pat, i % 2 ? '#ead9b4' : c, M(0, -h * (i + 0.5), 0, 0, 0, 0, r - (i % 2) * 0.08, h, r - (i % 2) * 0.08), { ao: 0.15 }); k.add(geo.torus(1, 0.03, 60, 8), 'thread', '#fff1dc', M(0, -h * i - 0.02, 0, PI / 2, 0, 0, r + 0.02), { size: 0.4 }); } for (let i = 0; i < 6; i++) { const a = i * 1.7 + 0.4, y = -3.4 - i * 2.6; if (y > y0 - y1 + 2) { k.add(geo.rbox(1.3, 1.8, 0.2, 0.1, 1), 'wood', '#fff1dc', M(Math.sin(a) * (r + 0.02), y, Math.cos(a) * (r + 0.02), 0, a, 0)); k.add(geo.rbox(0.9, 1.4, 0.1, 0.06, 1), 'glow', '#e8b070', M(Math.sin(a) * (r + 0.13), y, Math.cos(a) * (r + 0.13), 0, a, 0)); } } }, { cam: true });
@@ -218,13 +218,56 @@ const C4 = {
     // 第三圈：来回荡的垫子，荡到一处的时候跳
     for (let i = 0; i < 5; i++) { const r = 10.2, y = 33.2 + i * 2.3, a0 = 0.7 + i * 0.9, [x0, z0] = at(a0, r); (R.o ??= []).push((i % 2 ? moon : sun)(x0, y, z0, 4, 4, { move: t => { const a = a0 + Math.sin(t * 1.05 + i * PI) * 0.2, [x, z] = at(a, r); return [x - x0, 0, z - z0, a]; } })); if (i % 2) L.btn(x0, y, z0); }
     // 灯室
-    for (const [y, r, n] of [[18, 7.6, 8], [31, 6, 7]]) L.ring(cx, y, cz, r, n); const Y = 45; L.ring(cx, Y, cz, 5.4, 7); L.place(cx, Y, cz, { hx: 8, hz: 8, r: 8, h: 1.2 }, k => { k.add(L.disc(8, 1.2, 0.3), 'wood', '#b9805a', M(0, -0.6, 0), { ao: 0.2 }); k.add(L.disc(7.4, 0.06, 0.02), 'quilt_dream', '#ffffff', M(0, 0.0, 0)); }); L.check(...(([x, z]) => [x, Y, z])(at(0.7, 6))); L.place(cx, Y + 6.4, cz, { hx: 2, hz: 2, r: 2, h: 6.4, noGrab: true }, k => { k.add(L.disc(2.2, 0.6, 0.15), 'wood', '#8a5a3e', M(0, -6.1, 0)); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; k.add(geo.cyl(10), 'wood', '#e0a072', M(Math.sin(a) * 1.8, -3.2, Math.cos(a) * 1.8, 0, 0, 0, 0.12, 5.6, 0.12)); } k.add(new THREE.ConeGeometry(3, 2.2, 24, 1), 'shingle', '#d4664e', M(0, 0.7, 0)); k.add(geo.sphere(2), 'button', '#e6b451', M(0, 2.0, 0, 0, 0, 0, 0.36)); });
+    for (const [y, r, n] of [[18, 7.6, 8], [31, 6, 7]]) L.ring(cx, y, cz, r, n); const Y = 45; L.ring(cx, Y, cz, 5.4, 7); R.top = L.place(cx, Y, cz, { hx: 8, hz: 8, r: 8, h: 1.2 }, k => { k.add(L.disc(8, 1.2, 0.3), 'wood', '#b9805a', M(0, -0.6, 0), { ao: 0.2 }); k.add(L.disc(7.4, 0.06, 0.02), 'quilt_dream', '#ffffff', M(0, 0.0, 0)); }); L.check(...(([x, z]) => [x, Y, z])(at(0.7, 6))); L.place(cx, Y + 6.4, cz, { hx: 2, hz: 2, r: 2, h: 6.4, noGrab: true }, k => { k.add(L.disc(2.2, 0.6, 0.15), 'wood', '#8a5a3e', M(0, -6.1, 0)); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; k.add(geo.cyl(10), 'wood', '#e0a072', M(Math.sin(a) * 1.8, -3.2, Math.cos(a) * 1.8, 0, 0, 0, 0.12, 5.6, 0.12)); } k.add(new THREE.ConeGeometry(3, 2.2, 24, 1), 'shingle', '#d4664e', M(0, 0.7, 0)); k.add(geo.sphere(2), 'button', '#e6b451', M(0, 2.0, 0, 0, 0, 0, 0.36)); });
     const bulb = new THREE.Mesh(new THREE.SphereGeometry(1.15, 24, 16), new THREE.MeshBasicMaterial({ color: '#4a4458' })), glow = halo('#ffd98a', 16, 0); bulb.position.set(cx, Y + 3.2, cz); glow.position.copy(bulb.position); L.root.add(bulb, glow); let lit = 0; L.ents.push({ tick: dt => { lit += ((R.lit ? 1 : 0) - lit) * Math.min(1, dt * 2); bulb.material.color.setRGB(0.29 + lit * 2.6, 0.27 + lit * 1.9, 0.35 + lit * 0.8); glow.material.opacity = lit * 0.55; } });
-    const pick = job(L, 3, { part: n => L.game?.talk(n === 1 ? (L.world.phase ? '灯芯亮了一点。' : '灯芯亮了一点！') : (L.world.phase ? '再一根。' : '再一根！')), cut: () => [{ from: [-20, 54, -14], look: [0, 48, -34], time: 4, say: L.world.phase ? ['亮了。'] : ['亮了！亮了亮了亮了！', '白天也看得见！'] }, { from: [16, 58, -10], look: [0, 44, -70], time: 4.6, say: L.world.phase ? ['……晴晴也看得见吧？', '看得见的。这么亮。'] : ['阿眠！你看见没有！这是我和你一起点的！', '……它听不见。你替我告诉它，好不好？'], fn: () => b.go([[5, 50, -40], [4, 49, -60], [4, 45, -83]], null, 13) }], done: q => { R.lit = 1; R.br.open(q); if (q) b.put(4, 45, -83); } });
-    L.zone(cx, Y + 2, cz, 8.4, 2.6, 8.4, g => { const [x, z] = at(5.6, 5.4); b.put(x, Y, z); g.talk(L.world.phase ? ['灯芯断成了三截。挂在外头。'] : ['灯芯断成三截，挂在外头呢！', '有的白天看得见，有的……嗯，得问阿眠。']); });
-    const P = (a, r, y) => { const [x, z] = at(a, r); post(x, y, z, 1.9, '#e6b451'); return [x, y, z]; }, pa = P(1.57, 18.6, 46.4), pb = P(4.71, 18.6, 46.4), pc = P(0.0, 19.4, 47.4); { const [x, z] = at(1.57, 12.6); sun(x, 45.8, z, 3); } { const [x, z] = at(4.71, 12.6); moon(x, 45.8, z, 3); } { const [x, z] = at(0.35, 13); moon(x, 46.2, z, 3); } R.t1 = L.thread(...pa, N, pick); R.t2 = L.thread(...pb, S, pick); R.t3 = L.thread(...pc, S, pick);
-    // 灯光铺成的桥
-    R.br = L.sewn([0, 1, 2, 3, 4, 5, 6, 7].map(i => [0, Y - 0.1, -41.4 - i * 4.4, 4, 4.2]), { draw: (k, i, w, d) => { k.add(geo.rbox(w, 0.4, d, 0.16, 2), 'lum', i % 2 ? '#ffe3a0' : '#fff0c8', M(0, -0.2, 0)); for (const s of [-1, 1]) for (let j = 0; j < 6; j++) k.add(geo.stitch(), 'glow', '#ffcf7a', M(s * (w / 2 - 0.2), 0.02, -d / 2 + 0.5 + j * 0.65, 0, PI / 2, 0, 1), { size: 0.3 }); } }); L.pad(0, Y, -84, 15, 14, { pat: 'quilt_dream' }); L.check(-4.8, Y, -80); nook([5.8, Y, -88]); L.portal(0, Y, -88.6, 0, { c: '#d0728c' }); both(0, Y, -83, 5, ['下面那片灰……我有点怕。', '白天它们都睡着。天一黑，我就不知道了。'], ['晴晴说什么了？……嗯。我听见了。', '下面那片灰，夜里会醒。你别回头。']);
+    // 捡到唯一的灯芯还得送回灯室。点亮后，外头的两块垫子让出光扫过的地方。
+    const g = L.game;
+    R.wick = L.button(18.6, 46.4, cz, 1.9, { c: '#e6b451', dyn: true });
+    R.jump = sun(12.6, 45.8, cz, 3);
+    R.t1 = L.thread(18.6, 46.4, cz, N, quiet => { if (!quiet) g.talk('带它回灯室！'); });
+    R.beam = L.beamRide(cx, Y, cz);
+    function light(quiet) {
+      R.lit = R.beam.lit = true; R.beam.reset();
+      for (const c of [R.jump, R.wick]) c.on = c.ent.holder.visible = false;
+      if (quiet) { if (g.cp.z < -75) b.put(4, Y, -83); else b.put(5, Y, cz - 2); g.snd.layer = 1; return; }
+      b.put(5, Y, cz - 2); g.mill(3, 1);
+      g.cine([{ from: [-14, 54, -15], look: [2, 48, -32], time: 3.5, who: '晴晴', say: ['亮了！白天也看得见！'] },
+        { from: [11, 57, -20], look: [15, 45, -31], time: 4.6, who: '阿眠', say: ['……晴晴也看得见吧？', '看得见的。这么亮。', '天黑了，光上也能走。'] }]);
+    }
+    L.zone(cx, Y + 2, cz, 8.4, 2.6, 8.4, () => {
+      if (R.t1.done || R.arrived) return;
+      R.arrived = true; const [x, z] = at(5.6, 5.4); b.put(x, Y, z);
+      g.talk(['只剩一截灯芯了。', '在东边那颗金扣子上，天黑才看得见。']);
+    });
+    L.mem(() => [!!R.lit, !!R.arrived, !!R.steady], ([lit, arrived, steady]) => {
+      R.arrived = arrived; R.steady = steady;
+      if (lit) light(true);
+      else if (arrived) { const [x, z] = at(5.6, 5.4); b.put(x, Y, z); }
+      else if (g.cp.y >= 31) { const [x, z] = at(0.3, 5.8); b.put(x, 31, z); }
+      else if (g.cp.y >= 18) { const [x, z] = at(5.5, 7.4); b.put(x, 18, z); }
+    });
+    L.drive(() => {
+      const p = L.p, s = R.beam;
+      if (R.t1.done && !R.lit && p.ground === R.top) light(false);
+      if (!R.lit) return;
+      const on = s.riding && p.y > Y - 1 && p.z > -76;
+      if (on && !R.steady) { R.steady = true; g.talk('靠里站，稳一点。'); }
+      if (on) g.c.wide = 0.55;
+      const sweep = Math.sin(2 * s.a) ** 2;
+      L.gaze = on ? { yaw: s.a - PI - sweep * 0.94, pitch: 0.52, k: 4.2 }
+        : p.ground === R.top ? { yaw: -PI / 2, pitch: 0.26, k: 2.8 } : null;
+    });
+    L.zone(0, Y, -81, 6, 3, 4, () => b.put(4, Y, -83));
+    // 两处可以下光歇脚。人离开时，光停在这一站等。
+    L.place(0, Y, 19, { hx: 5.5, hz: 4, r: 3.8, h: 1.4 }, k => {
+      for (const s of [-1, 0, 1]) k.add(geo.sphere(3), 'cotton', '#f1edff', M(s * 2.8, -0.94, 0, 0, 0, 0, 2.8, 1, s ? 2.7 : 4));
+    }); L.ring(0, Y, 19, 2.4, 6);
+    L.button(-50, Y, cz, 4, { c: '#706788' }); L.stem(-50, Y, cz, 3.4, '#71607f');
+    const grey = L.dustling(-51.2, Y, cz, 1.5, { yaw: PI / 2 }), hand = new THREE.Group();
+    const paw = new THREE.Mesh(geo.sphere(2), new THREE.MeshBasicMaterial({ color: '#a09aba' }));
+    paw.scale.set(0.18, 0.46, 0.18); paw.position.y = 0.36; hand.position.set(0.54, 0.08, 0.18); hand.add(paw); grey.g.add(hand);
+    L.ents.push({ tick: () => { hand.rotation.z = -0.7 + Math.sin(L.t * 7) * 0.58; } });
+    L.pad(0, Y, -84, 15, 14, { pat: 'quilt_dream' }); L.check(-4.8, Y, -80); nook([5.8, Y, -88]); L.portal(0, Y, -88.6, 0, { c: '#d0728c' }); both(0, Y, -83, 5, ['下面那片灰……我有点怕。', '白天它们都睡着。天一黑，我就不知道了。'], ['晴晴说什么了？……嗯。我听见了。', '下面那片灰，夜里会醒。你别回头。']);
     far(L, [[-24, 22, -40, 'cloud', 2.8], [26, 34, -70, 'star', 1.8, '#ffd98a'], [-26, 50, -80, 'cloud', 3], [28, 58, -110, 'star', 2, '#ffc4d4'], [-24, 66, -120, 'star', 2, '#bfe3ff']]); L.killY = () => { const y = L.game?.cp?.y ?? 0; return y > 6 ? y - 15 : -11.4; };
   },
 };
